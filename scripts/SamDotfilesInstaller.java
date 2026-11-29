@@ -70,7 +70,7 @@ public class SamDotfilesInstaller {
             "base-devel", "git", "unzip", "ttf-font-awesome", "ttf-jetbrains-mono-nerd",
             "cowsay", "sl",
             // Build do módulo QML M3Shapes (StartupSplash/LockSurface)
-            "cmake", "qt6-declarative", "qt6-base"
+            "cmake", "qt6-declarative", "qt6-base", "qt6-shadertools", "vulkan-headers"
     };
 
     // Mapeamento: pasta no repo -> destino em ~/.config
