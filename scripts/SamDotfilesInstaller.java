@@ -59,7 +59,7 @@ public class SamDotfilesInstaller {
     // ── Pacotes necessários (Arch / pacman) ─────────────────────
     static final String[] PACKAGES = {
             // Desktop Environment & Compositor
-            "hyprland", "hyprlock", "hyprpaper", "swaync", "cava", "kitty", "ghostty",
+            "hyprland", "hyprlock", "hyprpaper", "quickshell", "swaync", "cava", "kitty", "ghostty",
             // Suporte a Temas e Scripts (LUA / ImageMagick / Python)
             "imagemagick", "lua", "lua-lgi", "lua51", "lua51-lgi", "python", "python-pip",
             // Apps & Utilitários de Sistema
