@@ -465,20 +465,20 @@ public class SamDotfilesInstaller {
             info("install.sh encontrado no m3shapes, rodando com sudo...");
             makeExecutable(installScript);
             code = exec(srcDir, "sudo", "./install.sh");
-            if (code == 0) {
+            if (code == 0 && isM3ShapesAlreadyInstalled()) {
                 success("M3Shapes instalado via install.sh.");
                 return;
             }
-            warn("install.sh falhou (código " + code + "), tentando build manual via CMake...");
+            warn("install.sh não disponibilizou o módulo no caminho do Qt (código " + code + "), tentando build manual via CMake...");
         }
 
         Path buildDir = srcDir.resolve("build");
-        info("Configurando build (cmake -B build -DCMAKE_BUILD_TYPE=Release)...");
+        info("Configurando build (cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr)...");
         code = exec(srcDir, "cmake", "-S", srcDir.toString(), "-B", buildDir.toString(),
-                "-DCMAKE_BUILD_TYPE=Release");
+                "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=/usr");
         if (code != 0) {
             error("Falha ao configurar o CMake do m3shapes. Pulando esta etapa.");
-            warn("Tente manualmente: cd " + srcDir + " && cmake -B build && cmake --build build && sudo cmake --install build");
+            warn("Tente manualmente: cd " + srcDir + " && cmake -B build -DCMAKE_INSTALL_PREFIX=/usr && cmake --build build && sudo cmake --install build");
             return;
         }
 
@@ -491,7 +491,7 @@ public class SamDotfilesInstaller {
 
         info("Instalando m3shapes (sudo cmake --install)...");
         code = exec(srcDir, "sudo", "cmake", "--install", buildDir.toString());
-        if (code == 0) {
+        if (code == 0 && isM3ShapesAlreadyInstalled()) {
             success("M3Shapes instalado com sucesso no QML import path do Qt.");
         } else {
             error("Falha ao instalar o m3shapes (código " + code + ").");
