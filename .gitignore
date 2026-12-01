@@ -28,3 +28,9 @@
 
 !nwg-look/
 !nwg-look/**
+
+!swaync/
+!swaync/**
+
+!VERSION
+!CHANGELOG.md

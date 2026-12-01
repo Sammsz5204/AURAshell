@@ -27,9 +27,9 @@ Scope {
     property bool editMode: false
     function toggleEditMode() { editMode = !editMode }
 
-    property alias order: adapter.order
-    property alias hidden: adapter.hidden
-    property alias gridColumns: adapter.gridColumns
+    property alias order: settings.order
+    property alias hidden: settings.hidden
+    property alias gridColumns: settings.gridColumns
 
     function isHidden(id) {
         return root.hidden.indexOf(id) !== -1;
@@ -104,14 +104,14 @@ Scope {
     // que nunca fechamos de vez. Sem essa dimensao extra, a gente troca
     // pra Column-de-RowLayout (linhas independentes, pre-calculadas em
     // JS) — arquitetura que resolve o problema na raiz, nao so' remenda.
-    property alias sizedIds: adapter.sizedIds
-    property alias sizeValues: adapter.sizeValues
+    property alias sizedIds: settings.sizedIds
+    property alias sizeValues: settings.sizeValues
 
     readonly property var sizeOptions: ["1x1", "2x1"]
 
     function sizeFor(id) {
         const i = root.sizedIds.indexOf(id);
-        return i !== -1 ? root.sizeValues[i] : "1x1";
+        return i !== -1 && root.sizeValues[i] === "2x1" ? "2x1" : "1x1";
     }
 
     function setSize(id, size) {
@@ -219,20 +219,23 @@ Scope {
         path: Quickshell.stateDir + "/system-panel.json"
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        // An edit can update several fields together (hide/order or size/id).
+        // Commit the final snapshot once, before the watcher reads it back.
+        blockWrites: true
+        onAdapterUpdated: Qt.callLater(fileView.writeAdapter)
         onLoaded: {
             // Arquivo novo/vazio: popula com a ordem padrao na primeira
             // vez, senao o painel abriria sem nenhum modulo.
-            if (adapter.order.length === 0 && adapter.hidden.length === 0) {
-                adapter.order = SystemPanelModules.defaultOrder.slice();
+            if (settings.order.length === 0 && settings.hidden.length === 0) {
+                settings.order = SystemPanelModules.defaultOrder.slice();
             }
         }
         onLoadFailed: error => {
-            adapter.order = SystemPanelModules.defaultOrder.slice();
+            settings.order = SystemPanelModules.defaultOrder.slice();
         }
 
         JsonAdapter {
-            id: adapter
+            id: settings
             property list<string> order: []
             property list<string> hidden: []
             property int gridColumns: 4

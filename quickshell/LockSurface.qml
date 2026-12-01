@@ -15,6 +15,7 @@ import M3Shapes
 Rectangle {
     id: root
     
+    required property string monitorName
     required property LockContext context
     signal closed()
 
@@ -95,7 +96,7 @@ Rectangle {
                 height: 17
                 scale: 0
                 opacity: 0
-                color: Colors.fg
+                color: Theme.textColor
                 
                 animationDuration: 240
                 animationEasing.type: Easing.InOutCubic
@@ -155,20 +156,15 @@ Rectangle {
         }
     }
 
-    Image {
-        id: bgReal
+    Loader {
         anchors.fill: parent
-        source: root.context.bgSource
-        visible: false 
-        fillMode: Image.PreserveAspectCrop
-    }
-
-    MultiEffect {
-        anchors.fill: bgReal
-        source: bgReal
-        blurEnabled: true
-        blur: 1.0       
-        blurMax: 48     
+        asynchronous: true
+        Component.onCompleted: setSource("LockCanvas.qml", {
+            layout: Qt.binding(() => LockLayouts.layout),
+            monitorName: Qt.binding(() => root.monitorName),
+            safeBottom: Qt.binding(() => Math.max(0, centerColumn.y - 18)),
+            authFocus: Qt.binding(() => root.context.currentText.length > 0 || root.context.unlockInProgress)
+        })
     }
 
     ColumnLayout {
@@ -176,52 +172,12 @@ Rectangle {
         property real baseX: (root.width - width) / 2
 
         x: baseX
-        y: (root.height - height) / 2
-        width: 360
+        y: Math.max(0, Math.min(root.height - height, root.height * .82 - height / 2))
+        width: Math.min(360, root.width - 24)
         spacing: 28
         opacity: 0
         scale: 0.92
         transformOrigin: Item.Center
-
-        // ---------------- relogio ----------------
-        ColumnLayout {
-            Layout.alignment: Qt.AlignHCenter
-            spacing: 4
-
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: 10
-
-                Text {
-                    text: Qt.formatDateTime(clock.date, "hh")
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 96
-                    font.weight: Font.DemiBold
-                    color: Colors.accent
-                }
-                Text {
-                    text: Qt.formatDateTime(clock.date, "mm")
-                    font.family: "JetBrainsMono Nerd Font"
-                    font.pixelSize: 96
-                    font.weight: Font.Light
-                    color: Colors.fg
-                }
-            }
-
-            Text {
-                Layout.alignment: Qt.AlignHCenter
-                text: Qt.formatDateTime(clock.date, "dddd, d MMMM").toUpperCase()
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 12
-                font.letterSpacing: 1.5
-                color: Colors.muted
-            }
-        }
-
-        SystemClock {
-            id: clock
-            precision: SystemClock.Minutes
-        }
 
         ColumnLayout {
             Layout.alignment: Qt.AlignHCenter
@@ -230,8 +186,8 @@ Rectangle {
             Item {
                 id: morphingIcon
                 Layout.alignment: Qt.AlignHCenter
-                width: 30
-                height: 30
+                Layout.preferredWidth: 30
+                Layout.preferredHeight: 30
                 
                 SequentialAnimation {
                     id: bumpAnim
@@ -251,14 +207,14 @@ Rectangle {
                     width: 40
                     height: 40
                     radius: 20
-                    color: Colors.accent
+                    color: Theme.primary
                     opacity: 0.15
                 }
 
                 MaterialShape {
                     id: blob
                     anchors.fill: parent
-                    color: Colors.accent
+                    color: Theme.primary
                     
                     animationDuration: 150 
                     animationEasing.type: Easing.OutCubic
@@ -272,14 +228,14 @@ Rectangle {
                         to: 360
                         duration: root.context.unlockInProgress ? 700 : 1400
                         loops: Animation.Infinite
-                        running: true
+                        running: root.context.unlockInProgress
                     }
                 }
             }
 
             Timer {
                 interval: root.context.unlockInProgress ? 800 : 1100
-                running: true
+                running: root.context.unlockInProgress
                 repeat: true
 
                 property int idx: 0
@@ -308,9 +264,9 @@ Rectangle {
             Layout.fillWidth: true
             implicitHeight: 52
             radius: height / 2
-            color: Colors.surface
+            color: Theme.surface
             border.width: 2
-            border.color: root.context.showFailure ? Colors.red : (root.activeFocus ? Colors.muted : "transparent")
+            border.color: root.context.showFailure ? Theme.error : (root.activeFocus ? Theme.variant : "transparent")
 
             Behavior on border.color { ColorAnimation { duration: 150 } }
 
@@ -324,7 +280,7 @@ Rectangle {
                     text: root.context.unlockInProgress ? "󰔟" : "󰌾"
                     font.family: "JetBrainsMono Nerd Font"
                     font.pixelSize: 16
-                    color: Colors.muted
+                    color: Theme.variant
                 }
 
                 Item {
@@ -335,9 +291,9 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         visible: root.context.currentText.length === 0
                         text: "Digite sua senha"
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.sans
                         font.pixelSize: 14
-                        color: Colors.muted
+                        color: Theme.variant
                     }
 
                     ListView {
@@ -372,7 +328,7 @@ Rectangle {
                     implicitHeight: 36
                     implicitWidth: root.context.currentText.length > 0 ? 36 : 0
                     radius: 18
-                    color: sendMouse.pressed ? Colors.accent : Colors.accent
+                    color: sendMouse.pressed ? Theme.secondary : Theme.primary
                     opacity: root.context.currentText.length > 0 ? 1 : 0
                     clip: true
 
@@ -382,9 +338,9 @@ Rectangle {
                     Text {
                         anchors.centerIn: parent
                         text: "󰁔"
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: Theme.mono
                         font.pixelSize: 15
-                        color: Colors.fg
+                        color: Theme.primaryInk
                     }
 
                     MouseArea {
@@ -401,9 +357,9 @@ Rectangle {
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: root.context.showFailure ? "Senha incorreta" : " "
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: Theme.sans
             font.pixelSize: 12
-            color: Colors.red
+            color: Theme.error
             opacity: root.context.showFailure ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 150 } }
         }

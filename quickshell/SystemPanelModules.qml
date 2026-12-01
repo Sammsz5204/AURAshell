@@ -1,43 +1,126 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 
-// ============================================================
-// SystemPanelModules.qml — registro central dos modulos do painel.
-//
-// Essa e' a camada de DADOS (item 12/15 do pedido): so' descreve O QUE
-// existe (icone, label, cor, comando). NUNCA guarda estado (visivel,
-// ordem) — isso mora em SystemPanelState.qml. Os 16 comandos abaixo
-// sao EXATAMENTE os que ja estavam no SystemPanelPopup.qml antes dessa
-// mudanca — nenhum foi reescrito, nenhum foi inventado (item 2/16).
-// ============================================================
 QtObject {
-    id: root
-
+    readonly property string config: Quickshell.env("XDG_CONFIG_HOME") || Quickshell.env("HOME") + "/.config"
     readonly property var all: [
-        { id: "poweroff",      label: "Desligar",     icon: "󰐥", iconColor: Colors.brightRed,   cmd: "systemctl poweroff" },
-        { id: "reboot",        label: "Reiniciar",    icon: "󰜉", iconColor: Colors.yellow,      cmd: "systemctl reboot" },
-        { id: "logout",        label: "Sair",         icon: "󰍃", iconColor: Colors.yellow,      cmd: "hyprctl dispatch exit" },
-        { id: "lock",          label: "Bloquear",     icon: "󰌾", iconColor: Colors.yellow,      cmd: "quickshell -p ~/.config/quickshell/ ipc call lock engage" },
-        { id: "suspend",       label: "Suspender",    icon: "󰒲", iconColor: Colors.blue,        cmd: "systemctl suspend" },
-        { id: "terminal",      label: "Terminal",     icon: "󰆍", iconColor: Colors.green,       cmd: "kitty &" },
-        { id: "files",         label: "Arquivos",     icon: "󰉋", iconColor: Colors.green,       cmd: "nautilus &" },
-        { id: "settings",      label: "Configs",      icon: "󰒓", iconColor: Colors.brightBlue,  cmd: "kitty -e nvim ~/.config/hypr/hyprland.lua &" },
-        { id: "network",       label: "Rede",         icon: "󰖩", iconColor: Colors.blue,        cmd: "nm-connection-editor &" },
-        { id: "monitor",       label: "Monitor",      icon: "󰍛", iconColor: Colors.brightBlue,  cmd: "kitty -e btop --force-utf &" },
-        { id: "notifications", label: "Notificações", icon: "󰂚", iconColor: Colors.yellow,      cmd: "swaync-client -t &" },
-        { id: "close",         label: "Fechar",       icon: "󰅖", iconColor: Colors.brightRed,   cmd: "__CLOSE__" },
-        { id: "wall_random",   label: "Wall (Aleat)", icon: "󰸉", iconColor: Colors.brightGreen, cmd: "~/.config/scripts/random_wallpaper.sh &" },
-        { id: "wall_menu",     label: "Wall (Menu)",  icon: "󰄄", iconColor: Colors.brightBlue,  cmd: "lua5.1 /home/sam/.config/scripts/wallchanger.lua &" },
-        { id: "reload_qs",     label: "Reload QS",    icon: "󰑐", iconColor: Colors.muted,       cmd: "killall qs && qs" },
-        { id: "reload_hypr",   label: "Reload Hypr",  icon: "󰑐", iconColor: Colors.muted,       cmd: "hyprctl reload" },
-    ]
-
-    readonly property var defaultOrder: all.map(m => m.id)
-
-    function byId(id) {
-        for (let i = 0; i < root.all.length; i++) {
-            if (root.all[i].id === id) return root.all[i];
+        {
+            id: "poweroff",
+            label: "Desligar",
+            icon: "󰐥",
+            group: "Sessão",
+            cmd: ["systemctl", "poweroff"],
+            confirm: true
+        },
+        {
+            id: "reboot",
+            label: "Reiniciar",
+            icon: "󰜉",
+            group: "Sessão",
+            cmd: ["systemctl", "reboot"],
+            confirm: true
+        },
+        {
+            id: "logout",
+            label: "Sair",
+            icon: "󰍃",
+            group: "Sessão",
+            cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"],
+            confirm: true
+        },
+        {
+            id: "lock",
+            label: "Bloquear",
+            icon: "󰌾",
+            group: "Sessão",
+            cmd: ["qs", "-p", config + "/quickshell", "ipc", "call", "lock", "engage"]
+        },
+        {
+            id: "suspend",
+            label: "Suspender",
+            icon: "󰒲",
+            group: "Sessão",
+            cmd: ["systemctl", "suspend"],
+            confirm: true
+        },
+        {
+            id: "terminal",
+            label: "Terminal",
+            icon: "󰆍",
+            group: "Atalhos",
+            cmd: ["kitty"]
+        },
+        {
+            id: "files",
+            label: "Arquivos",
+            icon: "󰉋",
+            group: "Atalhos",
+            cmd: ["nautilus"]
+        },
+        {
+            id: "settings",
+            label: "AURA Settings",
+            icon: "󰒓",
+            group: "Atalhos",
+            cmd: ["kitty", "-e", "nvim", config + "/hypr/hyprland.lua"]
+        },
+        {
+            id: "network",
+            label: "Rede",
+            icon: "󰛳",
+            group: "Conexões",
+            cmd: ["nm-connection-editor"]
+        },
+        {
+            id: "monitor",
+            label: "Monitor",
+            icon: "󰍛",
+            group: "Atalhos",
+            cmd: ["kitty", "-e", "btop", "--force-utf"]
+        },
+        {
+            id: "notifications",
+            label: "Notificações",
+            icon: "󰂚",
+            group: "Conexões",
+            cmd: ["swaync-client", "-t"]
+        },
+        {
+            id: "close",
+            label: "Fechar",
+            icon: "󰅖",
+            group: "Sistema"
+        },
+        {
+            id: "wall_random",
+            label: "Papel aleatório",
+            icon: "󰒞",
+            group: "Aparência"
+        },
+        {
+            id: "wall_menu",
+            label: "Escolher papel",
+            icon: "󰸉",
+            group: "Aparência",
+            cmd: ["lua5.1", config + "/scripts/wallchanger.lua"]
+        },
+        {
+            id: "reload_qs",
+            label: "Recarregar shell",
+            icon: "󰑐",
+            group: "Sistema"
+        },
+        {
+            id: "reload_hypr",
+            label: "Recarregar Hyprland",
+            icon: "󰑓",
+            group: "Sistema",
+            cmd: ["hyprctl", "reload"]
         }
-        return null;
+    ]
+    readonly property var defaultOrder: all.map(m => m.id)
+    function byId(id) {
+        return all.find(m => m.id === id) ?? null;
     }
 }

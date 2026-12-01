@@ -1,28 +1,51 @@
-// ============================================================
-// ClockWidget.qml — equivalente ao "clock" do waybar.
-// ============================================================
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 
 Item {
-    id: root
-    property string text: ""
-
-    implicitWidth: label.implicitWidth + 12
-    implicitHeight: 26
-
-    Text {
-        id: label
-        anchors.centerIn: parent
-        text: Qt.formatDateTime(clock.date, "hh:mm AP")
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 13
-        font.bold: true
-        color: Colors.fg
-    }
-
+    id: clockItem
+    implicitWidth: face.width + 14
+    implicitHeight: 30
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
+    }
+    Row {
+        id: face
+        anchors.centerIn: parent
+        spacing: 6
+        Text {
+            text: Qt.formatTime(clock.date, "HH:mm")
+            color: Theme.textColor
+            font.family: Theme.sans
+            font.pixelSize: 21
+            font.weight: Font.DemiBold
+            font.letterSpacing: -0.5
+        }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: day.width + 9
+            height: 19
+            radius: 5
+            topRightRadius: 10
+            color: Theme.tertiaryContainer
+            Text {
+                id: day
+                anchors.centerIn: parent
+                text: clock.date.toLocaleDateString(Qt.locale("pt_BR"), "ddd").replace(".", "").toUpperCase()
+                font.family: Theme.sans
+                font.pixelSize: 10
+                font.weight: Font.Bold
+                color: Theme.tertiaryText
+            }
+        }
+    }
+    HoverHandler {
+        id: hover
+    }
+    SurfaceHint {
+        owner: clockItem
+        showing: hover.hovered
+        label: clock.date.toLocaleDateString(Qt.locale("pt_BR"), "dddd, d MMMM yyyy")
     }
 }

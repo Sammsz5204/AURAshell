@@ -1,46 +1,34 @@
-// ============================================================
-// Taskbar.qml — equivalente ao "wlr/taskbar" do waybar. Usa o
-// protocolo foreign-toplevel (mesma fonte que o waybar usava).
-// ============================================================
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import Quickshell
 import Quickshell.Wayland
 
 RowLayout {
-    id: root
-    spacing: 4
-
+    spacing: 3
     Repeater {
         model: ToplevelManager.toplevels
-
-        Rectangle {
-            id: taskBtn
+        delegate: AbstractButton {
+            id: task
             required property var modelData
-
-            Layout.preferredWidth: 24
-            Layout.preferredHeight: 22
-            radius: 6
-            color: modelData.activated ? Colors.surface : "transparent"
-
-            property int pressToken: 0
-
-            Text {
-                anchors.centerIn: parent
-                text: "●"
-                font.pixelSize: 8
-                color: taskBtn.modelData.activated ? Colors.green : Colors.muted
+            readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
+            implicitWidth: 25
+            implicitHeight: 24
+            hoverEnabled: true
+            SurfaceHint { owner: task; showing: task.hovered; label: task.modelData.title || task.modelData.appId }
+            background: Rectangle {
+                radius: 7
+                color: task.modelData.activated || task.hovered ? Theme.high : "transparent"
             }
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    taskBtn.pressToken++
-                    taskBtn.modelData.activate()
+            contentItem: Item {
+                ApplicationIcon {
+                    anchors.centerIn: parent
+                    entry: task.entry
+                    size: 16
                 }
             }
+            onClicked: modelData.activate()
         }
     }
 }

@@ -1,126 +1,83 @@
-// ============================================================
-// MorphingButton.qml — Atualizado com Morphing no Clique
-//
-// Radius on press/release migrado pros tokens do Motion.qml:
-// descida rápida sem mola, subida com overshoot (M3 Expressive).
-// ============================================================
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import M3Shapes
 
-Item {
-    id: root
-
-    property string icon: "󰎟"
-    property string text: "Menu"
-    signal clicked()
-
-    property int pressToken: 0
-    
-    readonly property bool isExpanded: mouseArea.containsMouse
-    readonly property bool isPressed: mouseArea.pressed
-
-    implicitWidth: isExpanded ? (iconText.implicitWidth + labelText.implicitWidth + 30) : 26
-    implicitHeight: 26
-
-    Behavior on implicitWidth {
-        NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
-    }
-
-    Rectangle {
-        id: bgRect
-        anchors.fill: parent
-
-        readonly property real restRadius: 19
-        // restRadius (19) > height/2 (13) — ja' satura em pilula completa
-        // no repouso. Usa o helper clamped pra calcular o press em cima
-        // do raio VISUAL (13), senao a proporcao normal (19 * 0.67 ≈ 12.7)
-        // fica acima do teto visual e a animacao nao aparece na tela.
-        readonly property real pressedRadius: Motion.pressedRadiusClamped(restRadius, root.height)
-
-        radius: restRadius
-        color: isExpanded || isPressed ? Colors.surface : "transparent"
-
+AbstractButton {
+    id: button
+    property string glyph: ""
+    property bool active: false
+    property bool launcher: false
+    property bool starting: false
+    signal introFinished
+    implicitWidth: label.implicitWidth + 49
+    implicitHeight: 32
+    hoverEnabled: true
+    readonly property color fill: launcher || active ? Theme.primary : Theme.high
+    readonly property color ink: launcher || active ? Theme.primaryInk : Theme.textColor
+    background: Rectangle {
+        radius: button.down ? 7 : 16
+        color: Theme.stateLayer(button.fill, button.ink, button.hovered, button.down)
+        Behavior on radius {
+            PanelSpring {}
+        }
         Behavior on color {
-            ColorAnimation { duration: Motion.hoverDuration; easing.type: Motion.hoverEasingType }
-        }
-
-        // radius e' "spatial" -> mola de verdade (ver Motion.qml).
-        // Descida (press): mola mais rigida/rapida.
-        SpringAnimation {
-            id: pressAnim
-            target: bgRect
-            property: "radius"
-            to: bgRect.pressedRadius
-            spring: Motion.spatialFast.spring
-            damping: Motion.spatialFast.damping
-            mass: Motion.spatialFast.mass
-        }
-
-        // Subida (release): mola default — "assenta" com overshoot visivel.
-        SpringAnimation {
-            id: releaseAnim
-            target: bgRect
-            property: "radius"
-            to: bgRect.restRadius
-            spring: Motion.spatialDefault.spring
-            damping: Motion.spatialDefault.damping
-            mass: Motion.spatialDefault.mass
+            ColorAnimation {
+                duration: Motion.effectsFast
+            }
         }
     }
-
-    Item {
-        id: contentWrapper
-        anchors.centerIn: parent
-        height: 26
-        width: iconText.implicitWidth + (isExpanded ? (labelText.implicitWidth + 6) : 0)
-        clip: true 
-
-        Behavior on width {
-            NumberAnimation { duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
-        }
-
-        Text {
-            id: iconText
-            text: root.icon
-            anchors.left: parent.left
+    contentItem: Item {
+        Loader {
+            x: 7
             anchors.verticalCenter: parent.verticalCenter
-            font.family: "JetBrainsMono Nerd Font"
-            font.pixelSize: 17
-            color: isExpanded ? Colors.fg : Colors.muted
-
-            Behavior on color { ColorAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            width: 23
+            height: 23
+            active: button.launcher
+            sourceComponent: Component {
+                StartupSplash {
+                    starting: button.starting
+                    color: button.ink
+                    restingShape: button.active ? MaterialShape.Clover4Leaf : button.hovered ? MaterialShape.SoftBurst : MaterialShape.Cookie6Sided
+                    onFinished: button.introFinished()
+                }
+            }
         }
-
         Text {
-            id: labelText
-            text: root.text
-            anchors.left: iconText.right
-            anchors.leftMargin: 6
+            visible: button.launcher
+            x: 7
+            width: 23
             anchors.verticalCenter: parent.verticalCenter
-            font.family: "JetBrainsMono Nerd Font"
+            horizontalAlignment: Text.AlignHCenter
+            text: "✦"
+            color: button.fill
             font.pixelSize: 13
-            color: Colors.fg
-            
-            opacity: root.isExpanded ? 1 : 0
-
-            Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.InOutQuad } }
+        }
+        Text {
+            visible: !button.launcher
+            x: 9
+            anchors.verticalCenter: parent.verticalCenter
+            text: button.active ? "󰅖" : button.glyph
+            color: button.ink
+            font.family: Theme.mono
+            font.pixelSize: 18
+        }
+        Text {
+            id: label
+            x: 35
+            anchors.verticalCenter: parent.verticalCenter
+            text: button.text
+            color: button.ink
+            font.family: Theme.sans
+            font.weight: Font.Bold
+            font.pixelSize: 13
         }
     }
-
-
-    MouseArea {
-        id: mouseArea
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        
-        onPressed: { releaseAnim.stop(); pressAnim.restart() }
-        onReleased: { pressAnim.stop(); releaseAnim.restart() }
-        onCanceled: { pressAnim.stop(); releaseAnim.restart() }
-
-        onClicked: {
-            root.pressToken++
-            root.clicked()
+    scale: down ? .96 : 1
+    Behavior on scale {
+        NumberAnimation {
+            duration: Motion.effectsFast
+            easing.type: Easing.OutCubic
         }
     }
 }

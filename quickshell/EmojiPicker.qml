@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
@@ -5,26 +6,11 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
-// ============================================================
-// EmojiPicker.qml — desliza da borda DIREITA da tela quando
-// EmojiPickerState.requestedVisible vira true (chamado via IPC, ver
-// shell.qml: "quickshell ipc call emoji toggle", pra ligar num atalho
-// do hyprland.lua). Uma instancia por monitor, mesmo padrao da Bar.
-//
-// Dados: le ~/.config/quickshell/data/emoji_data.json (gerado a partir
-// do pacote Python "emoji" — 1927 emojis, sem variantes de tom de
-// pele, cada um com nome + apelidos pra busca). Se esse arquivo nao
-// existir, o painel abre vazio com uma mensagem — nao quebra o resto
-// da shell.
-//
-// Clique num emoji = copia pro clipboard (wl-copy) e fecha o painel.
-// Cole com Ctrl+V onde quiser escrever.
-// ============================================================
 PanelWindow {
     id: root
 
-    required property var screenTarget
-    screen: screenTarget
+    required property var modelData
+    screen: modelData
 
     anchors {
         top: true
@@ -32,6 +18,7 @@ PanelWindow {
         right: true
     }
 
+    WlrLayershell.namespace: "qs-emoji"
     implicitWidth: 360
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -45,8 +32,11 @@ PanelWindow {
 
     onRequestedVisibleChanged: {
         if (requestedVisible) {
+            prepareEmojiFont();
             closing = false;
             searchInput.text = "";
+            keyboardSelection = false;
+            grid.currentIndex = 0;
             Qt.callLater(() => searchInput.forceActiveFocus());
         } else {
             closing = true;
@@ -54,38 +44,38 @@ PanelWindow {
     }
 
     // ---------------- dados ----------------
-    property var allEmoji: []
-    property var filteredEmoji: []
-
-    function updateFilter() {
-        const q = searchInput.text.toLowerCase().trim();
-        if (q === "") {
-            filteredEmoji = allEmoji;
-        } else {
-            filteredEmoji = allEmoji.filter(it => it.k.toLowerCase().includes(q));
-        }
+    readonly property var allEmoji: EmojiPickerState.catalog
+    readonly property var filteredEmoji: {
+        const q = EmojiPickerState.fold(searchInput.text)
+        if (!q) return allEmoji
+        const words = q.split(/\s+/)
+        const found = allEmoji.filter(entry => entry.e === q || words.every(w => entry.search.includes(w)))
+        const exact = found.findIndex(entry => EmojiPickerState.fold(entry.n) === q)
+        if (exact > 0) found.unshift(found.splice(exact, 1)[0])
+        return found
     }
-
+    property bool keyboardSelection: false
+    property bool fontChecked: false
+    property string emojiFamily: ""
+    function prepareEmojiFont() {
+        if (fontChecked) return
+        fontChecked = true
+        const families = Qt.fontFamilies()
+        emojiFamily = ["Noto Color Emoji", "Twemoji Mozilla", "Apple Color Emoji"].find(name => families.includes(name)) || ""
+        if (!emojiFamily) checkBrowserFont.running = true
+    }
+    // Firefox on Arch ships this font privately. Use it when system fontconfig
+    // has no color emoji family. It is loaded only after the picker is opened.
     Process {
-        id: dataLoader
-        command: ["bash", "-c", "cat ~/.config/quickshell/data/emoji_data.json 2>/dev/null"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const parsed = JSON.parse(this.text);
-                    root.allEmoji = parsed;
-                    root.updateFilter();
-                } catch (e) {
-                    root.allEmoji = [];
-                }
-            }
+        id: checkBrowserFont
+        command: ["test", "-r", "/usr/lib/firefox/fonts/TwemojiMozilla.ttf"]
+        onExited: code => {
+            if (code === 0) browserEmoji.source = "file:///usr/lib/firefox/fonts/TwemojiMozilla.ttf"
         }
     }
-
-    function copyEmoji(ch) {
-        Quickshell.execDetached(["bash", "-c", "printf '%s' '" + ch + "' | wl-copy"]);
-        EmojiPickerState.close();
+    FontLoader {
+        id: browserEmoji
+        onStatusChanged: if (status === FontLoader.Ready) root.emojiFamily = name
     }
 
     // ---------------- pill/painel ----------------
@@ -93,11 +83,10 @@ PanelWindow {
         id: slideWrap
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        width: 340
+        width: Math.min(340, parent.width)
 
         property real hiddenOffset: width + 20
-        x: root.requestedVisible ? 0 : hiddenOffset
+        x: parent.width - width + (root.requestedVisible ? 0 : hiddenOffset)
         opacity: root.requestedVisible ? 1 : 0
 
         // x e' "spatial" (posicao) -> mola de verdade. opacity e'
@@ -120,10 +109,9 @@ PanelWindow {
             anchors.topMargin: 10
             anchors.bottomMargin: 10
             anchors.rightMargin: 10
-            color: Colors.bg
+            color: Theme.low
             radius: 19
-            border.width: 2
-            border.color: Colors.surface
+            border.width: 0
 
             ColumnLayout {
                 anchors.fill: parent
@@ -133,11 +121,12 @@ PanelWindow {
                 // ---------------- busca (mesmo estilo do LauncherPopup) ----
                 Rectangle {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 52
-                    color: searchInput.activeFocus ? Colors.surface : Qt.lighter(Colors.bg, 1.15)
-                    border.color: searchInput.activeFocus ? Colors.accent : "transparent"
-                    border.width: 2
-                    radius: 13
+                    Layout.preferredHeight: 64
+                    color: Theme.inverse
+                    border.color: searchInput.activeFocus ? Theme.primary : "transparent"
+                    bottomLeftRadius: Theme.joined
+                    border.width: searchInput.activeFocus ? 2 : 0
+                    radius: Theme.corner
 
                     Behavior on color { ColorAnimation { duration: Motion.effectsDefault } }
                     Behavior on border.color { ColorAnimation { duration: Motion.effectsDefault } }
@@ -152,25 +141,38 @@ PanelWindow {
                             text: "󰞅"
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 18
-                            color: searchInput.activeFocus ? Colors.accent : Colors.muted
+                            color: Theme.primaryContainer
                             Behavior on color { ColorAnimation { duration: Motion.effectsDefault } }
                         }
 
                         TextField {
                             id: searchInput
                             Layout.fillWidth: true
-                            placeholderText: "Pesquisar emoji..."
-                            placeholderTextColor: Colors.muted
-                            color: Colors.fg
-                            font.family: "JetBrainsMono Nerd Font"
-                            font.pixelSize: 14
+                            placeholderText: "Buscar emoji"
+                            placeholderTextColor: Theme.primaryContainer
+                            color: Theme.inverseInk
+                            font.family: Theme.sans
+                            font.pixelSize: 20
                             background: null
 
                             Keys.onEscapePressed: EmojiPickerState.close()
-                            onTextChanged: root.updateFilter()
+                            Keys.onPressed: event => {
+                                const cols = searchInput.text.length ? 3 : 5
+                                let step = 0
+                                if (event.key === Qt.Key_Down) step = cols
+                                else if (event.key === Qt.Key_Up) step = -cols
+                                else if (root.keyboardSelection && event.key === Qt.Key_Right) step = 1
+                                else if (root.keyboardSelection && event.key === Qt.Key_Left) step = -1
+                                else return
+                                grid.currentIndex = Math.max(0,Math.min(grid.count-1,grid.currentIndex+step))
+                                grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+                                root.keyboardSelection = true
+                                event.accepted = true
+                            }
+                            onTextChanged: {root.keyboardSelection=false; grid.currentIndex=0;grid.positionViewAtBeginning()}
                             onAccepted: {
                                 if (root.filteredEmoji.length > 0)
-                                    root.copyEmoji(root.filteredEmoji[0].e);
+                                    EmojiPickerState.copy(root.filteredEmoji[Math.max(0,grid.currentIndex)]);
                             }
                         }
 
@@ -179,7 +181,7 @@ PanelWindow {
                             text: "󰅖"
                             font.family: "JetBrainsMono Nerd Font"
                             font.pixelSize: 16
-                            color: Colors.muted
+                            color: Theme.inverseInk
 
                             MouseArea {
                                 anchors.fill: parent
@@ -193,19 +195,35 @@ PanelWindow {
                     }
                 }
 
-                // ---------------- aviso se o dataset nao carregou ----------------
                 Text {
-                    visible: root.allEmoji.length === 0
                     Layout.fillWidth: true
-                    Layout.topMargin: 20
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.WordWrap
-                    text: "Nao encontrei ~/.config/quickshell/data/emoji_data.json"
-                    color: Colors.muted
-                    font.pixelSize: 12
+                    text: EmojiPickerState.copied ? "Copiado  " + EmojiPickerState.copied : searchInput.text ? root.filteredEmoji.length + (root.filteredEmoji.length === 1 ? " resultado" : " resultados") : "Emojis"
+                    font.family: Theme.sans; font.pixelSize: 15; font.bold: true
+                    color: EmojiPickerState.copied ? Theme.primary : Theme.textColor
                 }
-
-                // ---------------- grid de emojis ----------------
+                ColumnLayout {
+                    visible: !searchInput.text && EmojiPickerState.recent.length > 0
+                    Layout.fillWidth: true
+                    Text { text: "Recentes"; color: Theme.variant; font.family: Theme.sans; font.pixelSize: 12 }
+                    ListView {
+                        Layout.fillWidth: true; Layout.preferredHeight: 42
+                        orientation: ListView.Horizontal; clip: true; spacing: 3
+                        model: root.visible ? EmojiPickerState.recent : []
+                        delegate: AbstractButton {
+                            id: recentButton
+                            required property string modelData
+                            width: 41; height: 40; Accessible.name: modelData
+                            background: Rectangle { radius: 12; color: recentButton.down ? Theme.primaryContainer : Theme.surface }
+                            contentItem: Text { text: recentButton.modelData; font.family: root.emojiFamily || Theme.sans; font.pixelSize: 23; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter }
+                            onClicked: EmojiPickerState.copy({ e: modelData })
+                        }
+                    }
+                }
+                Text {
+                    visible: !root.filteredEmoji.length
+                    text: root.allEmoji.length ? "Nenhum emoji encontrado" : EmojiPickerState.loadFailed ? "Não foi possível abrir o catálogo de emojis" : "Carregando emojis…"
+                    color: Theme.variant; font.family: Theme.sans
+                }
                 GridView {
                     id: grid
                     visible: root.allEmoji.length > 0
@@ -213,12 +231,17 @@ PanelWindow {
                     Layout.fillHeight: true
                     clip: true
 
-                    cellWidth: width / 6
-                    cellHeight: cellWidth
-                    model: root.filteredEmoji
+                    cellWidth: width / (searchInput.text.length ? 3 : 5)
+                    cellHeight: searchInput.text.length ? 66 : cellWidth
+                    model: root.visible ? root.filteredEmoji : []
 
                     delegate: Item {
+                        id: emojiItem
                         required property var modelData
+                        required property int index
+                        Accessible.name: modelData.n
+                        Accessible.role: Accessible.Button
+                        Accessible.onPressAction: EmojiPickerState.copy(modelData)
                         width: grid.cellWidth
                         height: grid.cellHeight
 
@@ -228,14 +251,18 @@ PanelWindow {
                             anchors.margins: 3
                             radius: 14
                             color: cellArea.pressed
-                                ? Colors.accent
-                                : (cellArea.containsMouse ? Colors.surface : "transparent")
+                                ? Theme.primary
+                                : (root.keyboardSelection && emojiItem.index===grid.currentIndex ? Theme.primaryContainer : cellArea.containsMouse ? Theme.surface : "transparent")
 
                             Behavior on color { ColorAnimation { duration: Motion.effectsFast } }
 
                             Text {
-                                anchors.centerIn: parent
-                                text: parent.parent.modelData.e
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: searchInput.text ? -7 : 0
+                                text: emojiItem.modelData.e
+                                font.family: root.emojiFamily || Theme.sans
+                                color: Theme.textColor
                                 font.pixelSize: 24
                                 scale: cellArea.containsMouse ? 1.15 : 1.0
                                 Behavior on scale {
@@ -247,15 +274,26 @@ PanelWindow {
                                 }
                             }
 
+                            Text {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.margins: 2
+                                horizontalAlignment: Text.AlignHCenter
+                                elide: Text.ElideRight
+                                visible: !!searchInput.text
+                                text: emojiItem.modelData.n
+                                font.family: Theme.sans
+                                font.pixelSize: 10
+                                color: Theme.variant
+                            }
                             MouseArea {
                                 id: cellArea
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                ToolTip.visible: containsMouse
-                                ToolTip.text: parent.parent.modelData.n
-                                ToolTip.delay: 500
-                                onClicked: root.copyEmoji(parent.parent.modelData.e)
+                                SurfaceHint { owner: cellArea; showing: cellArea.containsMouse; label: emojiItem.modelData.n }
+                                onClicked: EmojiPickerState.copy(emojiItem.modelData)
                             }
                         }
                     }

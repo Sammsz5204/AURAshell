@@ -16,6 +16,7 @@ import Quickshell.Services.Pam
 
 Scope {
     id: root
+    property string bgSource: ""
 
     signal unlocked
     signal failed

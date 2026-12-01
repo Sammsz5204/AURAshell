@@ -21,152 +21,33 @@ os.execute("mkdir -p " .. WALLPAPER_DIR)
 -- CSS - visual da aplicação
 -- ==========================================================
 local CSS = [[
-window {
-    background-color: #1a1b26;
-}
-
-/* ---------- Header ---------- */
-.header-bar {
-    background-color: #24273a;
-    border-radius: 12px;
-    padding: 10px 14px;
-    border: 1px solid #363a4f;
-}
-
-.app-title {
-    color: #cad3f5;
-    font-weight: 800;
-    font-size: 16px;
-}
-
-.app-subtitle {
-    color: #6e738d;
-    font-size: 11px;
-}
-
-combobox, combobox button, entry {
-    background-color: #363a4f;
-    color: #cad3f5;
-    border-radius: 8px;
-    border: 1px solid #494d64;
-    padding: 4px 8px;
-    min-height: 26px;
-}
-
-entry {
-    padding: 6px 10px;
-}
-
-entry:focus {
-    border-color: #8aadf4;
-}
-
-button {
-    background-color: #363a4f;
-    color: #cad3f5;
-    border-radius: 8px;
-    border: 1px solid #494d64;
-    padding: 6px 12px;
-    transition: background-color 150ms ease;
-}
-
-button:hover {
-    background-color: #494d64;
-}
-
-button.suggested {
-    background-color: #8aadf4;
-    color: #1a1b26;
-    border: none;
-    font-weight: 700;
-}
-
-button.suggested:hover {
-    background-color: #a6c8ff;
-}
-
-/* ---------- Grid area ---------- */
-scrolledwindow {
-    background-color: transparent;
-}
-
-flowboxchild {
-    padding: 0;
-    border-radius: 14px;
-}
-
-flowboxchild:selected {
-    background-color: transparent;
-}
-
-.wallpaper-card {
-    background-color: #24273a;
-    border-radius: 14px;
-    border: 2px solid #363a4f;
-    padding: 8px;
-    transition: border-color 150ms ease, background-color 150ms ease;
-}
-
-.wallpaper-card:hover {
-    border-color: #6e738d;
-    background-color: #2a2e42;
-}
-
-.wallpaper-card.selected {
-    border-color: #8aadf4;
-    background-color: #2a3350;
-}
-
-.thumb-frame {
-    border-radius: 10px;
-    background-color: #14151f;
-}
-
-.thumb-placeholder {
-    color: #494d64;
-    font-size: 34px;
-}
-
-.wallpaper-name {
-    color: #cad3f5;
-    font-size: 11.5px;
-    font-weight: 600;
-}
-
-.wallpaper-card.selected .wallpaper-name {
-    color: #8aadf4;
-}
-
-/* ---------- Status bar ---------- */
-.status-bar {
-    background-color: #24273a;
-    border-radius: 10px;
-    border: 1px solid #363a4f;
-    padding: 6px 12px;
-    color: #6e738d;
-    font-size: 11px;
-}
-
-.status-bar .count-badge {
-    color: #8aadf4;
-    font-weight: 700;
-}
-
-/* ---------- Scrollbar ---------- */
-scrollbar slider {
-    background-color: #494d64;
-    border-radius: 10px;
-    min-width: 8px;
-}
-
-scrollbar slider:hover {
-    background-color: #6e738d;
-}
+window { background: @aura_low; color: @aura_text; font-family: "Adwaita Sans", sans-serif; }
+.header-bar { background: @aura_inverse; color: @aura_inverse_ink; border-radius: 22px 22px 22px 5px; padding: 12px 16px; }
+.app-title { color: @aura_inverse_ink; font-size: 22px; font-weight: 700; }
+.app-subtitle { color: @aura_container; font-size: 12px; }
+combobox button, entry, button { background: @aura_surface; color: @aura_text; border: none; box-shadow: none; border-radius: 8px; padding: 6px 12px; }
+entry:focus, button:hover { background: @aura_high; }
+button.suggested { background: @aura_primary; color: @aura_ink; border-radius: 16px; font-weight: 700; }
+scrolledwindow, flowboxchild:selected { background: transparent; }
+flowboxchild { padding: 0; }
+.wallpaper-card { background: @aura_surface; color: @aura_text; border: 2px solid transparent; border-radius: 6px 18px 18px 18px; padding: 7px; }
+.wallpaper-card:hover { background: @aura_high; }
+.wallpaper-card.selected { background: @aura_container; border-color: @aura_primary; }
+.thumb-frame { border-radius: 10px; background: @aura_low; }
+.thumb-placeholder { color: @aura_variant; font-size: 32px; }
+.wallpaper-name { color: @aura_text; font-weight: 600; font-size: 12px; }
+.status-bar { color: @aura_variant; padding: 4px 10px; font-size: 12px; }
+scrollbar slider { background: @aura_high; min-width: 6px; border-radius: 5px; }
 ]]
 
 local function apply_css()
 	local provider = Gtk.CssProvider()
-	provider:load_from_data(CSS)
+	local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
+	local palette = io.open(config .. "/quickshell/gtk-palette.css", "r")
+	if not palette then return end
+	local colors = palette:read("*a")
+	palette:close()
+	provider:load_from_data(colors .. CSS)
 	Gtk.StyleContext.add_provider_for_screen(
 		Gdk.Screen.get_default(),
 		provider,
@@ -274,7 +155,7 @@ local function create_window()
 		orientation = Gtk.Orientation.VERTICAL,
 		spacing = 0,
 	})
-	local title_label = Gtk.Label({ label = "🖼  Wallpapers", xalign = 0 })
+	local title_label = Gtk.Label({ label = "Papéis de parede", xalign = 0 })
 	title_label:get_style_context():add_class("app-title")
 	local subtitle_label = Gtk.Label({ label = WALLPAPER_DIR, xalign = 0 })
 	subtitle_label:get_style_context():add_class("app-subtitle")
@@ -282,7 +163,7 @@ local function create_window()
 	title_box:pack_start(subtitle_label, false, false, 0)
 
 	local search_entry = Gtk.SearchEntry({
-		placeholder_text = "Buscar wallpaper...",
+		placeholder_text = "Buscar imagem",
 		hexpand = true,
 	})
 
@@ -296,7 +177,7 @@ local function create_window()
 	end
 	monitor_combo:set_active(0)
 
-	local refresh_btn = Gtk.Button({ label = "🔄  Atualizar" })
+	local refresh_btn = Gtk.Button({ label = "Atualizar" })
 	refresh_btn:get_style_context():add_class("suggested")
 
 	local monitor_box = Gtk.Box({ orientation = Gtk.Orientation.HORIZONTAL, spacing = 6 })
@@ -345,7 +226,7 @@ local function create_window()
 	status_label:get_style_context():add_class("status-bar")
 
 	local function update_status(shown, total)
-		status_label:set_markup(string.format("<span class='count-badge'>%d</span> de %d wallpapers", shown, total))
+		status_label:set_markup(string.format("<b>%d</b> de %d wallpapers", shown, total))
 	end
 
 	-- Função para carregar wallpapers no flowbox
@@ -408,7 +289,7 @@ local function create_window()
 				modal = true,
 				message_type = Gtk.MessageType.INFO,
 				buttons = Gtk.ButtonsType.OK,
-				text = "✅ Wallpaper aplicado!",
+				text = "Papel de parede aplicado",
 				secondary_text = filename .. "  →  " .. monitor,
 			})
 			dialog:run()

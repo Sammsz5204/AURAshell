@@ -25,11 +25,12 @@ Item {
     property real value: 0            // 0..1, vem de fora
     property string icon: ""
     property bool vertical: false
+    property bool compact: false
 
-    property color trackColor: Colors.surface
-    property color fillColor: Qt.lighter(Colors.accent, 1.9)
-    property color handleColor: Colors.fg
-    property color handleTextColor: Colors.bg
+    property color trackColor: Theme.high
+    property color fillColor: Theme.primaryContainer
+    property color handleColor: Theme.primary
+    property color handleTextColor: Theme.primaryInk
 
     readonly property alias dragging: dragArea.pressed
 
@@ -42,14 +43,14 @@ Item {
 
     // ---- geometria ----
     readonly property real thickness: vertical ? width : height
-    readonly property real handleSize: thickness
+    readonly property real handleSize: compact ? 7 : thickness
     readonly property real span: Math.max(1, (vertical ? height : width) - handleSize)
 
     // Valor mostrado: segue "value" com animacao, exceto durante o
     // arrasto (ai o handle segue o mouse 1:1, sem atraso).
     property real displayValue: value
     Behavior on displayValue {
-        enabled: !root.dragging
+        enabled: !root.dragging && root.visible
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
 
@@ -62,13 +63,13 @@ Item {
     property real _lastValue: value
 
     onValueChanged: {
-        if (Math.abs(value - _lastValue) < 0.01) return;
+        if (compact || Math.abs(value - _lastValue) < 0.01) return;
         _lastValue = value;
         moving = true;
         hideTimer.restart();
     }
 
-    onMovingChanged: swapAnim.restart()
+    onMovingChanged: if (!compact) swapAnim.restart()
 
     Timer {
         id: hideTimer
@@ -79,17 +80,24 @@ Item {
     // ---------------- trilha + preenchimento ----------------
     Rectangle {
         id: track
-        anchors.fill: parent
-        radius: root.thickness / 2
+        anchors.centerIn: parent
+        width: parent.width
+        height: root.compact ? 12 : parent.height
+        radius: Math.min(width, height) / 2
         color: root.trackColor
 
         Rectangle {
             x: 0
             y: root.vertical ? root.handlePos : 0
-            width: root.vertical ? parent.width : root.handlePos + root.handleSize
+            width: root.vertical ? parent.width : root.compact ? Math.max(0, root.handlePos - 3) : root.handlePos + root.handleSize
             height: root.vertical ? parent.height - root.handlePos : parent.height
-            radius: parent.radius
+            radius: Math.min(width, height) / 2
             color: root.fillColor
+        }
+        Rectangle {
+            visible: root.compact && root.displayValue < 0.95
+            anchors.right: parent.right; anchors.rightMargin: 6; anchors.verticalCenter: parent.verticalCenter
+            width: 3; height: 3; radius: 1.5; color: Theme.variant
         }
     }
 
@@ -97,7 +105,7 @@ Item {
     Rectangle {
         id: handle
         width: root.handleSize
-        height: root.handleSize
+        height: root.compact ? root.height : root.handleSize
         radius: width / 2
         x: root.vertical ? 0 : root.handlePos
         y: root.vertical ? root.handlePos : 0
@@ -105,6 +113,7 @@ Item {
 
         Text {
             id: label
+            visible: !root.compact
             anchors.centerIn: parent
             anchors.verticalCenterOffset: 1
             text: root.moving ? Math.round(root.value * 100) : root.icon
@@ -122,6 +131,15 @@ Item {
         NumberAnimation { target: label; property: "scale"; to: 0.3; duration: 80; easing.type: Easing.InCubic }
         NumberAnimation { target: label; property: "scale"; to: 1; duration: 150; easing.type: Easing.OutCubic }
     }
+
+    activeFocusOnTab: true
+    Accessible.role: Accessible.Slider
+    Accessible.name: "Volume"
+    Keys.onLeftPressed: wheelStep(-1)
+    Keys.onDownPressed: wheelStep(-1)
+    Keys.onRightPressed: wheelStep(1)
+    Keys.onUpPressed: wheelStep(1)
+    Keys.onSpacePressed: handleClicked()
 
     // ---------------- interacao ----------------
     MouseArea {

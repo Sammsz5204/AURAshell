@@ -1,0 +1,34 @@
+{
+  "control-center-width": 414,
+  "control-center-height": 540,
+  "layer-shell-cover-screen": false,
+  "control-center-margin-top": 54,
+  "control-center-margin-right": 10,
+  "notification-window-width": 395,
+  "transition-time": 160,
+  "notification-grouping": true,
+  "text-empty": "Nenhuma notificação",
+  "widgets": [
+    "inhibitors",
+    "title",
+    "dnd",
+    "notifications"
+  ],
+  "widget-config": {
+    "title": {
+      "text": "Notificações",
+      "clear-all-button": true,
+      "button-text": "Limpar"
+    },
+    "dnd": {
+      "text": "Não perturbe"
+    },
+    "inhibitors": {
+      "text": "Inibidores",
+      "button-text": "Limpar"
+    },
+    "notifications": {
+      "vexpand": true
+    }
+  }
+}

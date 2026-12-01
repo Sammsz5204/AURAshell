@@ -33,6 +33,11 @@ import QtQuick
 // ============================================================
 QtObject {
     id: root
+    readonly property bool reduced: Application.styleHints.accessibility.motionPreference === Qt.ReducedMotion
+    readonly property int contentReleaseMs: 420
+    readonly property int selectionMs: 115
+    readonly property int panelTravel: 9
+    readonly property real panelRestScale: 0.975
 
     // ---------------- SPATIAL (mola — posicao/tamanho/raio/escala) ----
     // Behavior on x/y/width/height/radius/scale {
@@ -108,29 +113,4 @@ QtObject {
         return visualRest * root.pressRadiusRatio;
     }
 
-    // ============================================================
-    // Migracao NumberAnimation+OutBack -> SpringAnimation (mola de
-    // verdade), por componente:
-    //   [x] ActionBtn.qml       (radius on press/release/hover)
-    //   [x] MorphingButton.qml  (radius on press/release)
-    //   [x] MediaButton.qml     (radius on press/release)
-    //   [x] IconButton.qml      (radius on press/release)
-    //   [x] SystemPanelPopup.qml (scale=mola, opacity=easing)
-    //   [x] LauncherPopup.qml    (scale=mola, opacity=easing)
-    //   [x] VolumeOsd.qml        (y=mola, opacity=easing)
-    //
-    // Ainda usando NumberAnimation+OutBack (nao e' obrigatorio trocar,
-    // mas segue a mesma logica se algum dia quiser revisitar):
-    //   - Workspaces.qml   (Layout.preferredWidth do item focado) —
-    //     spatial, caso a parte (indicador de estado, nao gesto de
-    //     toque — ver conversa anterior)
-    //   - ActionBtn.qml    (x/y/width do drag-and-drop entre tiles,
-    //     Behavior com OutBack) — spatial, candidato a SpringAnimation
-    //     se quiser continuar a migracao
-    //   - LauncherPopup.qml (scale dos cards da lista de apps, hover/
-    //     press) — spatial, mesmo caso
-    //   - Bar.qml (entrada da barra: opacity+y do background) — y e'
-    //     spatial (mola), opacity fica effects (ja' esta certo, so' nao
-    //     migrado)
-    // ============================================================
 }

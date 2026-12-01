@@ -1,184 +1,131 @@
-import Quickshell
-import Quickshell.Wayland
-import Quickshell.Io
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
-    
+import Quickshell
+import Quickshell.Wayland as Wayland
+import Quickshell.Hyprland
+
 PanelWindow {
     id: bar
-
     required property var modelData
-
-    
     screen: modelData
-
     anchors {
         top: true
         left: true
         right: true
     }
-
-    implicitHeight: 38
-
+    implicitHeight: 40
     color: "transparent"
-
     margins {
         top: 8
         left: 10
         right: 10
     }
-
     exclusionMode: ExclusionMode.Auto
-    WlrLayershell.layer: WlrLayer.Top
+    Wayland.WlrLayershell.layer: Wayland.WlrLayer.Top
 
-    // Nota: "requestedVisible" (nao "visible") — o popup so' desmonta a
-    // superficie de verdade depois que a animacao de saida termina
-    // (ver LauncherPopup.qml/SystemPanelPopup.qml). Usar "visible" aqui
-    // voltaria a cortar a animacao de saida pela metade.
-    WlrLayershell.keyboardFocus: launcherPanel.requestedVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    // Startup animation handler
-    StartupSplash {
-        screenTarget: bar.modelData
-        onFinished: barEnterAnim.start()
+    function togglePanel(name) {
+        if (name === "settings") {
+            launcherPanel.requestedVisible = false
+            systemPanel.requestedVisible = false
+            settingsPanel.requestedVisible = !settingsPanel.requestedVisible
+            return
+        }
+        settingsPanel.requestedVisible = false
+        const launcher = name === "launcher";
+        const showing = launcher ? launcherPanel.requestedVisible : systemPanel.requestedVisible;
+        launcherPanel.requestedVisible = launcher && !showing;
+        systemPanel.requestedVisible = !launcher && !showing;
     }
-
-
-    // Ele fica escutando o arquivo sem gastar  tanto processamento. 
-
-    Process {
-        id: shortcutListener
-        command: ["bash", "-c", "if [ ! -p /tmp/qs_toggle ]; then mkfifo /tmp/qs_toggle; fi; cat /tmp/qs_toggle"]
-        running: true
-        stdout: StdioCollector {
-            onStreamFinished: {
-                launcherPanel.requestedVisible = !launcherPanel.requestedVisible
-                restartTimer.start()
-            }
+    Connections {
+        target: ShellShortcuts
+        function onToggle(name) {
+            if (Hyprland.focusedMonitor?.name === bar.screen.name || Quickshell.screens.length === 1)
+                bar.togglePanel(name);
         }
     }
 
-    // Um timer rápido só pro QML reiniciar o listener com segurança
-    Timer {
-        id: restartTimer
-        interval: 20
-        onTriggered: shortcutListener.running = true
+    PersistentProperties {
+        id: startup
+        reloadableId: "startup-" + bar.screen.name
+        property bool finished: false
     }
-    // -------------------------------------
-
-    Rectangle {
-        id: background
-
-        anchors.fill: parent
-        color: Colors.bg
-        radius: 19
-
-        // Hidden initially until splash finishes
-        opacity: 0
-        transform: Translate { id: barTrans; y: -30 }
-
-        ParallelAnimation {
-            id: barEnterAnim
-            NumberAnimation { target: background; property: "opacity"; to: 1; duration: 320; easing.type: Easing.OutCubic }
-            NumberAnimation { target: barTrans; property: "y"; to: 0; duration: 350; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+    mask: Region {
+        item: leftIsland
+        Region {
+            item: centerIsland
         }
-
+        Region {
+            item: rightIsland
+        }
+    }
+    BarIsland {
+        id: leftIsland
+        anchors.left: parent.left
+        width: leftRow.implicitWidth + 8
         RowLayout {
-            id: leftLayout
-
-            anchors {
-                left: parent.left
-                leftMargin: 10
-                verticalCenter: parent.verticalCenter
-            }
-
-            spacing: 6
-
+            id: leftRow
+            anchors.centerIn: parent
+            spacing: 4
             MorphingButton {
-                  Layout.alignment: Qt.AlignVCenter
-                  icon: ""
-                  text: "Apps"
-    
-                  onClicked: launcherPanel.requestedVisible = !launcherPanel.requestedVisible
-              }
-
-            IdleInhibitor {
+                launcher: true
+                starting: !startup.finished
+                onIntroFinished: startup.finished = true
+                text: "Apps"
+                active: launcherPanel.requestedVisible
+                onClicked: bar.togglePanel("launcher")
             }
-
             Resources {
-                Layout.alignment: Qt.AlignVCenter
+                visible: bar.width >= 960
             }
-
-            Volume {
-                Layout.alignment: Qt.AlignVCenter
-            }
+            IdleInhibitor {}
         }
-
+    }
+    BarIsland {
+        id: centerIsland
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: centerRow.implicitWidth + 10
         RowLayout {
-            id: centerLayout
-
-            anchors {
-                horizontalCenter: parent.horizontalCenter
-                verticalCenter: parent.verticalCenter
-            }
-
-            spacing: 10
-
+            id: centerRow
+            anchors.centerIn: parent
+            spacing: 3
             Workspaces {
-                Layout.alignment: Qt.AlignVCenter
+                screen: bar.screen
             }
-
-            ClockWidget {
-                Layout.alignment: Qt.AlignVCenter
-            }
-
+            ClockWidget {}
             Taskbar {
-                Layout.alignment: Qt.AlignVCenter
-            }
-        }
-
-        RowLayout {
-            id: rightLayout
-
-            anchors {
-                right: parent.right
-                rightMargin: 10
-                verticalCenter: parent.verticalCenter
-            }
-
-            spacing: 6
-
-
-            TrayModule {
-                Layout.alignment: Qt.AlignVCenter
-            }
-
-            MorphingButton {
-                Layout.alignment: Qt.AlignVCenter
-                icon: "󰎟" 
-                text: "System"
-                
-                onClicked: {
-                    systemPanel.requestedVisible = !systemPanel.requestedVisible
-                }
+                visible: bar.width >= 850
+                Layout.maximumWidth: Math.min(125, bar.width / 13)
+                clip: true
             }
         }
     }
-
-
+    BarIsland {
+        id: rightIsland
+        anchors.right: parent.right
+        width: rightRow.implicitWidth + 8
+        RowLayout {
+            id: rightRow
+            anchors.centerIn: parent
+            spacing: 6
+            Volume {}
+            TrayModule {}
+            MorphingButton {
+                glyph: "󰒓"
+                text: "Controles"
+                active: systemPanel.requestedVisible
+                onClicked: bar.togglePanel("center")
+            }
+        }
+    }
+    WallpaperTransition { screen: bar.screen }
+    SettingsPopup { id: settingsPanel; barWindow: bar }
     LauncherPopup {
         id: launcherPanel
-
-        anchor.window: bar
-        anchor.rect.x: 10
-        anchor.rect.y: bar.height + 5
+        barWindow: bar
     }
-
     SystemPanelPopup {
         id: systemPanel
-
-        anchor.window: bar
-        anchor.rect.x: bar.width - width - 10
-        anchor.rect.y: bar.height + 5
+        barWindow: bar
     }
 }

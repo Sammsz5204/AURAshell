@@ -75,7 +75,7 @@ public class SamDotfilesInstaller {
 
     // Mapeamento: pasta no repo -> destino em ~/.config
     static final String[] CONFIG_DIRS = {
-            "btop", "hypr", "kitty", "nvim", "nwg-look", "quickshell", "scripts"
+            "btop", "hypr", "kitty", "nvim", "nwg-look", "quickshell", "scripts", "swaync"
     };
 
     Path dotfilesDir;

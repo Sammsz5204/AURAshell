@@ -1,113 +1,87 @@
-// ============================================================
-// Workspaces.qml — workspace switcher com animações
-// ============================================================
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
+import QtQuick.Controls
 import Quickshell.Hyprland
 
-RowLayout {
-    id: root
-    spacing: 4
-
-    Repeater {
-        model: Hyprland.workspaces.values
-
-        Rectangle {
-            id: wsBtn
-
-            required property var modelData
-
-            readonly property bool isFocused:
-                Hyprland.focusedWorkspace?.id === modelData.id
-
-            readonly property bool isPressed: mouseArea.pressed
-
-            property int pressToken: 0
-            property bool entered: false
-
-            Layout.preferredWidth: isFocused ? 24 : 22
-            Layout.preferredHeight: 24
-
-            // Morphing de Raio: Abaixa o rounding no comeco do press, e arredonda ao soltar
-            radius: isPressed ? 3 : (isFocused || mouseArea.containsMouse ? 10 : 0)
-
-            Behavior on radius {
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+Item {
+    id: group
+    required property var screen
+    readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var spaces: Hyprland.workspaces.values.filter(w => w.monitor === monitor)
+    readonly property int selected: spaces.indexOf(monitor?.activeWorkspace)
+    readonly property int cell: 29
+    FontMetrics { id: metrics; font.family: Theme.mono; font.pixelSize: 12; font.bold: true }
+    readonly property var cells: {
+        let offset = 2
+        return spaces.map(space => {
+            const label = space.name.startsWith("special:") ? "✧" : space.name
+            const width = Math.max(cell, Math.min(76, Math.ceil(metrics.advanceWidth(label)) + 12))
+            const item = { label: label, width: width, x: offset }
+            offset += width
+            return item
+        })
+    }
+    readonly property var lastCell: cells[cells.length - 1]
+    implicitWidth: lastCell ? lastCell.x + lastCell.width + 2 : 4
+    implicitHeight: 30
+    Rectangle {
+        anchors.fill: parent
+        radius: 15
+        color: Theme.surface
+    }
+    Rectangle {
+        id: marker
+        x: group.cells[group.selected]?.x ?? 2
+        y: 2
+        height: 26
+        width: group.cells[group.selected]?.width ?? group.cell
+        Behavior on width { PanelSpring {} }
+        radius: travel.running ? 8 : 13
+        visible: group.selected >= 0
+        color: Theme.secondary
+        Behavior on x {
+            PanelSpring {
+                id: travel
             }
-
-            color: isFocused
-                ? Colors.green
-                : (mouseArea.containsMouse || isPressed ? Colors.surface : "transparent")
-
-
-            Behavior on Layout.preferredWidth {
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutBack
-                }
-            }
-
-            ParallelAnimation {
-                id: enterAnimation
-
-                NumberAnimation {
-                    target: wsBtn
-                    property: "opacity"
-                    from: 0
-                    to: 1
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-
-                NumberAnimation {
-                    target: wsBtn
-                    property: "scale"
-                    from: 0.75
-                    to: 1
-                    duration: 420
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.5
-                }
-            }
-
-            onPressTokenChanged: {
-                squishAnimation.restart()
-            }
-
-            Component.onCompleted: {
-                enterAnimation.start()
-            }
-
-            Text {
-                anchors.centerIn: parent
-
-                text: wsBtn.modelData.name.startsWith("special:")
-                ? "★"
-                : wsBtn.modelData.name
-
-                font.family: "JetBrainsMono Nerd Font"
-                font.pixelSize: 16
-
-                color: wsBtn.isFocused
-                    ? Colors.bg
-                    : Colors.muted
-
-                scale: wsBtn.scale
-            }
-
-            MouseArea {
-                id: mouseArea
-
-                anchors.fill: parent
-
+        }
+        Behavior on radius {
+            PanelSpring {}
+        }
+    }
+    Row {
+        x: 2
+        Repeater {
+            model: group.spaces
+            delegate: AbstractButton {
+                id: button
+                required property var modelData
+                required property int index
+                width: group.cells[index]?.width ?? group.cell
+                height: 30
                 hoverEnabled: true
-
-                cursorShape: Qt.PointingHandCursor
-
-                onClicked: {
-                    wsBtn.pressToken++
-                    wsBtn.modelData.activate();
+                readonly property bool chosen: index === group.selected
+                SurfaceHint {
+                    owner: button
+                    showing: button.hovered
+                    label: button.Accessible.name
                 }
+                Accessible.name: "Área de trabalho " + modelData.name
+                Accessible.selected: chosen
+                background: Rectangle {
+                    color: button.hovered && !button.chosen ? Theme.high : "transparent"
+                    radius: 13
+                }
+                contentItem: Text {
+                    text: group.cells[button.index]?.label ?? ""
+                    elide: Text.ElideRight
+                    color: button.chosen ? Theme.secondaryInk : Theme.variant
+                    font.family: Theme.mono
+                    font.pixelSize: 12
+                    font.bold: button.chosen
+                    verticalAlignment: Text.AlignVCenter
+                    horizontalAlignment: Text.AlignHCenter
+                }
+                onClicked: modelData.activate()
             }
         }
     }

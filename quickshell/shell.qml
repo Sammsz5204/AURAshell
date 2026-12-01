@@ -1,15 +1,4 @@
-// ============================================================
-// shell.qml — ponto de entrada. So instancia a Bar em cada monitor
-// conectado (equivalente ao "output": ["HDMI-A-3","VGA-1"] do waybar,
-// so que reativo — nao precisa listar nome de monitor na mao).
-// Padrao confirmado na doc oficial: Scope + Variants + PanelWindow.
-//
-// VolumeOsd segue o MESMO padrao — uma instancia por monitor, so' que
-// ela mesma controla a propria visibilidade (aparece deslizando da
-// borda inferior quando o volume muda, some sozinha depois). Nao
-// precisa de nenhum fio ligando ela em outra coisa — ela poll o wpctl
-// por conta propria.
-// ============================================================
+pragma ComponentBehavior: Bound
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -21,25 +10,19 @@ Scope {
     Variants {
         model: Quickshell.screens
 
-        Bar {
-            modelData: modelData
-        }
+        Bar {}
     }
 
     Variants {
         model: Quickshell.screens
 
-        VolumeOsd {
-            screenTarget: modelData
-        }
+        VolumeOsd {}
     }
 
     Variants {
         model: Quickshell.screens
 
-        EmojiPicker {
-            screenTarget: modelData
-        }
+        EmojiPicker {}
     }
 
     // Atalho no hyprland.lua: hl.bind({ ..., action = "exec",
@@ -62,24 +45,13 @@ Scope {
     // so' depois de tocar a animacao de saida. lockContext.unlocked
     // so' avisa "senha certa", nao desmonta nada sozinho.
     // ============================================================
-    LockContext {
-        id: lockContext
-        
-        // Twin js add this property to hold the screenshot path
-        property string bgSource: ""
-    }
+    LockContext { id: lockContext }
 
-    // Process to silently take the screenshot using grim
-    Process {
-        id: grimProc
-        command: ["grim", "/tmp/qs_lock_bg.png"]
-        
-        onExited: {
-            // Update the image source and bust the cache so Qt reloads it
-            lockContext.bgSource = "file:///tmp/qs_lock_bg.png?v=" + Date.now();
-            // ONLY lock the screen after the screenshot is successfully saved
-            lock.locked = true;
-        }
+    // Schedule the existing lock request without capturing desktop content.
+    Timer {
+        id: visualReady
+        interval: 0
+        onTriggered: lock.locked = true
     }
 
     WlSessionLock {
@@ -87,11 +59,13 @@ Scope {
         locked: false
         
         WlSessionLockSurface {
-            color: "transparent"
+            id: lockScreen
+            color: Theme.base
 
             LockSurface {
                 color: "transparent"
                 anchors.fill: parent
+                monitorName: lockScreen.screen?.name || ""
                 context: lockContext
                 onClosed: lock.locked = false
             }
@@ -104,8 +78,7 @@ Scope {
         function engage(): void {
             lockContext.currentText = "";
             lockContext.showFailure = false;
-            // Run grim instead of locking right away
-            grimProc.running = true;
+            visualReady.running = true;
         }
 
         function disengage(): void {

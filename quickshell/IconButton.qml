@@ -1,78 +1,36 @@
-// ============================================================
-// IconButton.qml — icone clicavel simples, com hover.
-//
-// Convertido do scale-bounce antigo (squishAnimation no item
-// inteiro, disparado so' no onClicked) pro mesmo padrao de radius
-// on press/release dos outros botoes, via Motion.qml — so' o raio
-// muda, sem escalar o item (M3 real e' mais sutil que isso).
-// ============================================================
 import QtQuick
 import QtQuick.Controls
 
-Item {
-    id: root
-
-    property string icon: ""
-    signal clicked()
-
-    implicitWidth: label.implicitWidth + 16
-    implicitHeight: 26
-
-    readonly property real restRadius: 13
-    readonly property real pressedRadius: Motion.pressedRadius(restRadius)
-
-    Rectangle {
-        id: bgRect
-        anchors.fill: parent
-        radius: root.restRadius // valor inicial; a partir daqui quem escreve sao as SpringAnimation abaixo
-        color: mouseArea.containsMouse ? Colors.surface : "transparent"
-
+AbstractButton {
+    id: button
+    property string glyph: ""
+    property string hint: ""
+    property bool active: false
+    property color hoverTone: Theme.high
+    property color ink: active ? Theme.primaryInk : Theme.variant
+    implicitWidth: 32
+    implicitHeight: 28
+    hoverEnabled: true
+    Accessible.name: hint
+    SurfaceHint { owner: button; showing: button.hovered; label: button.hint }
+    background: Rectangle {
+        radius: button.down ? 6 : 14
+        color: button.down ? Theme.high : button.active ? Theme.primary : button.hovered || button.visualFocus ? button.hoverTone : "transparent"
+        Behavior on radius {
+            PanelSpring {}
+        }
         Behavior on color {
-            ColorAnimation { duration: Motion.hoverDuration; easing.type: Motion.hoverEasingType }
-        }
-
-        // radius e' "spatial" -> mola de verdade (ver Motion.qml).
-        SpringAnimation {
-            id: pressAnim
-            target: bgRect; property: "radius"; to: root.pressedRadius
-            spring: Motion.spatialFast.spring
-            damping: Motion.spatialFast.damping
-            mass: Motion.spatialFast.mass
-        }
-
-        SpringAnimation {
-            id: releaseAnim
-            target: bgRect; property: "radius"; to: root.restRadius
-            spring: Motion.spatialDefault.spring
-            damping: Motion.spatialDefault.damping
-            mass: Motion.spatialDefault.mass
+            ColorAnimation {
+                duration: Motion.effectsFast
+            }
         }
     }
-
-    Text {
-        id: label
-        anchors.centerIn: parent
-        text: root.icon
-        font.family: "JetBrainsMono Nerd Font"
-        font.pixelSize: 15
-        color: mouseArea.containsMouse ? Colors.fg : Colors.muted
-
-        Behavior on color {
-            ColorAnimation { duration: Motion.hoverDuration; easing.type: Motion.hoverEasingType }
-        }
-    }
-
-    MouseArea {
-        id: mouseArea
-
-        anchors.fill: parent
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-
-        onPressed: { releaseAnim.stop(); pressAnim.restart() }
-        onReleased: { pressAnim.stop(); releaseAnim.restart() }
-        onCanceled: { pressAnim.stop(); releaseAnim.restart() }
-
-        onClicked: root.clicked()
+    contentItem: Text {
+        text: button.glyph
+        color: button.down ? Theme.textColor : button.ink
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        font.family: Theme.mono
+        font.pixelSize: 16
     }
 }

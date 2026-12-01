@@ -1,0 +1,73 @@
+@import url("../quickshell/gtk-palette.css");
+
+:root {
+  --cc-bg: @aura_low;
+  --text-color: @aura_text;
+  --text-color-disabled: @aura_variant;
+  --noti-bg-hover: @aura_high;
+  --noti-bg-darker: @aura_low;
+  --noti-close-bg: @aura_high;
+  --noti-close-bg-hover: @aura_container;
+  --bg-selected: @aura_primary;
+  --noti-bg-focus: @aura_container;
+  --border: none;
+  --notification-shadow: none;
+  --notification-icon-size: 44px;
+  --notification-group-icon-size: 23px;
+  --font-size-summary: 17px;
+  --font-size-body: 14px;
+}
+.control-center, .notification {
+  font-family: "Adwaita Sans", sans-serif;
+  color: @aura_text;
+}
+.control-center {
+  background: @aura_low;
+  border-radius: 25px 9px 25px 25px;
+  padding: 8px;
+  border: none;
+  box-shadow: none;
+}
+.widget-title {
+  background: @aura_inverse;
+  color: @aura_inverse_ink;
+  padding: 15px 16px;
+  border-radius: 19px 19px 19px 5px;
+}
+.widget-title > label { font-size: 24px; font-weight: 700; color: @aura_inverse_ink; }
+.widget-title > button, .widget-title > button:hover {
+  background: @aura_container; color: @aura_inverse;
+  border-radius: 16px; padding: 5px 12px; border: none;
+}
+.widget-dnd { padding: 8px 14px; }
+.widget-dnd switch:checked { background: @aura_primary; }
+.widget-dnd switch:checked slider { background: @aura_ink; }
+.notification-group .notification-group-headers .notification-group-header {
+  color: @aura_secondary; font-size: 13px; font-weight: 700;
+}
+.notification-row .notification-background { padding: 3px 5px; }
+.notification-row .notification-background .notification {
+  background: @aura_surface;
+  border: none; border-radius: 6px 21px 21px 21px; box-shadow: none;
+}
+.notification-row .notification-background .notification.critical {
+  background: @aura_error_container;
+}
+.notification-row .notification-background .notification .notification-default-action {
+  background: transparent; border-radius: 6px 21px 21px 21px;
+}
+.notification-row .notification-background .notification .notification-default-action:hover { background: @aura_high; }
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .time {
+  font-size: 11px; font-weight: 500; color: @aura_secondary;
+}
+.notification-row .notification-background .notification .notification-default-action .notification-content .text-box .body {
+  color: @aura_variant;
+}
+.notification-row .notification-background .notification .notification-action > button {
+  color: @aura_ink; background: @aura_primary; border-radius: 6px 16px 16px 6px;
+  padding: 4px 12px; margin: 3px; border: none; font-weight: 650;
+}
+.close-button { background: @aura_container; color: @aura_inverse; }
+
+.notification-group:focus, .notification-row:focus { border-radius: 8px 21px 21px 21px; }
+.notification-group.collapsed .notification-row .notification { background: @aura_surface; }

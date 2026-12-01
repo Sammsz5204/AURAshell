@@ -1,653 +1,370 @@
-import Quickshell
-import Quickshell.Io
+pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Io
+import M3Shapes
 
-// ============================================================
-// SystemPanelPopup.qml
-//
-// Arquitetura (item 15 do pedido): 3 camadas separadas.
-//   DADOS  -> SystemPanelModules.qml  (o que existe: icone/cmd/cor)
-//   ESTADO -> SystemPanelState.qml    (o que ta ativo, ordem, colunas,
-//                                       persistido em disco)
-//   UI     -> este arquivo            (so' renderiza o que o Estado
-//                                       manda, olhando os Dados)
-//
-// A grade de acoes (que antes eram 16 ActionBtn{} copiados/colados)
-// agora e' um Repeater sobre SystemPanelState.visibleModules — os
-// COMANDOS continuam sendo os mesmos 16 de sempre, so' viraram dados
-// em vez de blocos QML fixos (item 2/12/16).
-//
-// Tudo que NAO e' o grid de acoes (stats de CPU/RAM/disco, player,
-// relogio, uptime) continua exatamente como estava — item 13.
-// ============================================================
-
-PopupWindow {
-    id: root
-
-    implicitWidth: 380
-    implicitHeight: 420
-
-    color: "transparent"
-
-    // ---------------- abrir/fechar com animacao de verdade ----------------
-    // "visible" numa PopupWindow desmonta a superficie NA HORA — sem
-    // frame de transicao. Se o exterior (Bar.qml) escrevesse direto em
-    // "visible", a animacao de saida do cardBg nunca teria tempo de
-    // rodar (a janela ja teria sumido antes do primeiro frame). Por
-    // isso o exterior agora escreve em "requestedVisible", e a janela
-    // so' desaparece de verdade DEPOIS que exitAnim termina — "closing"
-    // segura ela viva so' durante esse intervalo.
-    property bool requestedVisible: false
-    property bool closing: false
-    visible: requestedVisible || closing
-
+PanelFrame {
+    id: panel
+    alignRight: true
+    panelWidth: 448
+    panelHeight: 400
+    property bool animateLayout: false
+    Behavior on panelHeight {
+        enabled: panel.animateLayout && panel.requestedVisible
+        NumberAnimation {
+            duration: Motion.effectsDefault
+            easing.type: Motion.effectsEasing
+        }
+    }
+    WlrLayershell.namespace: "qs-control-center"
     onRequestedVisibleChanged: {
-        if (requestedVisible) {
-            closing = false;
-            exitAnim.stop();
-            enterAnim.start();
-        } else {
-            closing = true;
-            enterAnim.stop();
-            exitAnim.start();
-        }
+        animateLayout = false
+        if (!requestedVisible) SystemPanelState.editMode = false
     }
+    content: FocusScope {
+        id: page
+        focus: true
+        Component.onCompleted: forceActiveFocus()
+        property var pending: null
+        property string section: "Atalhos"
+        property bool showNetwork: false
+        property string message: ""
+        readonly property var modules: SystemPanelState.visibleModules.filter(m => m.group === section)
 
-    property string uptimeStr: "--"
-    property string clockNow: Qt.formatDateTime(sysClock.date, "hh:mm")
-
-    // ---------------- drag-and-drop pra reordenar ----------------
-    // O tile de verdade fica com opacity 0 (via "ghosted") enquanto o
-    // "fantasma" abaixo segue o mouse. A reordenacao acontece AO VIVO
-    // conforme o fantasma passa por cima de outro tile — o array de
-    // ordem muda, SystemPanelState.visibleLayout recalcula linha/coluna
-    // de todo mundo, e cada ActionBtn anima ate' o novo targetX/Y
-    // sozinho (Behavior proprio, sem Layout nenhum no meio).
-    property string draggingId: ""
-    property var draggingModule: draggingId !== "" ? SystemPanelModules.byId(draggingId) : null
-
-    function beginDrag(moduleId, gx, gy) {
-        root.draggingId = moduleId;
-        updateGhostPosition(gx, gy);
-    }
-
-    function updateDrag(gx, gy) {
-        if (root.draggingId === "") return;
-        updateGhostPosition(gx, gy);
-
-        for (let i = 0; i < actionsRepeater.count; i++) {
-            const item = actionsRepeater.itemAt(i);
-            if (!item) continue;
-            const topLeft = item.mapToGlobal(0, 0);
-            const inside = gx >= topLeft.x && gx <= topLeft.x + item.width
-                         && gy >= topLeft.y && gy <= topLeft.y + item.height;
-            if (inside) {
-                if (item.moduleId !== root.draggingId) {
-                    SystemPanelState.reorderTo(root.draggingId, i);
-                }
-                break;
-            }
-        }
-    }
-
-    function endDrag() {
-        root.draggingId = "";
-    }
-
-    // ---------------- sync do ListModel visual com o Estado ----------
-    // NUNCA faz clear()+repopula (isso destrói e recria os delegates,
-    // o que corta o "grab" do mouse bem no meio do arrastar — foi
-    // exatamente o travamento). So' usa remove/insert/move,
-    // que preservam a instância viva do delegate. Algoritmo testado
-    // com 500 combinacoes aleatorias de add+remove+reorder em Python
-    // antes de virar QML.
-    function syncActionsModel() {
-        const target = SystemPanelState.visibleModules;
-
-        // 1. remove o que nao esta mais no alvo (escondido)
-        for (let i = actionsModel.count - 1; i >= 0; i--) {
-            const id = actionsModel.get(i).moduleIdRole;
-            if (!target.some(m => m.id === id)) {
-                actionsModel.remove(i);
-            }
-        }
-
-        // 2. insere o que esta no alvo mas ainda nao no modelo (trazido de volta)
-        for (let i = 0; i < target.length; i++) {
-            const m = target[i];
-            let found = false;
-            for (let j = 0; j < actionsModel.count; j++) {
-                if (actionsModel.get(j).moduleIdRole === m.id) { found = true; break; }
-            }
-            if (!found) {
-                actionsModel.insert(i, {
-                    moduleIdRole: m.id,
-                    iconRole: m.icon,
-                    labelRole: m.label,
-                    iconColorRole: m.iconColor.toString(),
-                    cmdRole: m.cmd
-                });
-            }
-        }
-
-        // 3. o CONJUNTO ja' bate exatamente — so' falta a ORDEM (move)
-        for (let i = 0; i < target.length; i++) {
-            if (actionsModel.get(i).moduleIdRole !== target[i].id) {
-                for (let j = i + 1; j < actionsModel.count; j++) {
-                    if (actionsModel.get(j).moduleIdRole === target[i].id) {
-                        actionsModel.move(j, i, 1);
-                        break;
-                    }
+        Connections {
+            target: panel
+            function onRequestedVisibleChanged() {
+                if (panel.requestedVisible) {
+                    page.pending = null
+                    page.section = "Atalhos"
+                    page.showNetwork = false
+                    page.message = ""
+                    scroll.contentY = 0
                 }
             }
         }
-    }
-
-    Component.onCompleted: syncActionsModel()
-
-    Connections {
-        target: SystemPanelState
-        function onVisibleModulesChanged() { root.syncActionsModel() }
-    }
-
-    function updateGhostPosition(gx, gy) {
-        const local = ghostLayer.mapFromGlobal(gx, gy);
-        ghost.x = local.x - ghost.width / 2;
-        ghost.y = local.y - ghost.height / 2;
-    }
-
-    property bool confirmingReset: false
-
-    SystemClock {
-        id: sysClock
-        precision: SystemClock.Minutes
-    }
-
-    // ---------- uptime (cpu/ram/disk mudaram pra Resources.qml, na Bar) ----------
-    Process {
-        id: uptimeProc
-        command: ["bash", "-c", "uptime -p | sed 's/up //'"]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: root.uptimeStr = this.text.trim()
-        }
-    }
-
-    Timer {
-        interval: 30000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: uptimeProc.running = true
-    }
-
-    Timer {
-        id: resetConfirmTimeout
-        interval: 3000
-        onTriggered: root.confirmingReset = false
-    }
-
-    Rectangle {
-        id: cardBg
-        anchors.fill: parent
-        color: Colors.bg
-        border.color: SystemPanelState.editMode ? Colors.brightBlue : Colors.surface
-        border.width: 2
-        radius: 19
-
-        // Nasce do canto superior-direito (e' onde o botao "System" que
-        // abre esse popup fica na Bar) — mesma logica do LauncherPopup,
-        // que nasce do canto superior-esquerdo por causa do botao "Apps".
-        transformOrigin: Item.TopRight
-        scale: 0.82
-        opacity: 0
-
-        ParallelAnimation {
-            id: enterAnim
-            // scale e' "spatial" -> mola de verdade (ver Motion.qml).
-            SpringAnimation {
-                target: cardBg; property: "scale"; to: 1.0
-                spring: Motion.spatialDefault.spring
-                damping: Motion.spatialDefault.damping
-                mass: Motion.spatialDefault.mass
+        function activate(m) {
+            if (m.id === "settings") {
+                ShellShortcuts.toggle("settings")
+                return
             }
-            // opacity e' "effects" -> duration+easing comum, sem mola
-            // e sem overshoot (overshoot em opacidade pisca, nao "mola").
-            NumberAnimation {
-                target: cardBg; property: "opacity"; to: 1.0
-                duration: Motion.effectsDefault
-                easing.type: Motion.effectsEasing
+            if (m.confirm && pending !== m) {
+                pending = m;
+                return;
+            }
+            pending = null;
+            if (m.id === "wall_random") {
+                wallpaper.running = true;
+                return;
+            }
+            panel.requestedVisible = false;
+            if (m.id === "reload_qs")
+                Qt.callLater(() => Quickshell.reload(false));
+            else if (m.cmd)
+                Quickshell.execDetached(m.cmd);
+        }
+        Binding {
+            target: panel
+            property: "panelHeight"
+            value: SystemPanelState.editMode ? 515 : Math.ceil(stack.implicitHeight + header.implicitHeight + 2 * Theme.gutter + Theme.gap)
+        }
+        PanelStatus {
+            id: status
+            watching: panel.requestedVisible
+        }
+        Process {
+            id: wallpaper
+            command: ["python3", Quickshell.shellPath("random_wallpaper.py"), panel.screen.name]
+            stdout: StdioCollector {
+                onStreamFinished: page.message = text.trim()
+            }
+            onExited: code => {
+                if (!code)
+                    panel.requestedVisible = false;
             }
         }
-
-        ParallelAnimation {
-            id: exitAnim
-            SpringAnimation {
-                target: cardBg; property: "scale"; to: 0.82
-                spring: Motion.spatialFast.spring
-                damping: Motion.spatialFast.damping
-                mass: Motion.spatialFast.mass
-            }
-            NumberAnimation {
-                target: cardBg; property: "opacity"; to: 0.0
-                duration: Motion.effectsFast
-                easing.type: Motion.effectsEasing
-            }
-            // So' agora, com a animacao ja terminada na tela, e' seguro
-            // deixar "visible" cair pra false de verdade.
-            onFinished: root.closing = false
+        SystemClock {
+            id: clock
+            precision: SystemClock.Minutes
         }
-
-        Behavior on border.color { ColorAnimation { duration: 200 } }
-
-        ScrollView {
-            id: scrollView
-            anchors.top: parent.top
-            anchors.bottom: parent.bottom
-            anchors.left: parent.left
-            anchors.right: parent.right
-            // Margem SIMETRICA nos 4 lados (mesmo padrao do
-            // QuickSettingsContent.qml do nandoroid-shell: "margins: 10
-            // * scale" igual nos quatro lados, sem corredor especial
-            // nenhum). O valor 19 >= radius do card externo (19), pra
-            // conteudo perto dos cantos nao invadir a curva da borda.
-            // A alca de resize dos tiles ja tem sua propria reserva de
-            // espaco (actionsArea.editControlsOverflow, mais abaixo),
-            // que e' independente disso — entao nao precisa mais de
-            // corredor extra so' na direita.
-            anchors.margins: 19
-            clip: true
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-
-            // Barra fina e discreta (a padrao do Qt e' larga e chama
-            // mais atencao do que precisa aqui) — so' aparece quando
-            // da pra rolar de verdade.
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AsNeeded
-                width: 4
-
-                contentItem: Rectangle {
-                    implicitWidth: 4
-                    radius: 2
-                    color: Colors.muted
-                    opacity: 0.6
-                }
-
-                background: Item {}
-            }
-
-            ColumnLayout {
-                width: scrollView.availableWidth
-                spacing: 5
-
-            // ---------------- cabecalho: titulo + botao de editar ----------------
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: 4
-
-                Text {
-                    text: SystemPanelState.editMode ? "PERSONALIZAR" : "AÇÕES RÁPIDAS"
-                    color: SystemPanelState.editMode ? Colors.brightBlue : Colors.muted
-                    font.pixelSize: 11
-                    font.bold: true
-                    Layout.fillWidth: true
-
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                }
-
-                Rectangle {
-                    implicitWidth: 28
-                    implicitHeight: 24
-                    radius: 8
-                    color: editToggleArea.containsMouse ? Colors.surface : "transparent"
-
-                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: SystemPanelState.editMode ? "󰄲" : "󰏫"
-                        color: SystemPanelState.editMode ? Colors.green : Colors.muted
-                        font.pixelSize: 13
-                    }
-
-                    MouseArea {
-                        id: editToggleArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            SystemPanelState.toggleEditMode();
-                            root.confirmingReset = false;
-                        }
-                    }
-                }
-            }
-
-            // ---------------- grid de acoes (posicionamento manual) --------------
-            // Sem GridLayout/RowLayout — x/y/width de cada tile sao
-            // calculados aqui (a partir de SystemPanelState.visibleLayout,
-            // empacotamento greedy testado em Python) e atribuidos como
-            // propriedade normal, livre pra ter Behavior sem restricao
-            // nenhuma (a doc do Qt so' desaconselha animar x/y/width/height
-            // de item gerenciado por Layout — aqui nao ha Layout nenhum
-            // escrevendo essas propriedades, somos nos).
-            Item {
-                id: actionsArea
-                Layout.fillWidth: true
-                implicitHeight: SystemPanelState.totalRows > 0
-                    ? SystemPanelState.totalRows * (65 + itemSpacing) - itemSpacing
-                    : 0
-
-                readonly property real itemSpacing: 10
-                // Reserva uma folga fixa pro X badge (anchors.margins:-6)
-                // e a alca de resize (anchors.margins:-4) da ULTIMA COLUNA
-                // — esses controles do modo de edicao ficam DE PROPOSITO
-                // pra fora do proprio tile, e pra tiles da ultima coluna
-                // isso sai da area do grid. O corredor externo
-                // (ScrollView.rightMargin: 26) NAO ajuda aqui: ele fica
-                // FORA do ScrollView, e o ScrollView tem clip:true — o
-                // corte acontece ANTES da folga externa entrar em jogo.
-                // Por isso a folga precisa vir de DENTRO da largura do
-                // proprio grid (reduzindo unitWidth pra todas as colunas
-                // igualmente), nao de fora.
-                readonly property real editControlsOverflow: 8
-                readonly property real unitWidth:
-                    (width - editControlsOverflow - itemSpacing * (SystemPanelState.gridColumns - 1)) / SystemPanelState.gridColumns
-
-                Repeater {
-                    id: actionsRepeater
-                    model: ListModel { id: actionsModel }
-
-                    delegate: ActionBtn {
-                        required property string moduleIdRole
-                        required property string iconRole
-                        required property string labelRole
-                        required property string iconColorRole
-                        required property string cmdRole
-
-                        moduleId: moduleIdRole
-                        icon: iconRole
-                        label: labelRole
-                        iconColor: iconColorRole
-                        cmd: cmdRole
-                        ghosted: root.draggingId === moduleIdRole
-
-                        // Acha a propria linha/coluna no layout pre-calculado.
-                        // Fallback (row:0,col:0,widthUnits:1) so' pra nunca
-                        // quebrar num frame intermediario antes do sync.
-                        readonly property var layoutEntry: {
-                            for (const e of SystemPanelState.visibleLayout) {
-                                if (e.module.id === moduleIdRole) return e;
-                            }
-                            return { row: 0, col: 0, widthUnits: 1 };
-                        }
-
-                        targetX: layoutEntry.col * (actionsArea.unitWidth + actionsArea.itemSpacing)
-                        targetY: layoutEntry.row * (65 + actionsArea.itemSpacing)
-                        targetWidth: layoutEntry.widthUnits === 2
-                            ? actionsArea.unitWidth * 2 + actionsArea.itemSpacing
-                            : actionsArea.unitWidth
-
-                        onCloseRequested: root.requestedVisible = false
-                        onDragStarted: (mid, gx, gy) => root.beginDrag(mid, gx, gy)
-                        onDragMoved: (gx, gy) => root.updateDrag(gx, gy)
-                        onDragEnded: root.endDrag()
-                    }
-                }
-            }
-
-            // ---------------- modulos disponiveis (so' no modo de edicao) ----------------
-            ColumnLayout {
-                visible: SystemPanelState.editMode && SystemPanelState.availableToAdd.length > 0
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                spacing: 6
-
-                Text {
-                    text: "MÓDULOS DISPONÍVEIS"
-                    color: Colors.muted
-                    font.pixelSize: 10
-                    font.bold: true
-                    Layout.leftMargin: 4
-                }
-
-                Flow {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Repeater {
-                        model: SystemPanelState.availableToAdd
-
-                        delegate: Rectangle {
-                            id: chip
-                            required property var modelData
-
-                            implicitWidth: chipRow.implicitWidth + 22
-                            implicitHeight: 30
-                            radius: 15
-                            color: chipArea.containsMouse ? Colors.bg : Colors.surface
-                            border.color: Colors.muted
-                            border.width: 1
-
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            RowLayout {
-                                id: chipRow
-                                anchors.centerIn: parent
-                                spacing: 6
-
-                                Text {
-                                    text: "+"
-                                    color: Colors.green
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                }
-                                Text {
-                                    text: chip.modelData.icon + "  " + chip.modelData.label
-                                    color: Colors.fg
-                                    font.pixelSize: 11
-                                }
-                            }
-
-                            MouseArea {
-                                id: chipArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: SystemPanelState.show(chip.modelData.id)
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ---------------- colunas do grid + restaurar padrao ----------------
-            ColumnLayout {
-                visible: SystemPanelState.editMode
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                spacing: 8
-
-                RowLayout {
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Text {
-                        text: "Colunas do grid"
-                        color: Colors.muted
-                        font.pixelSize: 11
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 4
-                    }
-
-                    Rectangle {
-                        width: 24; height: 24; radius: 12
-                        color: colMinusArea.containsMouse ? Colors.bg : Colors.surface
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        Text { anchors.centerIn: parent; text: "－"; color: Colors.fg; font.pixelSize: 12; font.bold: true }
-
-                        MouseArea {
-                            id: colMinusArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: if (SystemPanelState.gridColumns > 2) SystemPanelState.gridColumns -= 1
-                        }
-                    }
-
-                    Text {
-                        text: SystemPanelState.gridColumns
-                        color: Colors.fg
-                        font.pixelSize: 12
-                        font.bold: true
-                        Layout.preferredWidth: 16
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-
-                    Rectangle {
-                        width: 24; height: 24; radius: 12
-                        color: colPlusArea.containsMouse ? Colors.bg : Colors.surface
-                        Behavior on color { ColorAnimation { duration: 120 } }
-
-                        Text { anchors.centerIn: parent; text: "＋"; color: Colors.fg; font.pixelSize: 12; font.bold: true }
-
-                        MouseArea {
-                            id: colPlusArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: if (SystemPanelState.gridColumns < 6) SystemPanelState.gridColumns += 1
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    implicitHeight: 34
-                    radius: 12
-                    color: root.confirmingReset ? Colors.brightRed : Colors.surface
-
-                    Behavior on color { ColorAnimation { duration: 150 } }
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: root.confirmingReset ? "Confirmar? isso apaga sua personalização" : "Restaurar padrão"
-                        color: root.confirmingReset ? Colors.bg : Colors.fg
-                        font.pixelSize: 11
-                        font.bold: root.confirmingReset
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.confirmingReset) {
-                                SystemPanelState.resetToDefaults();
-                                root.confirmingReset = false;
-                                resetConfirmTimeout.stop();
-                            } else {
-                                root.confirmingReset = true;
-                                resetConfirmTimeout.restart();
-                            }
-                        }
-                    }
-                }
-            }
-
-            Item {
-                Layout.fillHeight: true
-            }
-
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 38
-                color: Colors.surface
-                radius: 18
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.margins: 0
-
-                    RowLayout {
-                        spacing: 3
-
-                        Text {
-                            text: "󰔚"
-                            color: Colors.yellow
-                            font.pixelSize: 19
-                        }
-
-                        Text {
-                            text: root.uptimeStr
-                            color: Colors.muted
-                            font.pixelSize: 12
-                        }
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
-                    }
-
-                    RowLayout {
-                        spacing: 3
-
-                        Text {
-                            text: "󰥔"
-                            color: Colors.yellow
-                            font.pixelSize: 19
-                        }
-
-                        Text {
-                            text: root.clockNow
-                            color: Colors.muted
-                            font.pixelSize: 12
-                        }
-                    }
-                }
-            }
-            }
-        }
-
-        // ---------------- fantasma do drag-and-drop ----------------
-        // Cobre o popup inteiro, mas nao tem MouseArea nenhuma — entao
-        // nunca captura clique, so' serve de "tela" pra desenhar o
-        // tile flutuante em cima de tudo (z maior que o ScrollView por
-        // estar declarado depois dele).
-        Item {
-            id: ghostLayer
+        ColumnLayout {
             anchors.fill: parent
-            visible: root.draggingId !== ""
-
-            Rectangle {
-                id: ghost
-                width: 65
-                height: 65
-                radius: 20
-                color: Colors.surface
-                opacity: 0.92
-                scale: 1.08
-                border.width: 2
-                border.color: Colors.brightBlue
-
+            anchors.margins: Theme.gutter
+            spacing: Theme.gap
+            DialHeader {
+                id: header
+                Layout.fillWidth: true
+                now: clock.date
+                uptime: status.uptime
+                editing: SystemPanelState.editMode
+                onCloseClicked: panel.requestedVisible = false
+                onEditClicked: {
+                    panel.animateLayout = true
+                    page.pending = null
+                    SystemPanelState.toggleEditMode()
+                }
+            }
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                visible: active
+                active: SystemPanelState.editMode
+                sourceComponent: Component {
+                    PanelEditor {}
+                }
+            }
+            Flickable {
+                id: scroll
+                visible: !SystemPanelState.editMode
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                contentWidth: width
+                contentHeight: stack.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+                clip: true
                 ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    Text {
-                        text: root.draggingModule ? root.draggingModule.icon : ""
-                        color: root.draggingModule ? root.draggingModule.iconColor : Colors.fg
-                        font.pixelSize: 20
-                        Layout.alignment: Qt.AlignHCenter
+                    id: stack
+                    width: scroll.width
+                    spacing: Theme.gap
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.seam
+                        visible: !SystemPanelState.isHidden("network") || !SystemPanelState.isHidden("notifications")
+                        ControlTile {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 158 * SystemPanelState.widthUnitsFor("network")
+                            visible: !SystemPanelState.isHidden("network")
+                            expanded: page.showNetwork
+                            text: page.showNetwork ? "Rede  ▴" : "Rede  ▾"
+                            detail: status.device || (status.routeKnown ? "Sem rota padrão" : "Consultando…")
+                            symbol: "󰛳"
+                            tone: status.device ? Theme.secondaryContainer : Theme.surface
+                            ink: Theme.secondary
+                            onClicked: { panel.animateLayout = true; page.showNetwork = !page.showNetwork }
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            Layout.preferredWidth: 197 * SystemPanelState.widthUnitsFor("notifications")
+                            implicitHeight: 83
+                            radius: Theme.corner
+                            visible: !SystemPanelState.isHidden("notifications")
+                            color: "transparent"
+                            Behavior on color {
+                                ColorAnimation {
+                                    duration: Motion.effectsFast
+                                }
+                            }
+                            ControlTile {
+                                anchors.fill: parent
+                                anchors.rightMargin: 43
+                                split: true
+                                enabled: status.notices !== null
+                                tone: status.notices?.dnd ? Theme.primaryContainer : Theme.surface
+                                text: "Notificações"
+                                detail: status.notices === null ? "Indisponível" : status.notices.dnd ? "Não perturbe" : status.notices.count ? status.notices.count + " pendentes" : "Nenhuma pendente"
+                                symbol: "󰂚"
+                                onClicked: page.activate(SystemPanelModules.byId("notifications"))
+                            }
+                            ChoiceButton {
+                                id: dndButton
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                width: 40
+                                first: false
+                                chosen: status.notices?.dnd ?? false
+                                enabled: status.notices !== null
+                                glyph: "󰂛"
+                                Accessible.name: "Não perturbe"
+                                SurfaceHint { owner: dndButton; showing: dndButton.hovered; label: "Não perturbe" }
+                                onClicked: status.toggleDnd()
+                            }
+                        }
+                    }
+                    RowLayout {
+                        visible: page.showNetwork && !SystemPanelState.isHidden("network")
+                        Layout.fillWidth: true
+                        Layout.leftMargin: 8
+                        Text {
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                            text: status.gateway ? "Roteador · " + status.gateway : "Sem roteador padrão"
+                            color: Theme.variant
+                            font.family: Theme.sans
+                            font.pixelSize: Theme.caption
+                        }
+                        ControlTile {
+                            compact: true
+                            Layout.preferredWidth: 126
+                            text: "Editar conexões"
+                            symbol: "󰏫"
+                            onClicked: page.activate(SystemPanelModules.byId("network"))
+                        }
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Theme.seam
+                        ControlTile {
+                            Layout.preferredWidth: 74
+                            Layout.fillHeight: true
+                            compact: true
+                            symbol: Audio.icon
+                            text: Audio.muted ? "Ativar" : "Silenciar"
+                            enabled: Audio.available
+                            ink: Theme.primaryText
+                            tone: Audio.muted ? Theme.errorContainer : Theme.primaryContainer
+                            onClicked: Audio.toggleMute()
+                        }
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 72
+                            radius: Theme.corner
+                            topLeftRadius: Theme.joined
+                            bottomLeftRadius: Theme.joined
+                            color: Theme.surface
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 15
+                                anchors.topMargin: 6
+                                anchors.bottomMargin: 6
+                                spacing: 1
+                                RowLayout {
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: Audio.available ? Audio.sink.description : "Sem saída de áudio"
+                                        elide: Text.ElideRight
+                                        color: Theme.textColor
+                                        font.family: Theme.sans
+                                        font.pixelSize: 12
+                                    }
+                                    Text {
+                                        text: Audio.available ? Audio.percent + "%" : "—"
+                                        color: Theme.primary
+                                        font.family: Theme.mono
+                                        font.pixelSize: 12
+                                    }
+                                }
+                                MasterVolume {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 39
+                                }
+                            }
+                        }
+                    }
+                    Loader {
+                        id: media
+                        Layout.fillWidth: true
+                        visible: !!item?.available
+                        asynchronous: true
+                        Component.onCompleted: setSource("MediaDeck.qml", {
+                            watching: Qt.binding(() => panel.requestedVisible && !SystemPanelState.editMode)
+                        })
+                    }
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        spacing: 2
+                        Repeater {
+                            model: ["Atalhos", "Aparência", "Sistema", "Sessão"]
+                            delegate: AbstractButton {
+                                id: tab
+                                required property int index
+                                required property string modelData
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                implicitHeight: 30
+                                readonly property bool chosen: page.section === modelData
+                                hoverEnabled: true
+                                Accessible.name: modelData
+                                Accessible.selected: chosen
+                                background: SegmentFace {
+                                    first: tab.index === 0
+                                    last: tab.index === 3
+                                    selected: tab.chosen
+                                    pressed: tab.down
+                                    color: tab.chosen ? Theme.primary : tab.hovered || tab.visualFocus ? Theme.high : Theme.surface
+                                }
+                                contentItem: Text {
+                                    text: tab.modelData
+                                    color: tab.chosen ? Theme.primaryInk : Theme.variant
+                                    font.family: Theme.sans
+                                    font.pixelSize: Theme.caption
+                                    font.weight: Font.DemiBold
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
+                                onClicked: {
+                                    panel.animateLayout = true;
+                                    page.section = modelData;
+                                    page.pending = null;
+                                    page.message = "";
+                                }
+                            }
+                        }
+                    }
+                    GridLayout {
+                        visible: page.pending === null
+                        Layout.fillWidth: true
+                        columns: SystemPanelState.gridColumns
+                        columnSpacing: 4
+                        rowSpacing: 4
+                        Repeater {
+                            model: page.modules
+                            delegate: ControlTile {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                Layout.preferredWidth: 1
+                                Layout.columnSpan: SystemPanelState.widthUnitsFor(modelData.id)
+                                text: modelData.label
+                                symbol: modelData.icon
+                                compact: true
+                                ink: modelData.confirm ? Theme.error : page.section === "Aparência" ? Theme.tertiary : Theme.primary
+                                onClicked: page.activate(modelData)
+                            }
+                        }
                     }
                     Text {
-                        text: root.draggingModule ? root.draggingModule.label : ""
-                        color: Colors.fg
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                        Layout.alignment: Qt.AlignHCenter
+                        visible: !page.pending && (!page.modules.length || page.message !== "")
+                        Layout.fillWidth: true
+                        wrapMode: Text.Wrap
+                        text: page.message || "Nenhum atalho nesta seção"
+                        color: Theme.variant
+                        font.family: Theme.sans
+                        font.pixelSize: Theme.body
+                    }
+                    RowLayout {
+                        visible: page.pending !== null
+                        Layout.fillWidth: true
+                        Text {
+                            Layout.fillWidth: true
+                            text: (page.pending?.label || "") + "?"
+                            color: Theme.error
+                            font.family: Theme.sans
+                            font.weight: Font.DemiBold
+                            font.pixelSize: 17
+                        }
+                        ControlTile {
+                            Layout.preferredWidth: 84
+                            compact: true
+                            symbol: "󰅖"
+                            text: "Cancelar"
+                            onClicked: page.pending = null
+                        }
+                        ControlTile {
+                            Layout.preferredWidth: 90
+                            compact: true
+                            symbol: page.pending?.icon ?? ""
+                            text: "Confirmar"
+                            tone: Theme.errorContainer
+                            ink: Theme.error
+                            onClicked: if (page.pending)
+                                page.activate(page.pending)
+                        }
                     }
                 }
             }
