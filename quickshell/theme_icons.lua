@@ -9,7 +9,15 @@ if override and override ~= "" then
     theme:set_custom_theme(override)
 end
 for _, name in ipairs(arg) do
-    local info = theme:lookup_icon(name, 48, 0)
-    local path = info and info:get_filename()
+    local path
+    if name:sub(1,1) == "/" and lgi.GLib.file_test(name, "IS_REGULAR") then
+        path = name
+    else
+        if name:sub(1,1) == "/" then name = name:match("([^/]+)$") or "" end
+        local info = theme:lookup_icon(name:gsub("%.%w+$", function(ext)
+            return (ext == ".svg" or ext == ".png" or ext == ".xpm") and "" or ext
+        end), 48, 0)
+        path = info and info:get_filename()
+    end
     print(path and lgi.GLib.filename_to_uri(path) or "")
 end

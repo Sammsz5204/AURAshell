@@ -1,4 +1,4 @@
-#!/usr/bin/env lua
+#!/usr/bin/env lua5.1
 
 -- Hyprpaper Wallpaper Changer
 -- Requer: lgi (LuaGI), hyprpaper
@@ -11,11 +11,12 @@ local GLib = lgi.GLib
 
 -- Configurações
 local WALLPAPER_DIR = os.getenv("HOME") .. "/Pictures/Wallpapers"
-local HYPRPAPER_CONFIG = os.getenv("HOME") .. "/.config/hypr/hyprpaper.conf"
-local HYPRLOCK_CONFIG = os.getenv("HOME") .. "/.config/hypr/hyprlock.conf"
+local CONFIG = os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config"
+local HYPRPAPER_CONFIG = CONFIG .. "/hypr/hyprpaper.conf"
+local HYPRLOCK_CONFIG = CONFIG .. "/hypr/hyprlock.conf"
 
 -- Criar diretório se não existir
-os.execute("mkdir -p " .. WALLPAPER_DIR)
+GLib.mkdir_with_parents(WALLPAPER_DIR, 448)
 
 -- ==========================================================
 -- CSS - visual da aplicação
@@ -43,7 +44,7 @@ scrollbar slider { background: @aura_high; min-width: 6px; border-radius: 5px; }
 local function apply_css()
 	local provider = Gtk.CssProvider()
 	local config = os.getenv("XDG_CONFIG_HOME") or (os.getenv("HOME") .. "/.config")
-	local palette = io.open(config .. "/quickshell/gtk-palette.css", "r")
+	local palette = io.open(config .. "/quickshell/gtk-palette.generated.css", "r") or io.open(config .. "/quickshell/gtk-palette.css", "r")
 	if not palette then return end
 	local colors = palette:read("*a")
 	palette:close()
@@ -58,16 +59,12 @@ end
 -- Função para obter lista de wallpapers
 local function get_wallpapers()
 	local wallpapers = {}
-	local handle = io.popen(
-		"find '"
-			.. WALLPAPER_DIR
-			.. "' -type f \\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.jxl' \\) 2>/dev/null | sort"
-	)
-	if handle then
-		for file in handle:lines() do
-			table.insert(wallpapers, file)
-		end
-		handle:close()
+	local output, _, status = GLib.spawn_sync(nil, {"find", WALLPAPER_DIR, "-type", "f",
+		"(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png",
+		"-o", "-iname", "*.jxl", ")"}, nil, "SEARCH_PATH", nil)
+	if status == 0 and output then
+		for file in tostring(output):gmatch("[^\r\n]+") do table.insert(wallpapers, file) end
+		table.sort(wallpapers)
 	end
 	return wallpapers
 end
@@ -99,31 +96,21 @@ end
 
 -- Função para aplicar wallpaper
 local function apply_wallpaper(image_path, monitor)
-	-- Preload da imagem (CLI do hyprpaper)
-	os.execute("hyprctl hyprpaper preload '" .. image_path .. "' 2>/dev/null")
-
-	-- Definir wallpaper (CLI do hyprpaper)
-	os.execute("hyprctl hyprpaper wallpaper '" .. monitor .. "," .. image_path .. "' 2>/dev/null")
-
-	local config = io.open(HYPRPAPER_CONFIG, "w")
-	if config then
-		-- Mantendo o preload que geralmente é exigido pelo hyprpaper e o splash off
-		config:write("splash = false\n")
-		config:write("preload = " .. image_path .. "\n\n")
-
-		-- Escrevendo o novo bloco de wallpaper
-		config:write("wallpaper {\n")
-		config:write("    monitor = " .. monitor .. "\n")
-		config:write("    path = " .. image_path .. "\n")
-		config:write("    fit_mode = cover\n")
-		config:write("}\n")
-		config:close()
+	if not monitor or image_path:find("[\r\n]") then return false end
+	local process = lgi.Gio.Subprocess.new({"hyprctl", "hyprpaper", "wallpaper",
+		monitor .. "," .. image_path .. ",cover"}, "NONE")
+	if not process or not process:wait_check(nil) then return false end
+	local paper = ("splash = false\npreload = %s\n\nwallpaper {\n    monitor = %s\n    path = %s\n    fit_mode = cover\n}\n")
+		:format(image_path, monitor, image_path)
+	assert(GLib.file_set_contents(HYPRPAPER_CONFIG, paper))
+	local lock = io.open(HYPRLOCK_CONFIG, "r")
+	if lock then
+		local original = lock:read("*a")
+		lock:close()
+		local updated = original:gsub("(\n[ \t]*path = )[^\n]*", function(prefix) return prefix .. image_path end, 1)
+		if updated ~= original then assert(GLib.file_set_contents(HYPRLOCK_CONFIG, updated)) end
 	end
-
-	-- ATUALIZANDO O HYPRLOCK, TWIN:
-	-- O 'sed' procura a linha que começa com espaços/tabs seguidos de 'path =' e substitui
-	local sed_cmd = string.format("sed -i 's|^[ \t]*path = .*|    path = %s|' '%s'", image_path, HYPRLOCK_CONFIG)
-	os.execute(sed_cmd)
+	return true
 end
 
 -- Criar janela principal
@@ -282,15 +269,15 @@ local function create_window()
 		event_box.on_button_press_event = function()
 			select_card(card)
 			local monitor = monitor_combo:get_active_text()
-			apply_wallpaper(path, monitor)
+			local ok, applied = pcall(apply_wallpaper, path, monitor)
 
 			local dialog = Gtk.MessageDialog({
 				transient_for = window,
 				modal = true,
 				message_type = Gtk.MessageType.INFO,
 				buttons = Gtk.ButtonsType.OK,
-				text = "Papel de parede aplicado",
-				secondary_text = filename .. "  →  " .. monitor,
+				text = ok and applied and "Papel de parede aplicado" or "Falha ao aplicar o papel de parede",
+				secondary_text = filename .. "  →  " .. (monitor or ""),
 			})
 			dialog:run()
 			dialog:destroy()

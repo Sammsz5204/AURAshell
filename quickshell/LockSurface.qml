@@ -5,6 +5,8 @@
 // ============================================================
 pragma ComponentBehavior: Bound
 
+import qs.core
+import qs.shell.lock
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -159,7 +161,7 @@ Rectangle {
     Loader {
         anchors.fill: parent
         asynchronous: true
-        Component.onCompleted: setSource("LockCanvas.qml", {
+        Component.onCompleted: setSource("shell/lock/LockCanvas.qml", {
             layout: Qt.binding(() => LockLayouts.layout),
             monitorName: Qt.binding(() => root.monitorName),
             safeBottom: Qt.binding(() => Math.max(0, centerColumn.y - 18)),

@@ -1,0 +1,54 @@
+# Installation and recovery
+
+AURAshell X.V targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+
+## Preflight
+
+For a fresh installation of the published X.V sources, use the following once. Existing installations should use their verified local X.V checkout directly.
+
+```sh
+git clone https://github.com/Sammsz5204/AURAshell.git "$HOME/AURAshell"
+```
+
+Run these from any directory.
+
+```sh
+python3 -B ~/AURAshell/scripts/install.py --check
+python3 -B ~/AURAshell/scripts/install.py --check-update
+```
+
+The second command compares local and upstream HEAD without pulling. A matching HEAD says nothing about uncommitted work. Review `git -C ~/AURAshell status --short` and preserve local work before updating. Only apply reviewed updates to the canonical checkout. Rerun the checks and apply the links again when needed. A development checkout may contain unpublished changes. Cloning the current remote will omit those changes.
+
+The installer resolves its own real path. Use `--dir` for an existing checkout or `--clone` for the fixed home destination when absent. It never clones into the current directory or an existing Git tree. The Java source launcher `java ~/AURAshell/scripts/AURAshellInstaller.java --check` delegates to the same Python entry point. Both legacy Java names remain compatibility symlinks. Use Python 3 for the normal installation.
+
+The preflight checks Git, Python 3, PyGObject with GioUnix and GdkPixbuf, Quickshell, Hyprland tools, iproute2, Lua, Lua 5.1 with LGI, ImageMagick, Kitty, M3Shapes, a C compiler, Wayland scanner and the data-control protocol. The native clipboard helper uses the Wayland client library. GTK 3 provides icon lookup. The compositor config also expects a working PipeWire session, Hyprpaper, the configured policy agent and the user's existing authentication environment. Check the output and your hardware-specific Hyprland monitor and input sections. Optional features depend on MPD, Cava, FFmpeg, Poppler, GVfs, grim, slurp, hyprpicker, GTK launch tools or notification tools. See [Utilities](../UTILITIES.md) for fallbacks. Use `--fonts` with `--apply` to copy missing bundled fonts only. Font copies are independent of link recovery.
+
+## Switch and verify
+
+Finish transfers, review undo history, save edits and stop any recording before restarting. Leave the desktop unlocked. Check `qs -p ~/.config/quickshell ipc call lock isLocked` and `qs -p ~/.config/quickshell ipc call utilities statusRecording` on older versions. X.V also exposes `qs -p ~/.config/quickshell ipc call maintenance busy`. Never restart a locked session. Shut down only the installed instance with `qs -p ~/.config/quickshell kill` just before switching, or migrate while logged out. Retire an old standalone wallpaper loop before switching. The new configuration owns its watcher.
+
+```sh
+python3 -B ~/AURAshell/scripts/install.py --apply
+hyprctl reload
+hyprctl configerrors
+qs -n -d -p ~/.config/quickshell
+qs -p ~/.config/quickshell ipc show
+python3 -B ~/AURAshell/scripts/install.py --check
+```
+
+The last check should report zero pending links. The default config directory is `~/.config`. The installer respects XDG config and state paths. Some Hyprland bindings use the default config path, so verify them separately on custom deployments. Linked directories are btop, kitty, nvim, nwg-look, scripts, swaync, quickshell and hypr. Unrelated targets cause a refusal. Only after reviewing the entire plan, `--backup-existing` also permits moving existing directories or files into recovery storage. Renaming a directory across filesystems fails safely. The installer records previous link strings, then switches each link by atomic rename under an installation lock. The set of links is recoverable as a group, with a small interval between replacements.
+
+## Recovery
+
+Save the exact path printed as **Recovery journal**. It lives under `$XDG_STATE_HOME/aurashell/backups` or `~/.local/state/aurashell/backups`. Each migration has its own directory. A second run with no changes produces no new journal. While unlocked and idle, stop only the installed instance as above. Substitute your journal for the example path.
+
+```sh
+python3 -B ~/AURAshell/scripts/install.py --rollback /absolute/path/to/links.json --apply
+hyprctl reload
+hyprctl configerrors
+qs -n -d -p ~/.config/quickshell
+```
+
+The journal can also recover an interrupted switch. It refuses to overwrite targets modified after migration. Review such a target manually. Recovery leaves all three repositories, generated colors in the new tree and current XDG user data in place. It does not restore old playlists or layouts over newer edits. The old wallpaper loop requires a working inotifywait. Do not relaunch that loop when the command is absent.
+
+The former active checkout at `~/SamDotfiles/scripts/SamDotfiles` and the separate outer `~/SamDotfiles` are recovery copies. The outer directory contains the nested checkout and its own uncommitted work. Retain both until every old link is retired, unique work is independently archived, the release is preserved, and recovery is no longer needed. Inspect both Git statuses and ignored files before considering any later manual cleanup. No cleanup is automatic.

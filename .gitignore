@@ -1,36 +1,16 @@
-# Ignora tudo
-*
+# Local builds and Python bytecode
+__pycache__/
+*.py[cod]
+*.class
+*.qmlc
+*.jsc
+/build/
+/.cache/
+/tests/results/
 
-# Mantém o .gitignore
-!.gitignore
-
-# Diretórios que quero versionar
-!hypr/
-!hypr/**
-
-!scripts/
-!scripts/**
-
-!quickshell/
-!quickshell/**
-
-!rofi/
-!rofi/**
-
-!nvim/
-!nvim/**
-
-!kitty/
-!kitty/**
-
-!btop/
-!btop/**
-
-!nwg-look/
-!nwg-look/**
-
-!swaync/
-!swaync/**
-
-!VERSION
-!CHANGELOG.md
+# Local palette outputs. Tracked files beside these are the fallback colors.
+/hypr/colors.generated.lua
+/hypr/colors.generated.conf
+/kitty/colors.generated.conf
+/quickshell/gtk-palette.generated.css
+/quickshell/palette.generated.json

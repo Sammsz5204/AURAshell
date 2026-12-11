@@ -1,4 +1,4 @@
-@import url("../quickshell/gtk-palette.css");
+@import url("../quickshell/gtk-palette.generated.css");
 
 :root {
   --cc-bg: @aura_low;

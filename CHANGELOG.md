@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.0 · 2026-12-11 · Project AURA X.V
+
+- AURAshell passa a usar o repositório oficial e a instalação em `~/AURAshell`. O instalador verifica dependências, registra os links anteriores e oferece restauração. Os pontos de entrada Java antigos continuam disponíveis.
+- A organização do Quickshell separa serviços, componentes visuais, superfícies, utilitários, Music e Files. A identidade da configuração, os dados persistentes e a autenticação foram mantidos.
+- O monitor do papel de parede reage a mudanças. A paleta gerada fica separada do código, a rota de rede é compartilhada e o painel reutiliza o tempo de atividade da barra.
+- Files reduz o custo de listagem e cancela trabalho obsoleto. A navegação local passa a ter prioridade sobre uma solicitação externa pendente. Music reaproveita metadados em mudanças do mixer e limita pedidos de capas.
+- Os testes cobrem recuperação da instalação, operações com arquivos, reprodução, IPC e fluxos gráficos em um ambiente Hyprland isolado. Veja as medições e limitações em [Performance](docs/Performance.md).
+
 ## 0.7.0 · 2026-12-11 · AURA X
 
 - Aura Files abre com Super+E em um painel nativo redimensionável. Inclui abas, divisão em dois painéis, favoritos, início com histórico local, pesquisa, grade, lista e modo compacto.

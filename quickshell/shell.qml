@@ -1,4 +1,11 @@
 pragma ComponentBehavior: Bound
+import qs.apps.music
+import qs.core
+import qs.shell.bar
+import qs.shell.desktop
+import qs.shell.notifications
+import qs.shell.panels
+import qs.tools
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -34,14 +41,14 @@ Scope {
     property var musicService: Music
     Loader {
         active: Music.opened
-        source: active ? (Music.mini ? "MusicMiniWindow.qml" : "MusicWindow.qml") : ""
+        source: active ? (Music.mini ? "apps/music/MusicMiniWindow.qml" : "apps/music/MusicWindow.qml") : ""
         onStatusChanged: if (status === Loader.Error) Music.close()
     }
     property var timerService:TimeTools
     property var clipboardService:ClipboardHistory
     Loader {
         active: !!Utilities.shot || !!Utilities.message || !!Utilities.page || Utilities.editing
-        source: active ? "UtilitySurfaces.qml" : ""
+        source: active ? "tools/UtilitySurfaces.qml" : ""
     }
     // Atalho no hyprland.lua: hl.bind({ ..., action = "exec",
     // command = "quickshell -p ~/.config/quickshell/ ipc call emoji toggle" })

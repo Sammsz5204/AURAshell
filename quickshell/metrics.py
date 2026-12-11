@@ -9,7 +9,11 @@ HWMON = Path("/sys/class/hwmon")
 
 def temperature_sensor():
     for device in sorted(HWMON.glob("hwmon*")):
-        if (device / "name").read_text().strip() in {"k10temp", "coretemp", "zenpower"}:
+        try:
+            name = (device / "name").read_text().strip()
+        except OSError:
+            continue  # Hotplug and sensors without names must not stop the bar.
+        if name in {"k10temp", "coretemp", "zenpower"}:
             sensors = sorted(device.glob("temp*_input"))
             if sensors:
                 return sensors[0]
@@ -29,6 +33,8 @@ def memory_usage():
             name, val = line.split(":", 1)
             if name in {"MemTotal", "MemAvailable"}:
                 fields[name] = int(val.split()[0])
+                if len(fields) == 2:
+                    break
     return round(100 * (1 - fields["MemAvailable"] / fields["MemTotal"]))
 
 

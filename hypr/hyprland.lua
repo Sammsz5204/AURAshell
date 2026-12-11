@@ -27,9 +27,11 @@ hl.config({
 local terminal = "kitty"
 -- File manager binding lives in AURA Key Studio.
 
--- Cores: geradas por wallsync.sh a partir do wallpaper ativo.
--- Rode scripts/wallsync.sh de novo depois de trocar o wallpaper.
-local colors = dofile(os.getenv("HOME") .. "/.config/hypr/colors.lua")
+-- Cores: geradas por gerar_tema.sh a partir do wallpaper ativo.
+-- Rode scripts/gerar_tema.sh de novo depois de trocar o wallpaper.
+local config = os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config"
+local loaded, colors = pcall(dofile, config .. "/hypr/colors.generated.lua")
+if not loaded then colors = dofile(config .. "/hypr/colors.lua") end
 
 -------------------
 ---- AUTOSTART ----
@@ -44,7 +46,6 @@ hl.on("hyprland.start", function()
 	hl.exec_cmd("mpd")
 	hl.exec_cmd("hyprpaper")
 	hl.exec_cmd("sleep 2 && qs")
-	hl.exec_cmd("bash /home/sam/.config/scripts/monitor_wall.sh")
 	hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 	hl.exec_cmd("mpd-discord-rpc")
 end)
@@ -250,7 +251,7 @@ hl.bind(
 )
 -- Super+E is loaded by utilities/keys.lua below.
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("echo '1' > /tmp/qs_toggle"))
+hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("qs -p ~/.config/quickshell ipc call panels launcher"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())
 hl.bind(mainMod .. " + J", hl.dsp.layout("togglesplit")) -- dwindle only
 

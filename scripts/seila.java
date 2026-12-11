@@ -5,7 +5,7 @@ public class seila {
     public static void main(String [] args) {
 
         System.out.println("┌──────────────────────────────────────────────┐\n" + //
-                            "│              SAM QS MANAGER                  │\n" + //
+                            "│              AURAshell                       │\n" + //
                             "├──────────────────────────────────────────────┤\n" + //
                             "│                                              │\n" + //
                             "│  DISPLAY                                     │\n" + //

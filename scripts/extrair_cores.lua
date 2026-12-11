@@ -10,17 +10,20 @@ if not img or not out_lua or not out_conf or not out_kitty then
 end
 
 -- Usa o ImageMagick para encolher a imagem e extrair a paleta sem crashar
-local cmd = string.format(
-	"magick '%s' -resize 50x50 -colors 6 -unique-colors -format '%%c' histogram:info: | grep -Eo '#[0-9A-Fa-f]{6}'",
-	img
-)
-local f = io.popen(cmd)
-local saida = f:read("*a")
-f:close()
+local saida
+if img == "-" then
+    saida = io.read("*a")
+else
+    -- Direct legacy invocation. Quote single quotes before passing to popen.
+    local escaped = img:gsub("'", "'\\''")
+    local f = assert(io.popen("magick '" .. escaped .. "' -resize 50x50 -colors 6 -unique-colors -format '%c' histogram:info:"))
+    saida = f:read("*a")
+    assert(f:close())
+end
 
 -- Salva as cores encontradas
 local cores = {}
-for hex in string.gmatch(saida, "#([0-9a-fA-F]+)") do
+for hex in string.gmatch(saida, "#(%x%x%x%x%x%x)") do
 	table.insert(cores, hex)
 end
 

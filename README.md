@@ -1,20 +1,18 @@
-# SamDotfiles
+# AURAshell
 
-Personal dotfiles for my Arch Linux + Hyprland setup.
+A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the bar, launcher, notifications, lock screen, settings studios, utilities, desktop widgets, Aura Music and Aura Files.
 
-This repository contains the configuration I actually use on my desktop, with a focus on a clean Wayland workflow, dynamic theming, custom UI components, and a frankly unreasonable amount of time spent making tiny things look nicer:) It lwk makes my head hurt more than when i'm thinking on an way to get coal into tf burner to generate electricity without blocking any of my machines on factorio. This complete revamp took a bit of time, but only god knows how it worked.
+**Project AURA X.V · 0.8.0** keeps the existing Material 3 Expressive interface and separates the shell into services, shared controls, surfaces and applications.
 
-> **Current UI stack:** Quickshell
->
-> Waybar and Eww were part of earlier versions of the setup. They have been retired in favor of Quickshell.
+[Install and recover](docs/Installation.md) · [Architecture](docs/Architecture.md) · [Utilities](UTILITIES.md) · [Tests](docs/Testing.md) · [Measurements](docs/Performance.md) · [Changelog](CHANGELOG.md)
 
 ## ✨ Highlights
 
 - **Hyprland** configured with its Lua configuration system
 - **Quickshell** for the status bar, widgets, system panel, taskbar, tray, volume controls and other desktop UI
 - **Dynamic theming** generated from wallpapers
-- **Hyprlock** and **Hyprpaper** for the lock screen and wallpaper setup
-- **Quickshell** for application launching, with a separate Rofi configuration available
+- **Hyprpaper** for wallpaper and optional legacy Hyprlock configuration
+- **Super+A** for the native launcher and **Super+E** for Aura Files
 - **Kitty** as the terminal
 - **Neovim** configured with LazyVim
 - **btop** for system monitoring
@@ -33,7 +31,7 @@ This repository contains the configuration I actually use on my desktop, with a 
 | System monitor | btop |
 | Notifications | AURA native Quickshell center |
 | Wallpaper | Hyprpaper |
-| Lock screen | Hyprlock |
+| Lock screen | Native Quickshell session lock |
 | Audio visualizer | Cava |
 
 ### AURA notifications
@@ -42,8 +40,6 @@ Use the bell in the bar or run `qs ipc call panels notifications`. AURA Settings
 
 The installed shell requests the notification bus name at startup. If the user’s SwayNC service already owns it, AURA stops that running service and Quickshell takes over. Existing SwayNC files stay available. For rollback, restore the previous project files while the desktop is unlocked, restart that shell and start the user’s SwayNC service.
 
-| GTK settings | nwg-look |
-| Music | Aura Music + MPD / rmpc |
 
 ## AURA X · Aura Files
 
@@ -77,7 +73,7 @@ qs -p ~/.config/quickshell ipc call files settings
 
 **Storage and privacy.** The shell stores preferences and session data with DesktopPrefs. The Files worker stores up to 400 local activity records under `Quickshell.stateDir/files/activity.sqlite`. Home also reads local XBEL recents and samples up to 1,200 entries per common directory for modifications. No startup index is built. Standard thumbnail caches live under XDG cache. Video and PDF previews show a still or first page. Audio preview is limited to 30 seconds. Device actions depend on the session's available GIO services and authorization.
 
-**Integration.** Requires Quickshell 0.3.2, the existing M3Shapes module, Linux renameat2, Python 3 with PyGObject, GioUnix, GdkPixbuf, shared MIME info and the existing Wayland data-control build tools. GVfs and UDisks2 provide device integration. Poppler and FFmpeg supply media previews. Kitty opens a terminal. Enable FileManager1 in Settings only if wanted. It requests an available bus name and uses the first local URI in a request. To add an optional user launcher, run `python3 ~/.config/quickshell/files/desktop.py install`. Use `remove` to undo that registration. These steps leave default applications intact.
+**Integration.** Requires Quickshell 0.3.2, the existing M3Shapes module, Linux renameat2, Python 3 with PyGObject, GioUnix, GdkPixbuf, shared MIME info and the existing Wayland data-control build tools. GVfs and UDisks2 provide device integration. Poppler and FFmpeg supply media previews. Kitty opens a terminal. Enable FileManager1 in Settings only if wanted. It requests an available bus name and uses the first local URI in a request. To add an optional user launcher, run `python3 ~/.config/quickshell/apps/files/backend/desktop.py install`. Use `remove` to undo that registration. These steps leave default applications intact.
 
 Implementation references include [Quickshell PanelWindow](https://quickshell.org/docs/v0.3.2/types/Quickshell/PanelWindow/), [GIO volume monitoring](https://docs.gtk.org/gio/class.VolumeMonitor.html), [Trash](https://specifications.freedesktop.org/trash/latest/), [Shared MIME info](https://specifications.freedesktop.org/shared-mime-info/latest/), [Thumbnail management](https://specifications.freedesktop.org/thumbnail/latest/) and [FileManager1](https://wiki.freedesktop.org/Specifications/file-manager-interface/).
 
@@ -110,103 +106,24 @@ Use the checkboxes on tracks to add several songs to a playlist or queue. Each p
 
 **Credits.** [PixelPlayerOSS](https://github.com/PixelPlayerHQ/PixelPlayerOSS) and [PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer) informed the interaction and layout study. The implementation uses original QML and Python with AURA's existing controls and M3Shapes. No upstream code or assets are bundled.
 
-## 📁 Structure
+## Installation
 
-```text
-SamDotfiles/
-├── btop/          # btop configuration
-├── hypr/          # Hyprland, Hyprlock, Hyprpaper, fonts and colors
-├── kitty/         # Kitty configuration and colors
-├── nvim/          # Neovim / LazyVim configuration
-├── nwg-look/      # GTK appearance settings
-├── quickshell/    # Main desktop shell and UI components
-├── rofi/          # Rofi configuration
-└── scripts/       # Install, wallpaper, theming and utility scripts
+Use a checkout containing the X.V installer. For a fresh installation after publication, clone [AURAshell](https://github.com/Sammsz5204/AURAshell) once into `~/AURAshell`. Skip cloning when that checkout already exists.
+
+```sh
+python3 -B ~/AURAshell/scripts/install.py --check
 ```
 
-### Quickshell
+Review the dependencies and proposed links. Follow the [installation and recovery guide](docs/Installation.md) to apply them from an unlocked, idle session. The installer never installs system packages. Launch through `~/.config/quickshell` to keep the same shell identity and persistent state.
 
-The current desktop UI lives in `quickshell/`.
+## Source tree
 
-It is split into reusable QML components rather than one enormous file that future me would eventually have to fear. The shell includes things such as:
-
-- top bar
-- clock
-- taskbar
-- system statistics
-- system panel / popup
-- tray
-- volume controls
-- idle inhibitor
-- reusable buttons and animated components
-
-The entry point creates a bar for every connected screen automatically, so monitors do not need to be manually listed in the shell configuration.
-
-## 🎨 Dynamic theming
-
-The setup uses the current wallpaper as the source for its color palette.
-
-The scripts in `scripts/` handle color extraction and theme generation, with the resulting colors being consumed by Hyprland and the UI components.
-
-The general flow is:
-
-```text
-Wallpaper
-   ↓
-Color extraction
-   ↓
-Generated palette
-   ↓
-Hyprland + Quickshell + other configs
-```
-
-Because choosing colors manually became too primitive. JKAKBAKSBDKAJJ
-
-## 🚀 Installation
-
-> **Warning:** these are my personal dotfiles. They are not a universal Arch Linux setup. Read the installer before running it, especially if you already have files in `~/.config` that you care about.
-
-Clone the repository:
-
-```bash
-git clone https://github.com/Sammsz5204/SamDotfiles.git
-cd SamDotfiles
-```
-
-Run the installer:
-
-```bash
-java scripts/SamDotfilesInstaller.java --skip-clone
-```
-
-### Manual setup
-
-If you prefer not to let a shell script rearrange your home directory, each directory can also be installed manually by symlinking it into `~/.config`.
-
-For example:
-
-```bash
-ln -s "$PWD/hypr" ~/.config/hypr
-ln -s "$PWD/quickshell" ~/.config/quickshell
-```
-
-## ⚠️ Notes
-
-- This repository targets **Arch Linux**.
-- The configuration assumes **Hyprland on Wayland**.
-- Some paths and commands are specific to my machine and may need adjustment.
-- The configuration is a work in progress and will change as the setup evolves.
-- Old Waybar/Eww files may still exist while the repository is being cleaned up, but **Quickshell is the active UI implementation**.
-
-## 📸 Screenshots
-
-Screenshots will be added here as the rice stops changing every five minutes. :)
-
-## 🛠️ Philosophy
-
-I don't really aim for a "minimal" setup. I aim for a setup that feels coherent, is reasonably maintainable, and does what I want without making me fight it every time I change something.
-
-This repo is primarily a backup and a record of the setup, but parts of it may be useful as references for other Hyprland / Quickshell users.
+- `quickshell/core` owns settings, IPC and shared services.
+- `quickshell/design` holds reusable Material 3 Expressive components.
+- `quickshell/shell` contains the bar, panels, launcher, desktop, notifications, lock content and settings.
+- `quickshell/apps` contains Music and Files with their Python workers.
+- `quickshell/tools` and `quickshell/utilities` provide the utility surfaces and their existing helpers.
+- `scripts`, `hypr` and the companion configurations integrate the desktop. `tests` runs separately from the installed shell.
 
 ## 📜 License
 
