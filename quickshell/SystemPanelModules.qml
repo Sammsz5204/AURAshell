@@ -49,7 +49,7 @@ QtObject {
             id: "files",
             label: "Arquivos",
             icon: "󰉋",
-            cmd: ["nautilus"]
+            cmd: []
         },
         {
             id: "settings",

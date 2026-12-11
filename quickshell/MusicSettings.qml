@@ -35,6 +35,11 @@ Flickable {
         RowLayout {
             Layout.fillWidth: true
             MusicButton {
+                text: "Abrir pasta"
+                enabled: !!Music.rootFolder
+                onClicked: Files.open(Music.rootFolder)
+            }
+            MusicButton {
                 text: "Atualizar MPD"
                 enabled: Music.online && !Music.now.updating
                 onClicked: Music.send("update")

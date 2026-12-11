@@ -27,7 +27,9 @@ PanelWindow {
     exclusionMode: ExclusionMode.Auto
     Wayland.WlrLayershell.layer: Wayland.WlrLayer.Top
 
+    FilePanel { barWindow: bar }
     function togglePanel(name) {
+        if (Files.opened && !Files.pinned) Files.close()
         const panels = {settings: settingsPanel, launcher: launcherPanel, center: systemPanel, notices: noticePanel}
         const target = panels[name]
         if (!target || Notices.locked) return
@@ -84,6 +86,14 @@ PanelWindow {
                 visible: bar.width >= 960
             }
             IdleInhibitor {}
+            IconButton {
+                visible: DesktopPrefs.values.files.barButton || Files.busy
+                active: Files.opened || Files.busy
+                hint: Files.busy ? "Aura Files · " + Files.progressText : "Aura Files"
+                glyph: Files.busy ? "󰁜" : "󰉋"
+                onClicked: Files.toggle(bar.screen.name)
+                TapHandler {acceptedButtons:Qt.RightButton;onTapped:Files.open(Quickshell.env("HOME"),false,bar.screen.name)}
+            }
             IconButton {
                 glyph: "󰝚"
                 active: Music.opened

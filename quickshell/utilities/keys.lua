@@ -1,6 +1,6 @@
 -- AURA utility shortcuts. Only named actions may dispatch a command.
 local commands = {
-    region="utilities region", desktop="utilities desktop", window="utilities window",
+    files="files toggle", region="utilities region", desktop="utilities desktop", window="utilities window",
     clipboard="utilities clipboard", color="utilities color", record="utilities record",
     center="panels controls", notices="panels notifications", studio="utilities studio"
 }
@@ -19,6 +19,6 @@ read((os.getenv("XDG_CONFIG_HOME") or home .. "/.config") .. "/quickshell/utilit
 read((os.getenv("XDG_STATE_HOME") or home .. "/.local/state") .. "/aura-utilities/keys.tsv")
 for action, chord in pairs(bindings) do
     if chord ~= "-" then
-        hl.bind(chord, hl.dsp.exec_cmd('qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" ipc call ' .. commands[action]))
+        hl.bind(chord, hl.dsp.exec_cmd('qs -p "${XDG_CONFIG_HOME:-$HOME/.config}/quickshell" ipc call ' .. commands[action] .. (action=="files" and " || nautilus" or "")))
     end
 end

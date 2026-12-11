@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 · 2026-12-11 · AURA X
+
+- Aura Files abre com Super+E em um painel nativo redimensionável. Inclui abas, divisão em dois painéis, favoritos, início com histórico local, pesquisa, grade, lista e modo compacto.
+- Cópias em segundo plano, controle de conflitos, lixeira, restauração, desfazer com verificação de alterações e confirmação de exclusão permanente.
+- Prévia com Espaço, miniaturas em cache, áudio curto, dispositivos via GIO e transferência de arquivos pela área de transferência Wayland.
+- Integração com a barra, launcher, painel de controle, Aura Capture, Aura Music, atalhos e configurações. Registro de aplicativo e FileManager1 são opcionais. Associações existentes são preservadas.
+
 ## 0.6.0 · 2026-12-11 · AURA IX
 
 - Aura Music traz janela redimensionável, minirreprodutor, tela cheia, biblioteca do MPD, busca por teclado, seleção múltipla, fila, favoritas, playlists e histórico local.

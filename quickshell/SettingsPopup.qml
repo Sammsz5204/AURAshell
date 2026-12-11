@@ -207,11 +207,11 @@ PanelFrame {
             RowLayout {
                 Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
                 ColumnLayout {
-                    visible:page.width>=900 && page.height>=465
+                    visible:page.width>=900 && page.height>=525
                     Layout.preferredWidth:148;Layout.minimumWidth:148;Layout.maximumWidth:148;Layout.alignment:Qt.AlignTop
                     spacing:3
                     Repeater {
-                        model:["Papel e cor","Tipografia","Componentes","Movimento","Áudio","Mídia","Notificações","Widgets","Lockscreen","Utilitários","Sobre"]
+                        model:["Papel e cor","Tipografia","Componentes","Movimento","Áudio","Mídia","Notificações","Widgets","Lockscreen","Utilitários","Arquivos","Sobre"]
                         AbstractButton {
                             id:nav
                             required property int index
@@ -219,10 +219,10 @@ PanelFrame {
                             readonly property bool chosen:page.tab===sections.pages[index]
                             Layout.fillWidth:true;implicitHeight:38
                             Accessible.name:modelData;Accessible.selected:chosen
-                            background:SegmentFace {outer:18;first:nav.index===0;last:nav.index===10;vertical:true;selected:nav.chosen;pressed:nav.down;color:Theme.stateLayer(nav.chosen?Theme.secondaryContainer:Theme.surface,Theme.textColor,nav.hovered,nav.down);border.width:nav.visualFocus?2:0;border.color:Theme.primary}
+                            background:SegmentFace {outer:18;first:nav.index===0;last:nav.index===11;vertical:true;selected:nav.chosen;pressed:nav.down;color:Theme.stateLayer(nav.chosen?Theme.secondaryContainer:Theme.surface,Theme.textColor,nav.hovered,nav.down);border.width:nav.visualFocus?2:0;border.color:Theme.primary}
                             contentItem:RowLayout {
                                 spacing:9
-                                Text {Layout.leftMargin:12;font.family:Theme.mono;font.pixelSize:17;color:nav.chosen?Theme.secondaryText:Theme.variant;text:["󰸉","󰬴","󰆧","󰄭","󰕾","󰝚","󰂚","󰕰","󰌾","󰒓","󰋽"][nav.index]}
+                                Text {Layout.leftMargin:12;font.family:Theme.mono;font.pixelSize:17;color:nav.chosen?Theme.secondaryText:Theme.variant;text:["󰸉","󰬴","󰆧","󰄭","󰕾","󰝚","󰂚","󰕰","󰌾","󰒓","󰉋","󰋽"][nav.index]}
                                 Text {Layout.fillWidth:true;text:nav.modelData;color:nav.chosen?Theme.secondaryText:Theme.textColor;font.family:Theme.sans;font.pixelSize:13;font.weight:nav.chosen?600:450;elide:Text.ElideRight}
                             }
                             onClicked:page.tab=sections.pages[index]
@@ -234,17 +234,21 @@ PanelFrame {
                     Layout.preferredWidth:1;Layout.minimumWidth:0;Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
             TypeSelector {
                 id: sections
-                visible:page.width<900 || page.height<465
+                visible:page.width<900 || page.height<525
                 Accessible.name: "Seção de ajustes"
                 Layout.fillWidth: true
-                model: ["Papel e cor","Tipografia","Componentes","Movimento","Visualização de áudio","Mídia","Notificações","Widgets","Lockscreen Studio","Utilitários","Sobre"]
-                readonly property var pages: [0,3,4,5,6,8,7,9,1,10,2]
+                model: ["Papel e cor","Tipografia","Componentes","Movimento","Visualização de áudio","Mídia","Notificações","Widgets","Lockscreen Studio","Utilitários","Arquivos","Sobre"]
+                readonly property var pages: [0,3,4,5,6,8,7,9,1,10,11,2]
                 currentIndex: pages.indexOf(page.tab)
                 onActivated: i=>page.tab=pages[i]
             }
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                active:page.tab===11;visible:active;source:active?"FileSettings.qml":""
+            }
+            Loader {
+                Layout.fillWidth:true;Layout.fillHeight:true
                 active:page.tab===10;visible:active;source:active?"UtilitySettings.qml":""
             }
             Loader {

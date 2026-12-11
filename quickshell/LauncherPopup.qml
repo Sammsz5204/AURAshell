@@ -17,6 +17,7 @@ PanelFrame {
         if(app?.action){
             panel.requestedVisible=false
             switch(app.action){
+            case "files":Files.open();break
             case "music":Music.open();break
             case "copy":Utilities.copyText(app.value);break
             case "file":Qt.openUrlExternally(Appearance.url(app.value));break
@@ -99,7 +100,7 @@ Process {
                 palette.text:Theme.textColor;palette.windowText:Theme.textColor
                 onTriggered:{const id=page.contextApp.id;DesktopPrefs.set("launcher","favorites",page.favorites.includes(id)?page.favorites.filter(x=>x!==id):[...page.favorites,id])}
             }
-            MenuItem {text:"Abrir pasta";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:{const f=page.contextApp.value;panel.requestedVisible=false;Qt.openUrlExternally(Appearance.url(f.slice(0,f.lastIndexOf("/"))))}}
+            MenuItem {text:"Abrir pasta";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:{const f=page.contextApp.value;panel.requestedVisible=false;Files.open(f,true)}}
             MenuItem {text:"Copiar caminho";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:Utilities.copyText(page.contextApp.value)}
             onClosed:query.forceActiveFocus()
         }

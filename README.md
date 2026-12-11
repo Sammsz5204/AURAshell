@@ -45,6 +45,42 @@ The installed shell requests the notification bus name at startup. If the user�
 | GTK settings | nwg-look |
 | Music | Aura Music + MPD / rmpc |
 
+## AURA X · Aura Files
+
+Use **Super+E**, search for **Aura Files** in the launcher, or choose **Arquivos** in the control center. The optional folder button on the bar opens the panel. Right-click it to jump to your home directory. Drag the logo or the lower right corner to move or resize the panel. The pin lets another window take keyboard focus without dismissing Files. The panel follows the focused monitor and clamps its saved geometry to the available area.
+
+```sh
+qs -p ~/.config/quickshell ipc call files open
+qs -p ~/.config/quickshell ipc call files directory "$HOME/Downloads"
+qs -p ~/.config/quickshell ipc call files reveal "$HOME/Documents/report.pdf"
+qs -p ~/.config/quickshell ipc call files settings
+```
+
+| Keys | Action |
+| --- | --- |
+| Ctrl+L, Ctrl+F, Ctrl+H | Edit location, search, show hidden files |
+| Alt+Left / Right / Up, F5 | History, parent directory, refresh |
+| Ctrl+1 / 2 / 3 | Grid, list, compact |
+| Ctrl+T / W, Ctrl+Shift+T, Ctrl+Tab | New, close, reopen, cycle tabs |
+| F3, F11, Esc | Split, expand, dismiss the active overlay or close |
+| Arrows, Shift+arrows, Ctrl+A, Space | Navigate, extend selection, select all, preview |
+| Ctrl+N, Ctrl+Shift+N, F2 | New file, new folder, rename |
+| Ctrl+C / X / V, Ctrl+Z | Copy, cut, paste, undo |
+| Ctrl+D | Duplicate selection or pin current folder when empty |
+| Delete, Shift+Delete | Trash, confirm permanent removal |
+
+**Settings.** Open AURA Settings → Aura Files for start folder, session restore, view and density, home sections, sidebar, panel geometry, transparency, preview, storage, confirmation and bar options. Change Super+E in Utilities → Atalhos. Shortcut changes use the existing AURA backup and restore mechanism. Select folders and use the filter button to restrict a search. A drag inside Files copies by default. Hold Shift to move. Use clipboard copy/cut for transfers to other apps. Incoming drops accept local file URLs if the compositor delivers them. Outbound Wayland dragging is unavailable.
+
+**Data safety.** A lazy Python worker runs queued operations separately from QML. Closing the panel lets transfers finish. Finish or cancel jobs before restarting the shell. A copy is staged on the destination filesystem before a non-overwriting rename. On Replace, the previous entry goes to Trash, including the whole previous folder. Folders are not merged. Moving across volumes keeps the source in its own Trash after publishing the copy. If that fails, check both locations. Recursion skips symbolic link targets. Recursive copies reject nested mount points and special files. Cancellation is cooperative between files and copy chunks. Completed items remain in place if a later item fails.
+
+**Recovery.** Inspect the operations button for progress, conflicts or errors. The running worker keeps up to 20 undo groups for eligible creations, copies, renames, moves and trash operations. Changed or unavailable targets can block undo. Replacements, permanent deletion, emptying Trash, permissions and restoring from Trash have no automatic undo. Trash only lists accessible entries with valid metadata on the local and discovered mounted volumes. A missing restore parent must be recreated first.
+
+**Storage and privacy.** The shell stores preferences and session data with DesktopPrefs. The Files worker stores up to 400 local activity records under `Quickshell.stateDir/files/activity.sqlite`. Home also reads local XBEL recents and samples up to 1,200 entries per common directory for modifications. No startup index is built. Standard thumbnail caches live under XDG cache. Video and PDF previews show a still or first page. Audio preview is limited to 30 seconds. Device actions depend on the session's available GIO services and authorization.
+
+**Integration.** Requires Quickshell 0.3.2, the existing M3Shapes module, Linux renameat2, Python 3 with PyGObject, GioUnix, GdkPixbuf, shared MIME info and the existing Wayland data-control build tools. GVfs and UDisks2 provide device integration. Poppler and FFmpeg supply media previews. Kitty opens a terminal. Enable FileManager1 in Settings only if wanted. It requests an available bus name and uses the first local URI in a request. To add an optional user launcher, run `python3 ~/.config/quickshell/files/desktop.py install`. Use `remove` to undo that registration. These steps leave default applications intact.
+
+Implementation references include [Quickshell PanelWindow](https://quickshell.org/docs/v0.3.2/types/Quickshell/PanelWindow/), [GIO volume monitoring](https://docs.gtk.org/gio/class.VolumeMonitor.html), [Trash](https://specifications.freedesktop.org/trash/latest/), [Shared MIME info](https://specifications.freedesktop.org/shared-mime-info/latest/), [Thumbnail management](https://specifications.freedesktop.org/thumbnail/latest/) and [FileManager1](https://wiki.freedesktop.org/Specifications/file-manager-interface/).
+
 ## AURA IX · Aura Music
 
 Choose **Aura Music** in the launcher, click the music note in the bar or click the artwork in the control center. Right-click the note for the mini-player. The optional Aura Music tile is available in panel edit mode. In AURA Settings, open **Reprodutor → Configurar Aura Music**.

@@ -19,6 +19,14 @@ Scope {
                 wallStyle:0, shape: 0,
                 density: 0, scheme: 0
             },
+            files: {
+                start:"@home", restore:true, session:"", favorites:[], showHidden:false, thumbnails:true, single:false,
+                defaultView:0, iconSize:80, density:1, rail:false, sidebarWidth:190, barButton:true, storage:true,
+                panelW:1100,panelH:730,panelX:-1,panelY:-1,minW:520,minH:410,maxW:1900,maxH:1200,
+                transparency:0,dynamic:true,animation:100,details:false,confirmTrash:false,owners:false,
+                sections:["suggested","recent","modified","favorites","common","devices"],collapsed:[],disabled:[],
+                sizeCol:90,typeCol:94,dateCol:146,dbus:false,autoPreview:true,perFolder:false,views:"{}"
+            },
             music: {
                 folders: [], dynamic: true, artShape: 0, animation: 100, spectrum: true,
                 onlineLyrics: false, notifications: false, history: true, openPlayer: true,
@@ -55,6 +63,9 @@ Scope {
     readonly property bool saved: file.loaded
     property var values: defaults
     readonly property var limits: ({
+            defaultView:[0,2], iconSize:[44,156], sidebarWidth:[154,285],panelW:[360,7680],panelH:[310,4320],
+            panelX:[-1,7680],panelY:[-1,4320],minW:[440,900],minH:[370,680],maxW:[900,7680],maxH:[680,4320],
+            transparency:[0,45],sizeCol:[65,190],typeCol:[65,210],dateCol:[105,240],
             artShape:[0,3], appearance:[0,2], recordPreset:[0,3],videoHeight:[144,2160],fps:[10,60],bitrate:[500,24000],previewSeconds:[1,60],previewPosition:[0,3],delay:[1,60],retention:[5,200],wallStyle:[0,2],response:[60,160],overshoot:[0,100],shape: [0, 2], scheme:[0,2], thickness:[25,100], rounding:[0,100],
             density: [0, 2],
             speed: [50, 150],

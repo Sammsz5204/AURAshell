@@ -7,6 +7,11 @@ PanelWindow {
     id: panel
     required property var barWindow
     required property Component content
+    property bool pinned: false
+    property bool holdGrab: false
+    property bool grabReady: true
+    property color panelColor: Theme.low
+    property real motionScale: 1
     property bool alignRight: false
     property bool requestedVisible: false
     property int panelWidth: 440
@@ -40,37 +45,37 @@ PanelWindow {
     implicitHeight: Math.min(panelHeight, screen.height - margins.top - 12)
     visible: mounted
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: requestedVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: requestedVisible || holdGrab ? (pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
 
     HyprlandFocusGrab {
         windows: [panel, panel.barWindow]
-        active: panel.requestedVisible
-        onCleared: panel.requestedVisible = false
+        active: (panel.requestedVisible || panel.holdGrab) && !panel.pinned && panel.grabReady
+        onCleared: if (!panel.pinned && panel.grabReady) panel.requestedVisible = false
     }
 
     Rectangle {
         id: body
         anchors.fill: parent
         radius: Theme.desktopCorner
-        color: Theme.low
+        color: panel.panelColor
         enabled: panel.requestedVisible
         opacity: panel.requestedVisible ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 id: fade
-                duration: Motion.allowed("panels") ? Motion.effectsFast : 0
+                duration: Motion.allowed("panels") ? Motion.effectsFast * panel.motionScale : 0
                 easing.type: Motion.effectsEasing
             }
         }
         // Scale and translation share one interruptible spatial progress value.
         property real reveal: panel.requestedVisible ? 1 : 0
         Behavior on reveal {
-            enabled: Motion.allowed("panels") && panel.mounted
+            enabled: Motion.allowed("panels") && panel.mounted && panel.motionScale > 0
             PanelSpring { profile: Motion.spatialDefault; epsilon:.002 }
         }
         transformOrigin: panel.alignRight ? Item.TopRight : Item.TopLeft
-        scale: Motion.panelRestScale + (1-Motion.panelRestScale)*reveal
-        transform: Translate { y: (body.reveal-1)*Motion.panelTravel }
+        scale: 1 + panel.motionScale * (1-Motion.panelRestScale)*(reveal-1)
+        transform: Translate { y: (body.reveal-1)*Motion.panelTravel*panel.motionScale }
         Loader {
             id: loader
             anchors.fill: parent

@@ -10,6 +10,7 @@ ColumnLayout {
     property string problem: ""
     property string listening: ""
     readonly property var labels: ({
+            files: "Aura Files",
             region: "Selecionar região",
             desktop: "Capturar desktop",
             window: "Capturar janela",

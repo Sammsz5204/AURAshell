@@ -176,7 +176,7 @@ Scope {
     }
     function openFolder() {
         if (shot?.saved)
-            Qt.openUrlExternally(Appearance.url(shot.saved.slice(0, shot.saved.lastIndexOf("/"))));
+            Files.open(shot.saved,true);
     }
     Timer {
         id: settle

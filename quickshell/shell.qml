@@ -30,6 +30,7 @@ Scope {
         DesktopSurface {}
     }
 
+    property var fileService: Files
     property var musicService: Music
     Loader {
         active: Music.opened

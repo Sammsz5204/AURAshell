@@ -25,7 +25,7 @@ hl.config({
 
 -- Set programs that you use
 local terminal = "kitty"
-local fileManager = "nautilus"
+-- File manager binding lives in AURA Key Studio.
 
 -- Cores: geradas por wallsync.sh a partir do wallpaper ativo.
 -- Rode scripts/wallsync.sh de novo depois de trocar o wallpaper.
@@ -248,7 +248,7 @@ hl.bind(
 	mainMod .. " + M",
 	hl.dsp.exec_cmd("command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'")
 )
-hl.bind(mainMod .. " + E", hl.dsp.exec_cmd(fileManager))
+-- Super+E is loaded by utilities/keys.lua below.
 hl.bind(mainMod .. " + V", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mainMod .. " + A", hl.dsp.exec_cmd("echo '1' > /tmp/qs_toggle"))
 hl.bind(mainMod .. " + P", hl.dsp.window.pseudo())

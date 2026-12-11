@@ -66,6 +66,8 @@ public class SamDotfilesInstaller {
             "nautilus", "networkmanager", "network-manager-applet", "bluez", "bluez-utils",
             "btop", "neovim", "papirus-icon-theme", "nwg-look", "playerctl", "grim", "slurp",
             "firefox", "discord", "flatpak", "mpd", "rmpc", "mpc", "ffmpeg", "libnotify",
+            // Aura Files · GIO, dispositivos, MIME e miniaturas
+            "python-gobject", "gdk-pixbuf2", "gvfs", "udisks2", "poppler", "shared-mime-info", "xdg-utils",
             // Build & Fontes
             "base-devel", "git", "unzip", "ttf-font-awesome", "ttf-jetbrains-mono-nerd",
             "cowsay", "sl",

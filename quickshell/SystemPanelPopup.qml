@@ -75,7 +75,8 @@ PanelFrame {
                 return;
             }
             panel.requestedVisible = false;
-            if (m.id === "music") Music.open();
+            if (m.id === "files") Files.open("",false,panel.screen.name);
+            else if (m.id === "music") Music.open();
             else if (m.id === "screenshot") Utilities.capture("region", "");
             else if (m.id === "clipboard") Utilities.open("clipboard");
             else if (m.id === "picker") Utilities.pickColor();
