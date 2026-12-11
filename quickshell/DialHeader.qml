@@ -1,105 +1,90 @@
 import QtQuick
 import QtQuick.Layouts
-import M3Shapes
 
-Rectangle {
+RowLayout {
     id: header
     required property date now
     required property string uptime
     required property bool editing
     signal editClicked
+    signal settingsClicked
     signal closeClicked
-    implicitHeight: 116
-    radius: Theme.corner
-    bottomLeftRadius: Theme.joined
-    color: Theme.inverse
-    Column {
-        anchors.left: parent.left
-        anchors.leftMargin: 18
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 0
+    spacing: 7
+    Rectangle {
+        implicitWidth: boot.implicitWidth + 18
+        implicitHeight: 31
+        radius: 16
+        color: Theme.surface
         Text {
-            text: header.editing ? "PERSONALIZAR" : "CENTRAL DE CONTROLE"
-            color: Theme.primaryContainer
-            font.family: Theme.sans
-            font.pixelSize: 11
-            font.weight: Font.Bold
-            font.letterSpacing: 1.2
-        }
-        Text {
-            text: Qt.formatTime(header.now, "HH:mm")
-            color: Theme.inverseInk
-            font.family: Theme.sans
-            font.pixelSize: Theme.display
-            font.weight: Font.DemiBold
-            font.letterSpacing: -2.6
-        }
-        Text {
-            text: "Ligado há " + header.uptime
-            color: Theme.primaryContainer
+            id: boot
+            anchors.centerIn: parent
+            text: "◷  " + header.uptime
             font.family: Theme.sans
             font.pixelSize: 12
+            color: Theme.variant
+        }
+        HoverHandler {
+            id: hover
+        }
+        SurfaceHint {
+            owner: parent
+            showing: hover.hovered
+            label: "Tempo ligado · " + header.uptime
         }
     }
-    Item {
-        anchors.right: tools.left
-        anchors.rightMargin: 10
-        anchors.verticalCenter: parent.verticalCenter
-        width: 83
-        height: 83
-        MaterialShape {
-            anchors.fill: parent
-            shape: MaterialShape.Cookie9Sided
-            color: Theme.primaryContainer
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 0
+        RoleLabel {
+            Layout.fillWidth: true
+            scope: "heading"
+            role: "title"
+            text: Qt.formatTime(header.now, "HH:mm")
+            font.pixelSize: 18
+            color: Theme.textColor
         }
-        Column {
+        RoleLabel {
+            Layout.fillWidth: true
+            scope: "heading"
+            role: "label"
+            text: header.now.toLocaleDateString(Qt.locale("pt_BR"), "ddd, d MMM")
+            color: Theme.variant
+            font.pixelSize: 11
+        }
+    }
+    Rectangle {
+        implicitWidth: actions.implicitWidth + 6
+        implicitHeight: 32
+        radius: 16
+        color: Theme.surface
+        Row {
+            id: actions
             anchors.centerIn: parent
-            spacing: -4
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: header.now.toLocaleDateString(Qt.locale("pt_BR"), "ddd").replace(".", "").toUpperCase()
-                font.family: Theme.sans
-                font.pixelSize: 10
-                font.weight: Font.Bold
-                color: Theme.primaryText
+            IconButton {
+                glyph: header.editing ? "󰄬" : "󰏫"
+                hint: header.editing ? "Concluir" : "Personalizar"
+                active: header.editing
+                onClicked: header.editClicked()
             }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: header.now.getDate()
-                font.family: Theme.sans
-                font.pixelSize: 30
-                font.weight: Font.Bold
-                color: Theme.primaryText
+            IconButton {
+                id: addOrSettings
+                glyph: header.editing ? "+" : "󰒓"
+                hint: header.editing ? "Adicionar botão" : "AURA Settings"
+                onClicked: {
+                    if (header.editing) picker.open();
+                    else header.settingsClicked();
+                }
+                PanelEditor { id: picker; anchorButton: addOrSettings }
+                Connections {
+                    target: header
+                    function onEditingChanged() { if (!header.editing) picker.close() }
+                }
             }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: header.now.toLocaleDateString(Qt.locale("pt_BR"), "MMM").replace(".", "").toUpperCase()
-                font.family: Theme.sans
-                font.pixelSize: 10
-                font.weight: Font.Bold
-                color: Theme.primaryText
+            IconButton {
+                glyph: "×"
+                hint: "Fechar"
+                onClicked: header.closeClicked()
             }
-        }
-    }
-    Column {
-        id: tools
-        anchors.right: parent.right
-        anchors.rightMargin: 9
-        anchors.verticalCenter: parent.verticalCenter
-        spacing: 5
-        IconButton {
-            glyph: "󰅖"
-            ink: Theme.inverseInk
-            hoverTone: Theme.primary
-            hint: "Fechar"
-            onClicked: header.closeClicked()
-        }
-        IconButton {
-            glyph: header.editing ? "󰄬" : "󰏫"
-            ink: Theme.inverseInk
-            hoverTone: Theme.primary
-            hint: header.editing ? "Concluir" : "Personalizar"
-            onClicked: header.editClicked()
         }
     }
 }

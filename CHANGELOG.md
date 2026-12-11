@@ -1,8 +1,65 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 · 2026-12-11 · AURA IX
+
+- Aura Music traz janela redimensionável, minirreprodutor, tela cheia, biblioteca do MPD, busca por teclado, seleção múltipla, fila, favoritas, playlists e histórico local.
+- Capas locais e incorporadas, paleta independente, formas M3, progresso ondulado, espectro compartilhado e letras sincronizadas. A busca no LRCLIB requer ativação explícita.
+- Barra, painel, launcher, configurações, teclas multimídia e widgets usam a sessão de mídia da AURA. O MPD continua tocando ao fechar a janela.
+- O instalador passa a declarar FFmpeg para as capas e libnotify para os avisos opcionais.
+
+## 0.5.2 · 2026-12-05
+
+- O painel de controles abre com todos os botões habilitados na mesma grade. O lápis permite reorganizar os próprios botões, mudar a largura pela alça curva e remover pelo ×. O botão + recupera atalhos removidos e oferece captura de região, área de transferência, seletor de cores e temporizadores.
+- A edição mantém o volume, o conteúdo de mídia e as notificações visíveis e respeita a ordem e os tamanhos já salvos.
+
+## 0.5.1 · 2026-12-05
+
+- A barra mantém cinco áreas de trabalho. Formas do m3shapes identificam áreas ocupadas e permanecem estáveis durante a sessão. Ícones de janelas e bandeja ganham espaço e paginação conforme a largura disponível.
+- O painel de controles pode ser redimensionado pela alça inferior esquerda. Um clique duplo restaura o ajuste ao conteúdo. Atalhos compactos e largos compartilham a grade com notificações agrupadas e expansíveis.
+- O controle de volume tem extremidades menos arredondadas, indicador de valor e alça estreita. O ícone de reprodução se transforma em pausa no painel e nos widgets de mídia, respeitando a preferência por movimento reduzido.
+
+## 0.5.0 · 2026-12-04
+
+### AURA VIII · Utilitários de desktop
+
+- Capturas de região, janela, monitor e desktop copiam PNG diretamente para a área de transferência. A prévia permite copiar, salvar ou editar, com recorte, caneta, texto, formas e pixelização.
+- Histórico local opcional de texto e imagens, itens fixados e exclusões. Seletor de cores com cópia em HEX, RGB ou HSL.
+- Gravador Wayland sob demanda, áudio opcional, perfis de qualidade, indicador na barra e ações de conclusão.
+- O launcher ganha calculadora, conversões, busca opcional de arquivos pessoais e ações de utilitários. Temporizadores nomeados e cronômetro preservam o estado.
+- Ajustes de utilitários, dispositivos e atalhos se integram à AURA Settings. Os atalhos têm detecção de conflitos e recuperação do último mapa.
+
+## 0.4.0 · 2026-12-04
+
+### AURA VII · Widgets no desktop
+
+- O Desktop Widgets Studio compartilha formas e tipografia com o editor da tela de bloqueio. Suas composições ficam em uma biblioteca independente. O preset Constelação combina clima, relógio analógico, mídia e espectro.
+- Posicione e redimensione widgets na prévia ou no desktop. O editor inclui encaixe opcional, camadas, monitores, atalhos de aplicativos e transferência de layouts JSON.
+- Quatro perfis de movimento ajustam a resposta da mola e a elasticidade. Painéis, botões, widgets, notificações e papel de parede têm controles individuais.
+- O centro de notificações preserva os cartões durante mudanças de grupo. As notificações aceitam arraste horizontal. O espectro inclui pontos e onda, com um único processo de captura compartilhado.
+
+## 0.2.0 · 2026-12-02
+
+### AURA V · Expressive controls and motion
+
+- The control center prioritizes connectivity, separates notification access from Do Not Disturb, and brings audio output, mute and the segmented master slider together. Playback transport uses a connected group and a full-width wave with elapsed and total time. Optional local artwork colors are sampled on demand.
+- Settings has a navigation rail on wide displays and a section chooser on compact displays. The Components section adds dark, light and system color schemes. Media presentation and spectrum geometry use the existing settings file.
+- The desktop type scale distinguishes large time, numerical, title, label and body roles. Focus indicators, connected corners, switch feedback and palette-aware foregrounds are shared across panels. Notifications identify apps and mark critical messages in text. The notification privacy flag follows both compositor lock signals so panels reopen after an unlock on Quickshell 0.3.2.
+- The spectrum uses native elapsed-time attack and decay and skips duplicate capture frames before allocating bar data. Thickness and corner rounding can change independently of capture resolution.
+- Launcher focus surrounds the search field, selection uses the configured shape family, and the empty state distinguishes search from favorites. Panel scale and movement follow the same reversible spring.
+
+
+### AURA IV · Expressive desktop
+
+- Quickshell now delivers notifications, groups them by application and keeps a bounded local history. The bar shows unread counts. Banners support application actions, image previews, urgency and hover-paused expiration. Notifications settings cover DND, sound, placement, retention, per-application banners and lock privacy.
+- The desktop type system inherits global, semantic-role, component and widget settings. Typography Studio adds size, installed-font axes and a control tile preview. Locally available Google Sans Flex or Roboto Flex can supply the interface face. The installed system sans remains the fallback.
+- Settings adds component shape and density, motion profiles, and audio visualization controls. The spectrum retains 60 Hz CAVA sampling and adds adjustable resolution, smoothing, gain, geometry and mirrored bars. Capture runs only for active playback with a visible consumer.
+- The launcher adds category filtering, keyboard-accessible favorites and a direct emoji picker shortcut. The control center can select a PipeWire output beside its segmented volume slider.
+- Notification ownership migrates from the running SwayNC user service on this installation. SwayNC remains installed with its theme for rollback. The native history starts with newly delivered notifications. Client actions and image payloads are available while their notifications are live.
+
 
 ### Added
+
+- Typography Studio adds installed-font selection, weight and width axes, independent glyph scales, tracking and line height. Tall Thin is available per component or per lock widget. The shared clock preview fits the transformed text above the authentication area.
 
 - Lockscreen Studio adds six editable presets and ten widget types, with a shared preview, grid snapping, resizing, keyboard controls, undo/redo and named layout storage. The Studio can preview media availability, authentication focus, light and dark colors and three aspect ratios.
 - The lock surface can display a dedicated wallpaper, solid color or tonal gradient. System metrics and media are shared with the shell. Optional weather uses a manually entered city and the spectrum listens only during playback.

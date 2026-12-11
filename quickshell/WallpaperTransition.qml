@@ -10,16 +10,16 @@ Scope {
     property int duration: 0
     property bool applied: false
     Process {
-        running: true
-        command: ["python3", Quickshell.shellPath("appearance.py"), "restore", Appearance.path, transition.screen.name]
+        running: !!transition.screen
+        command: ["python3", Quickshell.shellPath("appearance.py"), "restore", Appearance.path, (transition.screen?.name || "")]
     }
     Connections {
         target: Appearance
         function onTransition(monitor, oldImage, ms) {
-            if (monitor !== transition.screen.name)
+            if (monitor !== (transition.screen?.name || ""))
                 return;
             transition.applied = false;
-            transition.duration = ms;
+            transition.duration = Motion.allowed("wallpaper") && DesktopPrefs.values.components.wallStyle!==2 ? ms : 0;
             transition.previous = oldImage;
         }
         function onTransitionFinished() {
@@ -38,7 +38,7 @@ Scope {
                 right: true
             }
             exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Bottom
+            WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "aura-wallpaper-transition"
             color: "transparent"
             mask: Region {}
@@ -49,11 +49,17 @@ Scope {
                 sourceSize: Qt.size(cover.width, cover.height)
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
+                transform:Translate {x:DesktopPrefs.values.components.wallStyle===1 ? (oldWall.opacity-1)*cover.width*.16 : 0}
                 FrameAnimation {
                     running: oldWall.status === Image.Ready && Appearance.waitingForCover
                     onTriggered: Appearance.coverReady()
                 }
+                Connections {
+                    target:transition
+                    function onAppliedChanged(){if(!transition.applied){fade.stop();oldWall.opacity=1}}
+                }
                 NumberAnimation on opacity {
+                    id:fade
                     running: transition.applied && oldWall.status === Image.Ready
                     from: 1
                     to: 0

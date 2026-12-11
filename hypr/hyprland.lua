@@ -9,6 +9,15 @@ hl.monitor({
 	position = "auto",
 	scale = "auto",
 })
+-------------------------------------
+-- ALGO PORQUE O HYPRLAND TA DE CU --
+-------------------------------------
+
+hl.config({
+	render = {
+		cm_auto_hdr = 0,
+	},
+})
 
 ---------------------
 ---- MY PROGRAMS ----
@@ -270,7 +279,7 @@ end
 
 -- PrintScreen(Select Area)
 
-hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd('grim -g "$(slurp)"'))
+dofile((os.getenv("XDG_CONFIG_HOME") or os.getenv("HOME") .. "/.config") .. "/quickshell/utilities/keys.lua")
 
 -- EmojiScreen
 hl.bind(mainMod .. " + O", hl.dsp.exec_cmd("quickshell -p ~/.config/quickshell/ ipc call emoji toggle"))
@@ -311,11 +320,11 @@ hl.bind(
 hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%+"), { locked = true, repeating = true })
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl -e4 -n2 set 5%-"), { locked = true, repeating = true })
 
--- Requires playerctl
-hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), { locked = true })
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), { locked = true })
-hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), { locked = true })
+-- AURA media session (MPD or MPRIS), with playerctl if Quickshell is unavailable
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("qs -p ~/.config/quickshell ipc call music control next || playerctl next"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("qs -p ~/.config/quickshell ipc call music control toggle || playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("qs -p ~/.config/quickshell ipc call music control toggle || playerctl play-pause"), { locked = true })
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("qs -p ~/.config/quickshell ipc call music control prev || playerctl previous"), { locked = true })
 
 --------------------------------
 ---- WINDOWS AND WORKSPACES ----

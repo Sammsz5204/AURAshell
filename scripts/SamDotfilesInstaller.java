@@ -65,7 +65,7 @@ public class SamDotfilesInstaller {
             // Apps & Utilitários de Sistema
             "nautilus", "networkmanager", "network-manager-applet", "bluez", "bluez-utils",
             "btop", "neovim", "papirus-icon-theme", "nwg-look", "playerctl", "grim", "slurp",
-            "firefox", "discord", "flatpak", "mpd", "rmpc", "mpc",
+            "firefox", "discord", "flatpak", "mpd", "rmpc", "mpc", "ffmpeg", "libnotify",
             // Build & Fontes
             "base-devel", "git", "unzip", "ttf-font-awesome", "ttf-jetbrains-mono-nerd",
             "cowsay", "sl",

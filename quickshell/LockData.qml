@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import QtQml.Models
 import Quickshell
 import Quickshell.Io
 
@@ -13,7 +14,7 @@ Scope {
     onSpectrumActiveChanged: if (!spectrumActive) bars = []
     property var weather: ({})
     property string device: ""
-    readonly property string city: LockLayouts.layout.city
+    readonly property string city: Notices.locked || !DesktopLayouts.layout.enabled ? LockLayouts.layout.city : DesktopLayouts.layout.city
     property string requestedCity: ""
     function refreshWeather() {
         if (!climates || !city || weatherProc.running)
@@ -54,16 +55,25 @@ Scope {
         running: data.climates > 0 && !!data.city
         onTriggered: data.refreshWeather()
     }
-    Process {
-        command: ["cava", "-p", Quickshell.shellPath("data/lock-cava.conf")]
-        running: data.spectrumActive
-        stdout: SplitParser {
-            onRead: line => {
-                if (!data.spectrumActive)
-                    return;
-                const values = line.split(";").slice(0, 12).map(Number);
-                if (values.length === 12 && values.some((v, i) => v !== data.bars[i]))
-                    data.bars = values;
+    Instantiator {
+        model: data.spectrumActive ? [DesktopPrefs.values.audio.bars] : []
+        delegate: Process {
+            id: spectrum
+            required property int modelData
+            property string lastSample: ""
+            command: modelData===12 ? ["cava","-p",Quickshell.shellPath("data/lock-cava.conf")]
+                : ["python3","-B",Quickshell.shellPath("spectrum_config.py"),String(modelData)]
+            running: true
+            stdout: SplitParser {
+                onRead: line => {
+                    if (!data.spectrumActive || line === spectrum.lastSample)
+                        return;
+                    const values = line.split(";").slice(0, spectrum.modelData).map(Number);
+                    if (values.length === spectrum.modelData) {
+                        spectrum.lastSample = line;
+                        data.bars = values;
+                    }
+                }
             }
         }
     }

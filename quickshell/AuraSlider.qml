@@ -14,6 +14,7 @@ Item {
     property real to: 1
     property real value: 0
     property real step: .02
+    property bool waveMotion: false
     property bool continuous: true
     property bool showBubble: false
     property string symbol: ""
@@ -23,17 +24,21 @@ Item {
     property string name: ""
     property var format: v => Math.round(v * 100) + "%"
     signal adjusted(real next)
+    signal gestureStarted
+    signal gestureEnded
     signal handleTapped
     readonly property bool dragging: pointer.pressed
     readonly property real range: Math.max(0, to - from)
-    readonly property real handleWidth: style === AuraSlider.Wave ? 0 : 4
+    readonly property real handleWidth: style === AuraSlider.Wave ? 0 : style===AuraSlider.Filled && !dragging ? 4 : 3
     readonly property real gap: style === AuraSlider.Wave ? 6 : 4
-    readonly property real railHeight: Math.min(height - 4, style === AuraSlider.Filled ? 30 : style === AuraSlider.Wave ? 7 : 9)
+    readonly property real railHeight: Math.min(height - 4, style === AuraSlider.Filled ? 34 : style === AuraSlider.Wave ? 7 : 9)
+    readonly property real endRadius: style === AuraSlider.Filled ? railHeight * .23 : railHeight / 2
+    readonly property real innerRadius: style === AuraSlider.Filled ? 2 : 1.5
     readonly property real travel: Math.max(0, width - handleWidth)
     property real preview: 0
     property real external: range ? Math.max(0, Math.min(1, (value - from) / range)) : 0
     Behavior on external {
-        enabled: slider.visible && !slider.dragging && !feedback.running
+        enabled: slider.visible && Motion.allowed("selections") && !slider.dragging && !feedback.running
         NumberAnimation {
             duration: Motion.effectsFast
             easing.type: Easing.OutCubic
@@ -100,12 +105,12 @@ Item {
         x: slider.restStart
         width: Math.max(0, slider.width - x)
         height: slider.railHeight
-        radius: Math.min(height / 2, width / 2, slider.style === AuraSlider.Filled ? 10 : 6)
-        topLeftRadius: slider.style === AuraSlider.Wave ? radius : Math.min(2, radius)
+        radius: Math.min(width / 2, slider.endRadius)
+        topLeftRadius: slider.style === AuraSlider.Wave ? radius : Math.min(slider.innerRadius,radius)
         bottomLeftRadius: topLeftRadius
         color: slider.remainder
         Rectangle {
-            visible: slider.style === AuraSlider.Wave && parent.width > 9
+            visible: parent.width > 14 && slider.style !== AuraSlider.Discrete
             anchors.right: parent.right
             anchors.rightMargin: 3
             anchors.verticalCenter: parent.verticalCenter
@@ -121,41 +126,54 @@ Item {
         width: slider.played
         visible: slider.style !== AuraSlider.Wave
         height: slider.railHeight
-        radius: Math.min(height / 2, width / 2, slider.style === AuraSlider.Filled ? 10 : 6)
-        topRightRadius: Math.min(2, radius)
+        radius: Math.min(width / 2, slider.endRadius)
+        topRightRadius: Math.min(slider.innerRadius,radius)
         bottomRightRadius: topRightRadius
         color: slider.accent
     }
-    // Only the played section is curved. The path changes with progress, with no phase timer.
     Loader {
-        active: slider.style === AuraSlider.Wave && slider.played >= slider.railHeight
-        anchors.verticalCenter: parent.verticalCenter
-        width: slider.played
-        height: 20
-        sourceComponent: Component {
-            Shape {
-                id: wave
-                preferredRendererType: Shape.CurveRenderer
-                function curve() {
-                    const r = slider.railHeight / 2, end = Math.max(r, width - r), mid = height / 2;
-                    let path = "M " + r + " " + mid;
-                    let x = r, sign = 1;
-                    while (x < end) {
-                        const len = Math.min(22, end - x);
-                        path += " q " + (len / 2) + " " + (sign * 9 * len / 22) + " " + len + " 0";
-                        x += len;
-                        sign *= -1;
+        active:slider.style===AuraSlider.Wave && slider.visible
+        anchors.verticalCenter:parent.verticalCenter
+        width:slider.width;height:20
+        sourceComponent:Component {
+            Item {
+                id:waveView
+                readonly property real radius:slider.railHeight/2
+                readonly property real wavelength:16
+                readonly property real end:Math.max(radius,slider.played-radius)
+                visible:slider.played>=slider.railHeight
+                Item {
+                    width:waveView.end; height:parent.height;clip:true
+                    Shape {
+                        width:waveView.width;height:waveView.height
+                        XAnimator on x {
+                            running:slider.waveMotion && waveView.visible && !slider.dragging && !Motion.reduced
+                            from:0;to:-waveView.wavelength*2;duration:1450;loops:Animation.Infinite
+                        }
+                        preferredRendererType:Shape.CurveRenderer
+                        ShapePath {
+                            fillColor:"transparent";strokeColor:slider.accent;strokeWidth:slider.railHeight
+                            capStyle:ShapePath.RoundCap;joinStyle:ShapePath.RoundJoin
+                            PathSvg {
+                                path: {
+                                    const half=waveView.wavelength
+                                    let p="M "+waveView.radius+" "+waveView.height/2
+                                    for(let i=0;i<Math.ceil(waveView.width/half)+2;i++)
+                                        p+=" q "+half/2+" "+(i%2?-8:8)+" "+half+" 0"
+                                    return p
+                                }
+                            }
+                        }
                     }
-                    return path;
                 }
-                ShapePath {
-                    fillColor: "transparent"
-                    strokeColor: slider.accent
-                    strokeWidth: slider.railHeight
-                    capStyle: ShapePath.RoundCap
-                    joinStyle: ShapePath.RoundJoin
-                    PathSvg {
-                        path: wave.curve()
+                Rectangle {
+                    visible:!slider.waveMotion
+                    width:slider.railHeight;height:width;radius:width/2;color:slider.accent
+                    x:waveView.end-radius
+                    y:{
+                        const v=(waveView.end-waveView.radius)/waveView.wavelength
+                        const t=v-Math.floor(v)
+                        return waveView.height/2-radius+(Math.floor(v)%2?-16:16)*t*(1-t)
                     }
                 }
             }
@@ -194,6 +212,7 @@ Item {
     }
     Rectangle {
         x: slider.split
+        opacity:slider.activeFocus || pointer.containsMouse || slider.dragging ? 1 : .91
         anchors.verticalCenter: parent.verticalCenter
         width: slider.handleWidth
         height: Math.min(slider.height, slider.railHeight + 11)
@@ -205,7 +224,7 @@ Item {
         opacity: slider.showBubble && (slider.dragging || feedback.running) ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
-                duration: Motion.effectsFast
+                duration: Motion.allowed("selections") ? Motion.effectsFast : 0
             }
         }
         x: Math.max(0, Math.min(slider.width - width, slider.split - width / 2))
@@ -232,6 +251,7 @@ Item {
         property bool touchedHandle: false
         property real origin: 0
         onPressed: mouse => {
+            slider.gestureStarted();
             slider.forceActiveFocus();
             origin = mouse.x;
             touchedHandle = slider.symbol !== "" && Math.abs(mouse.x - (slider.travel * slider.external + slider.handleWidth / 2)) < 5;
@@ -249,7 +269,9 @@ Item {
                 slider.handleTapped();
             else
                 slider.dragTo(mouse.x, true);
+            slider.gestureEnded();
         }
+        onCanceled: slider.gestureEnded()
         onWheel: event => slider.increment(event.angleDelta.y > 0 ? 1 : -1)
     }
 }

@@ -10,15 +10,20 @@ import M3Shapes
 PanelFrame {
     id: panel
     alignRight: true
+    property int initialTab:0
+    signal goTo(int index)
     property bool studioOpen: false
-    panelWidth: studioOpen ? 1180 : 842
-    panelHeight: studioOpen ? 790 : screen && screen.width < 700 ? 680 : 458
+    property int desktopPage: 0
+    panelWidth: studioOpen ? 1180 : 1000
+    panelHeight: studioOpen ? 790 : screen && screen.width < 700 ? 680 : desktopPage>=6 ? 690 : desktopPage>=4 ? 475 : 530
     WlrLayershell.namespace: "aura-settings"
     content: FocusScope {
         id: page
         focus: true
-        property int tab: 0
-        Binding { target:panel; property:"studioOpen";value:page.tab===1 }
+        property int tab: panel.initialTab
+        Connections {target:panel;function onGoTo(index){page.tab=index}}
+        Binding { target:panel; property:"studioOpen";value:page.tab===1 || page.tab===3 || page.tab===9 }
+        Binding { target: panel; property:"desktopPage";value:page.tab }
         property var walls: []
         property string currentWall: ""
         property string wall: ""
@@ -36,7 +41,7 @@ PanelFrame {
         property string extracted: ""
         property bool chooseFirst: false
         property color previewSeed: seed || Colors.accent
-        readonly property bool narrow: width < 680
+        readonly property bool narrow: pageBody.width < 640
         readonly property bool dirty: wall !== currentWall || seed !== (Appearance.data.base === Appearance.base ? Appearance.data.seed || "" : "") || contrast !== Appearance.contrast || duration !== Appearance.duration || clockStyle !== Appearance.clockStyle || clockSize !== Appearance.clockSize
         function reset() {
             seed = Appearance.data.base === Appearance.base ? Appearance.data.seed || "" : "";
@@ -111,7 +116,7 @@ PanelFrame {
                 if (monitor !== panel.screen.name)
                     return;
                 if (success)
-                    page.currentWall = page.wall;
+                    page.currentWall = Appearance.data.walls?.[monitor] || page.currentWall;
                 page.message = message;
             }
         }
@@ -162,7 +167,8 @@ PanelFrame {
             spacing: 12
             RowLayout {
                 Layout.fillWidth: true
-                Text {
+                GlyphLabel {
+                    scope: "settings"
                     Layout.fillWidth: true
                     text: "AURA Settings"
                     font.family: Theme.sans
@@ -180,8 +186,13 @@ PanelFrame {
                     font.pixelSize: 12
                 }
                 ChoiceButton {
+                    visible:page.tab===0 && !page.narrow
+                    text:"Restaurar padrão"
+                    onClicked:{page.seed="";page.contrast=0;page.duration=260;page.clockStyle=0;page.clockSize=1}
+                }
+                ChoiceButton {
                     visible: page.tab === 0
-                    enabled: page.dirty && !Appearance.saving && !palette.running && !library.running
+                    enabled: page.dirty && !palette.running && !library.running
                     text: Appearance.saving ? "Aplicando…" : "Aplicar"
                     chosen: enabled
                     opacity: enabled ? 1 : .62
@@ -194,21 +205,70 @@ PanelFrame {
                 }
             }
             RowLayout {
-                Layout.fillWidth: true
-                spacing: Theme.seam
-                Repeater {
-                    model: ["Papel e cor", "Lockscreen Studio", "Sobre"]
-                    ChoiceButton {
-                        required property int index
-                        required property string modelData
-                        text: modelData
-                        chosen: page.tab === index
-                        first: index === 0
-                        last: index === 2
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        onClicked: page.tab = index
+                Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
+                ColumnLayout {
+                    visible:page.width>=900 && page.height>=465
+                    Layout.preferredWidth:148;Layout.minimumWidth:148;Layout.maximumWidth:148;Layout.alignment:Qt.AlignTop
+                    spacing:3
+                    Repeater {
+                        model:["Papel e cor","Tipografia","Componentes","Movimento","Áudio","Mídia","Notificações","Widgets","Lockscreen","Utilitários","Sobre"]
+                        AbstractButton {
+                            id:nav
+                            required property int index
+                            required property string modelData
+                            readonly property bool chosen:page.tab===sections.pages[index]
+                            Layout.fillWidth:true;implicitHeight:38
+                            Accessible.name:modelData;Accessible.selected:chosen
+                            background:SegmentFace {outer:18;first:nav.index===0;last:nav.index===10;vertical:true;selected:nav.chosen;pressed:nav.down;color:Theme.stateLayer(nav.chosen?Theme.secondaryContainer:Theme.surface,Theme.textColor,nav.hovered,nav.down);border.width:nav.visualFocus?2:0;border.color:Theme.primary}
+                            contentItem:RowLayout {
+                                spacing:9
+                                Text {Layout.leftMargin:12;font.family:Theme.mono;font.pixelSize:17;color:nav.chosen?Theme.secondaryText:Theme.variant;text:["󰸉","󰬴","󰆧","󰄭","󰕾","󰝚","󰂚","󰕰","󰌾","󰒓","󰋽"][nav.index]}
+                                Text {Layout.fillWidth:true;text:nav.modelData;color:nav.chosen?Theme.secondaryText:Theme.textColor;font.family:Theme.sans;font.pixelSize:13;font.weight:nav.chosen?600:450;elide:Text.ElideRight}
+                            }
+                            onClicked:page.tab=sections.pages[index]
+                        }
                     }
+                }
+                ColumnLayout {
+                    id:pageBody
+                    Layout.preferredWidth:1;Layout.minimumWidth:0;Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
+            TypeSelector {
+                id: sections
+                visible:page.width<900 || page.height<465
+                Accessible.name: "Seção de ajustes"
+                Layout.fillWidth: true
+                model: ["Papel e cor","Tipografia","Componentes","Movimento","Visualização de áudio","Mídia","Notificações","Widgets","Lockscreen Studio","Utilitários","Sobre"]
+                readonly property var pages: [0,3,4,5,6,8,7,9,1,10,2]
+                currentIndex: pages.indexOf(page.tab)
+                onActivated: i=>page.tab=pages[i]
+            }
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                active:page.tab===10;visible:active;source:active?"UtilitySettings.qml":""
+            }
+            Loader {
+                Layout.fillWidth:true;Layout.fillHeight:true
+                active: page.tab>=4 && page.tab<=8
+                visible: active
+                sourceComponent: Component { DesktopSettings { section: ["components","motion","audio","notices","media"][page.tab-4] || "components"; watching:panel.requestedVisible } }
+            }
+            Loader {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                active: page.tab === 3
+                visible: active
+                asynchronous: true
+                source: active ? "TypeStudio.qml" : ""
+            }
+            Loader {
+                Layout.fillWidth:true
+                Layout.fillHeight:true
+                visible:active
+                active:page.tab===9
+                asynchronous:true
+                sourceComponent:Component {
+                    LockStudio {desktop:true;onEditDesktop:panel.requestedVisible=false;walls:page.walls;currentWall:page.currentWall;onCancel:page.tab=0}
                 }
             }
             Loader {
@@ -230,7 +290,7 @@ PanelFrame {
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                active: page.tab !== 1
+                active: page.tab === 0 || page.tab === 2
                 visible: active
                 sourceComponent: Flickable {
                     id: scroll
@@ -245,7 +305,7 @@ PanelFrame {
                     }
                     GridLayout {
                         id: details
-                        enabled: !Appearance.saving
+                        enabled: true
                         width: scroll.width - (scroll.contentHeight > scroll.height ? 10 : 0)
                         columns: page.narrow ? 1 : 2
                         rowSpacing: 12
@@ -501,6 +561,8 @@ PanelFrame {
                             }
                         }
                     }
+                }
+            }
                 }
             }
         }

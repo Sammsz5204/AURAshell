@@ -1,16 +1,14 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Services.Mpris
 
 Scope {
     id: deck
+    readonly property var artColors: new Map()
     property int observers: 0
     readonly property bool watching: observers > 0
-    property var mpd: ({})
-    property double mpdStamp: 0
-    property bool pendingRead: false
+    readonly property var mpd: Music.now
     property var selected: undefined
     readonly property var players: Mpris.players.values
     readonly property var player: {
@@ -25,25 +23,16 @@ Scope {
     readonly property real duration: player ? player.length : mpd.length || 0
     readonly property string title: player ? player.trackTitle || player.identity : mpd.title || ""
     readonly property string artist: player ? player.trackArtist : mpd.artist || ""
-    readonly property string art: player ? (player.trackArtUrl || "").toString() : mpd.art || ""
+    readonly property string art: player ? (player.trackArtUrl || "").toString() : Music.cover
     property real position: 0
     function updatePosition() {
-        position = player ? player.position : (mpd.pos || 0) + (mpd.playing ? (Date.now() - mpdStamp) / 1000 : 0);
-    }
-    function refresh() {
-        if (!watching)
-            return;
-        if (read.running)
-            pendingRead = true;
-        else
-            read.running = true;
+        position = player ? player.position : Math.min(duration,(mpd.elapsed || 0) + (mpd.playing ? (Date.now() - Music.stamp) / 1000 : 0));
     }
     function act(which) {
         if (!["prev", "next", "toggle"].includes(which))
             return;
         if (!player) {
-            if (mpd.title)
-                Quickshell.execDetached(["mpc", which]);
+            if (Music.online) Music.send(which);
         } else if (which === "toggle" && player.canTogglePlaying) {
             player.togglePlaying();
         } else if (which === "prev" && player.canGoPrevious) {
@@ -61,41 +50,12 @@ Scope {
     }
     onPlayerChanged: updatePosition()
     onPlayingChanged: updatePosition()
-    onWatchingChanged: if (watching)
-        coalesce.restart()
-    Component.onCompleted: if (watching)
-        coalesce.restart()
+    onWatchingChanged: if (watching) updatePosition()
+    onMpdChanged: if (watching) updatePosition()
     Connections {
         target: deck.player
         function onPositionChanged() {
             deck.updatePosition();
-        }
-    }
-    Process {
-        running: deck.watching
-        command: ["mpc", "idleloop", "player", "playlist"]
-        stdout: SplitParser {
-            onRead: coalesce.restart()
-        }
-    }
-    Timer {
-        id: coalesce
-        interval: 40
-        onTriggered: deck.refresh()
-    }
-    Process {
-        id: read
-        command: ["python3", Quickshell.shellPath("mpd_snapshot.py"), Quickshell.cacheDir + "/aura-mpd"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                deck.mpd = JSON.parse(text || "{}");
-                deck.mpdStamp = Date.now();
-                deck.updatePosition();
-            }
-        }
-        onExited: if (deck.pendingRead) {
-            deck.pendingRead = false;
-            Qt.callLater(deck.refresh);
         }
     }
     Timer {
@@ -112,6 +72,6 @@ Scope {
         if (player && player.canSeek && player.positionSupported)
             player.position = seconds;
         else if (!player && mpd.title)
-            Quickshell.execDetached(["mpc", "seek", String(Math.round(seconds))]);
+            Music.seek(seconds);
     }
 }

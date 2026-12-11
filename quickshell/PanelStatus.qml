@@ -9,7 +9,7 @@ Scope {
     property string gateway: ""
     property string device: ""
     property bool routeKnown: false
-    property var notices: null
+    readonly property var notices: ({dnd:Notices.prefs.dnd,count:Notices.unread})
     property string uptime: "—"
     property bool routePending: false
     function refreshRoute() {
@@ -49,26 +49,7 @@ Scope {
         interval: 90
         onTriggered: root.refreshRoute()
     }
-    Process {
-        id: subscription
-        running: root.watching
-        command: ["swaync-client", "--subscribe", "--skip-wait"]
-        stdout: SplitParser {
-            onRead: line => {
-                if (line.startsWith("{"))
-                    root.notices = JSON.parse(line);
-            }
-        }
-        onExited: root.notices = null
-    }
-    function toggleDnd() {
-        if (notices !== null)
-            dnd.running = true;
-    }
-    Process {
-        id: dnd
-        command: ["swaync-client", "--toggle-dnd"]
-    }
+    function toggleDnd() { DesktopPrefs.set("notices","dnd",!Notices.prefs.dnd) }
     SystemClock {
         id: clock
         precision: SystemClock.Minutes

@@ -92,6 +92,7 @@ PanelWindow {
         // x e' "spatial" (posicao) -> mola de verdade. opacity e'
         // "effects" -> duration+easing, sem mola (ver Motion.qml).
         Behavior on x {
+            enabled: !Motion.reduced
             SpringAnimation {
                 spring: Motion.spatialDefault.spring
                 damping: Motion.spatialDefault.damping
@@ -145,16 +146,10 @@ PanelWindow {
                             Behavior on color { ColorAnimation { duration: Motion.effectsDefault } }
                         }
 
-                        TextField {
+                        AuraSearchField {
                             id: searchInput
                             Layout.fillWidth: true
                             placeholderText: "Buscar emoji"
-                            placeholderTextColor: Theme.primaryContainer
-                            color: Theme.inverseInk
-                            font.family: Theme.sans
-                            font.pixelSize: 20
-                            background: null
-
                             Keys.onEscapePressed: EmojiPickerState.close()
                             Keys.onPressed: event => {
                                 const cols = searchInput.text.length ? 3 : 5
@@ -266,6 +261,7 @@ PanelWindow {
                                 font.pixelSize: 24
                                 scale: cellArea.containsMouse ? 1.15 : 1.0
                                 Behavior on scale {
+                                    enabled: root.requestedVisible && !Motion.reduced
                                     SpringAnimation {
                                         spring: Motion.spatialFast.spring
                                         damping: Motion.spatialFast.damping
@@ -274,7 +270,9 @@ PanelWindow {
                                 }
                             }
 
-                            Text {
+                            GlyphLabel {
+                                scope: "emoji"
+                                height: 16
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 anchors.bottom: parent.bottom

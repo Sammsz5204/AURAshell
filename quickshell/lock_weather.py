@@ -27,8 +27,8 @@ def weather(city, directory):
     try:
         places = fetch('https://geocoding-api.open-meteo.com/v1/search', {'name':city,'count':1,'language':'pt'})
         place = places['results'][0]
-        info = fetch('https://api.open-meteo.com/v1/forecast', {'latitude':place['latitude'],'longitude':place['longitude'],'current':'temperature_2m,weather_code','daily':'temperature_2m_max,temperature_2m_min','forecast_days':3,'timezone':'auto'})
-        data = {'city':place['name'], 'temp':round(info['current']['temperature_2m']), 'code':info['current']['weather_code'], 'hi':round(info['daily']['temperature_2m_max'][0]), 'lo':round(info['daily']['temperature_2m_min'][0]), 'next':[round(t) for t in info['daily']['temperature_2m_max'][1:3]]}
+        info = fetch('https://api.open-meteo.com/v1/forecast', {'latitude':place['latitude'],'longitude':place['longitude'],'current':'temperature_2m,weather_code,is_day','daily':'temperature_2m_max,temperature_2m_min','forecast_days':3,'timezone':'auto'})
+        data = {'city':place['name'], 'temp':round(info['current']['temperature_2m']), 'code':info['current']['weather_code'], 'day':bool(info['current']['is_day']), 'hi':round(info['daily']['temperature_2m_max'][0]), 'lo':round(info['daily']['temperature_2m_min'][0]), 'next':[round(t) for t in info['daily']['temperature_2m_max'][1:3]]}
     except (OSError, KeyError, IndexError, ValueError):
         data = dict(old, stale=True)
     with NamedTemporaryFile(mode='w',dir=directory,delete=False) as tmp:

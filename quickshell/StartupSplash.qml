@@ -15,13 +15,13 @@ MaterialShape {
     SequentialAnimation {
         running: mark.starting
         PauseAnimation {
-            duration: 180
+            duration: Motion.duration(180)
         }
         ScriptAction {
             script: mark.introShape = MaterialShape.Clover4Leaf
         }
         PauseAnimation {
-            duration: 220
+            duration: Motion.duration(220)
         }
         ScriptAction {
             script: mark.finished()

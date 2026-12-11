@@ -28,5 +28,5 @@ FileView {
     }
     onLoaded: Qt.callLater(syncColors)
     onRolesChanged: Qt.callLater(syncColors)
-    onSaved: Quickshell.execDetached(["swaync-client", "--skip-wait", "--reload-css"])
+
 }

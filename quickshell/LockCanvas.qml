@@ -28,34 +28,18 @@ Rectangle {
     readonly property real factor: Math.max(.01, Math.min(width * .90 / 840, (safeBottom - height * .07) / 326))
     color: light ? Theme.inverse : Theme.base
     clip: true
-    component Lease: QtObject {
-        required property bool active
-        required property string key
-        property bool held: false
-        function sync() {
-            if (held !== active) {
-                held = active;
-                LockData[key] += held ? 1 : -1;
-            }
-        }
-        Component.onCompleted: sync()
-        onActiveChanged: if (key)
-            sync()
-        Component.onDestruction: if (held)
-            LockData[key]--
-    }
     MediaWatch {
         active: canvas.needsMedia
     }
-    Lease {
+    DataLease {
         key: "spectra"
         active: canvas.needsSpectrum
     }
-    Lease {
+    DataLease {
         key: "climates"
         active: canvas.needsWeather
     }
-    Lease {
+    DataLease {
         key: "networks"
         active: canvas.needsNetwork
     }
@@ -169,10 +153,11 @@ Rectangle {
                 }
             }
             Repeater {
-                model: canvas.layout.modules
+                model: canvas.layout.modules.length
                 delegate: Loader {
                     id: slot
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: canvas.layout.modules[index] || ({enabled:false,x:0,y:0,w:1,h:1})
                     active: modelData.enabled && !(modelData.type === "media" && modelData.hideEmpty && !(canvas.preview ? canvas.mediaPresent : MediaSession.available))
                     x: modelData.x * board.cw + canvas.layout.gap / 2
                     y: modelData.y * board.rh + canvas.layout.gap / 2
@@ -183,6 +168,7 @@ Rectangle {
                             LockWidget {
                                 anchors.fill: parent
                                 module: slot.modelData
+                                layoutShape: canvas.layout.shapeStyle || ({})
                                 moment: clock.date
                                 preview: canvas.preview
                                 mediaPresent: canvas.mediaPresent

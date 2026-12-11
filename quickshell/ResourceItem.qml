@@ -23,7 +23,9 @@ Rectangle {
             font.family: Theme.mono
             font.pixelSize: 15
         }
-        Text {
+        GlyphLabel {
+            scope: "metrics"
+            height: root.height - 4
             text: root.reading
             color: Theme.textColor
             font.family: Theme.mono

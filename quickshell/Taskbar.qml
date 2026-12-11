@@ -1,34 +1,46 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Wayland
 
-RowLayout {
-    spacing: 3
-    Repeater {
-        model: ToplevelManager.toplevels
-        delegate: AbstractButton {
-            id: task
-            required property var modelData
-            readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
-            implicitWidth: 25
-            implicitHeight: 24
-            hoverEnabled: true
-            SurfaceHint { owner: task; showing: task.hovered; label: task.modelData.title || task.modelData.appId }
-            background: Rectangle {
-                radius: 7
-                color: task.modelData.activated || task.hovered ? Theme.high : "transparent"
-            }
-            contentItem: Item {
-                ApplicationIcon {
-                    anchors.centerIn: parent
-                    entry: task.entry
-                    size: 16
+BarIconStrip {
+    id: tasks
+    items: ToplevelManager.toplevels
+    label: "Janelas"
+    delegate: AbstractButton {
+        id: task
+        required property var modelData
+        readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
+        width: tasks.cell
+        height: tasks.height
+        hoverEnabled: true
+        Accessible.name: modelData.title || modelData.appId
+        SurfaceHint {
+            owner: task
+            showing: task.hovered
+            label: task.Accessible.name
+        }
+        background: SegmentFace {
+            anchors.margins: 2
+            outer: 8
+            pressed: task.down
+            color: task.modelData.activated || task.hovered || task.visualFocus ? Theme.high : "transparent"
+        }
+        contentItem: Item {
+            ApplicationIcon {
+                anchors.centerIn: parent
+                entry: task.entry
+                size: 17
+                scale: task.down ? .86 : task.hovered ? 1.1 : 1
+                Behavior on scale {
+                    enabled: Motion.allowed("selections")
+                    PanelSpring {
+                        epsilon: .002
+                    }
                 }
             }
-            onClicked: modelData.activate()
         }
+        onClicked: modelData.activate()
     }
 }

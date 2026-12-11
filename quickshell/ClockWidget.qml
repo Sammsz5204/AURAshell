@@ -4,6 +4,7 @@ import Quickshell
 
 Item {
     id: clockItem
+    property bool compact:false
     implicitWidth: face.width + 14
     implicitHeight: 30
     SystemClock {
@@ -14,7 +15,9 @@ Item {
         id: face
         anchors.centerIn: parent
         spacing: 6
-        Text {
+        GlyphLabel {
+            scope: "bar"
+            height: clockItem.height
             text: Qt.formatTime(clock.date, "HH:mm")
             color: Theme.textColor
             font.family: Theme.sans
@@ -23,14 +26,17 @@ Item {
             font.letterSpacing: -0.5
         }
         Rectangle {
+            visible:!clockItem.compact
             anchors.verticalCenter: parent.verticalCenter
             width: day.width + 9
             height: 19
             radius: 5
             topRightRadius: 10
             color: Theme.tertiaryContainer
-            Text {
+            GlyphLabel {
+                scope: "bar"
                 id: day
+                height: parent.height
                 anchors.centerIn: parent
                 text: clock.date.toLocaleDateString(Qt.locale("pt_BR"), "ddd").replace(".", "").toUpperCase()
                 font.family: Theme.sans

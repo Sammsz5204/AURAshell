@@ -1,7 +1,8 @@
 import QtQuick
 
 SpringAnimation {
-    spring: Motion.spatialFast.spring
-    damping: Motion.spatialFast.damping
+    property var profile: Motion.spatialFast
+    spring: profile.spring
+    damping: profile.damping
     epsilon: 0.08
 }

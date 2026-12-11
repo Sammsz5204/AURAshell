@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Services.UPower
 import "LockLayout.js" as Layouts
+import "ShapeStyle.js" as Shapes
 
 Item {
     id: tile
@@ -13,11 +14,27 @@ Item {
     required property bool mediaPresent
     required property bool light
     required property bool reduced
+    clip: true
+    property bool desktop:false
+    readonly property bool tonalDial:desktop && kind==="clock" && module.style===3 && !module.tint && geometry.palette!=="surface"
+    property var inputRegion: null
+    property var layoutShape: ({})
+    readonly property var geometry: Object.assign({}, Shapes.defaults, layoutShape, module.shapeStyle)
+    readonly property bool expressive: geometry.name !== "legacy"
+    readonly property int colorRole: geometry.palette === "widget" ? module.role : Shapes.palettes.indexOf(geometry.palette)-1
+    readonly property real hueShift: [0,.10,.46,0][colorRole]
+    readonly property bool bright: Theme.light !== light
+    readonly property color shapedFill: Theme.tone(hueShift, colorRole===3?.10:.32, bright?.85:.17)
+    readonly property color shapedInk: Theme.tone(hueShift,.40,bright?.12:.90)
+    readonly property color shapedAccent: Theme.tone(hueShift,.58,bright?.27:.78)
+    readonly property bool dial: expressive && kind==="clock" && module.style===3
+    readonly property real aspect: kind==="clock" ? ([0,3,4].includes(module.style) ? .92 : 2.25) : kind==="weather" ? 1.05 : kind==="calendar" ? 1.25 : kind==="media" ? 2.6 : Math.max(.8, Math.min(3.2,width/Math.max(1,height)))
     readonly property string kind: module.type
-    readonly property color accent: [Theme.primary, Theme.secondary, Theme.tertiary, Theme.textColor][module.role]
-    readonly property color fill: kind === "clock" ? accent : light ? Theme.mix(Theme.inverse, accent, .24) : [Theme.primaryContainer, Theme.secondaryContainer, Theme.tertiaryContainer, Theme.high][module.role]
-    readonly property color ink: !module.back ? Theme.mix(accent, light ? Theme.primaryInk : Theme.textColor, light ? .88 : .30) : kind === "clock" || light ? Theme.primaryInk : Theme.textColor
-    readonly property color mark: module.back && (kind === "clock" || light) ? Theme.primaryInk : accent
+    readonly property color accent: expressive ? shapedAccent : [Theme.primary, Theme.secondary, Theme.tertiary, Theme.textColor][module.role]
+    readonly property color fill: module.tint || (tonalDial ? shapedAccent : expressive ? shapedFill : kind === "clock" ? accent : light ? Theme.mix(Theme.inverse, accent, .24) : [Theme.primaryContainer, Theme.secondaryContainer, Theme.tertiaryContainer, Theme.high][module.role])
+    function luminance(channel) {return channel<=.04045 ? channel/12.92 : Math.pow((channel+.055)/1.055,2.4)}
+    readonly property color ink: tonalDial ? shapedFill : module.tint ? ((.2126*luminance(fill.r)+.7152*luminance(fill.g)+.0722*luminance(fill.b))>.18 ? "#131419" : "#f8f8fa") : expressive ? shapedInk : !module.back ? Theme.mix(accent, light ? Theme.primaryInk : Theme.textColor, light ? .88 : .30) : kind === "clock" || light ? Theme.primaryInk : Theme.textColor
+    readonly property color mark: module.tint ? ink : expressive ? shapedAccent : module.back && (kind === "clock" || light) ? Theme.primaryInk : accent
     readonly property bool playing: preview ? mediaPresent : MediaSession.playing
     readonly property bool available: preview ? mediaPresent : MediaSession.available
     readonly property var stats: preview ? ({
@@ -33,11 +50,15 @@ Item {
             hi: 25,
             lo: 16,
             next: [23, 25],
+            day: moment.getHours()>=6 && moment.getHours()<18,
             code: 1
         }) : LockData.weather
-    readonly property real heading: Math.min(17, height * .2)
+    readonly property real contentWidth: expressive ? content.width : width
+    readonly property real contentHeight: expressive ? content.height : height
+    readonly property real heading: Math.min(17, contentHeight * .2)
     readonly property int align: [Text.AlignLeft, Text.AlignHCenter, Text.AlignRight][module.align]
-    component Caption: Text {
+    component Caption: GlyphLabel {
+        localStyle: tile.module.typography || {}
         color: tile.mark
         font.family: Theme.sans
         font.weight: Font.DemiBold
@@ -45,7 +66,8 @@ Item {
         textFormat: Text.PlainText
         elide: Text.ElideRight
     }
-    component Value: Text {
+    component Value: GlyphLabel {
+        localStyle: tile.module.typography || {}
         color: tile.ink
         textFormat: Text.PlainText
         font.family: Theme.sans
@@ -60,7 +82,11 @@ Item {
         required property string description
         width: action === "toggle" ? 42 : 31
         height: 32
-        radius: action === "toggle" ? 16 : 7
+        radius: pointer.pressed ? 7 : action === "toggle" ? (tile.playing ? 12 : 16) : 7
+        Behavior on radius {enabled:Motion.allowed("widgets");PanelSpring {}}
+        scale:pointer.pressed ? .92 : 1
+        Behavior on scale {enabled:Motion.allowed("widgets");PanelSpring {epsilon:.002}}
+        Loader {anchors.fill:parent;active:control.action==="toggle";sourceComponent:PlaybackGlyph {playing:tile.playing;ink:Theme.primaryInk}}
         color: pointer.pressed ? tile.ink : tile.accent
         Accessible.role: Accessible.Button
         Accessible.name: description
@@ -68,9 +94,11 @@ Item {
             if (!tile.preview && tile.module.controls && tile.available)
                 MediaSession.act(action);
         }
+        DesktopHit { host:tile.inputRegion; target:control }
         Accessible.onPressAction: trigger()
         Text {
             anchors.centerIn: parent
+            visible:control.action!=="toggle"
             text: control.glyph
             font.family: Theme.mono
             font.pixelSize: 17
@@ -84,32 +112,103 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        visible: tile.module.back && !(tile.kind === "clock" && tile.module.style === 4 && tile.module.shape === 0)
+        visible: !tile.expressive && tile.module.back && !(tile.kind === "clock" && tile.module.style === 4 && tile.module.shape === 0)
         radius: [tile.kind === "clock" ? Math.min(width, height) * .22 : Math.min(25, height * .3), 12, Math.min(width, height) / 2, 3][tile.module.shape]
         color: tile.fill
+        border.width:tile.module.outline?2:0
+        border.color:Theme.outline
         opacity: tile.module.opacity
     }
     Loader {
+        active: !!tile.module.shadow && tile.expressive && !["none","legacy"].includes(tile.geometry.name)
+        x:2;y:4;width:parent.width-2;height:parent.height-4
+        sourceComponent: ExpressiveShape {style:tile.geometry;tone:"black";fillOpacity:.25;reduced:true;contentAspect:tile.aspect}
+    }
+    Loader {
+        id: backdrop
+        active: tile.expressive
         anchors.fill: parent
-        anchors.margins: tile.kind === "clock" ? 5 : Math.min(13, height * .1)
-        sourceComponent: ({
+        sourceComponent: ExpressiveShape {
+            style: tile.geometry
+            outline:!!tile.module.outline
+            tone: tile.fill
+            fillOpacity: (tile.geometry.opacity ?? tile.module.opacity*100)/100
+            reduced: tile.reduced
+            contentAspect: tile.aspect
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        active: tile.dial && !!backdrop.item
+        sourceComponent: ExpressiveDial {face:backdrop.item;module:tile.module;moment:tile.moment;ink:tile.ink;accent:tile.tonalDial ? tile.shapedFill : tile.accent;tone:tile.fill}
+    }
+    readonly property Component bodyComponent: ({
+                shortcut: shortcutFace,
                 clock: clockFace,
                 date: dateFace,
                 system: systemFace,
                 media: mediaFace,
-                weather: weatherFace,
+                weather: tile.expressive ? organicWeather : weatherFace,
                 calendar: calendarFace,
                 status: statusFace,
                 profile: profileFace,
                 text: textFace,
                 spectrum: spectrumFace
             })[tile.kind] || null
+    Loader {
+        active: !tile.expressive
+        anchors.fill: parent
+        anchors.margins: tile.kind === "clock" ? 5 : Math.min(13,tile.height*.1)
+        sourceComponent: tile.bodyComponent
+    }
+    Item {
+        id: interior
+        anchors.centerIn: parent
+        readonly property real margin: tile.kind === "clock" ? 5 : Math.min(13,tile.height*.1)
+        width: tile.expressive ? backdrop.item?.safeWidth ?? 0 : Math.max(0,tile.width-2*margin)
+        height: tile.expressive ? backdrop.item?.safeHeight ?? 0 : Math.max(0,tile.height-2*margin)
+        clip: tile.expressive
+        Loader {
+            id: content
+            active: tile.expressive && !tile.dial
+            anchors.centerIn: parent
+            // Dense modules retain a usable layout at their smallest cell sizes.
+            readonly property real minW: ({media:160,system:118,calendar:150,status:100,profile:110})[tile.kind] || 1
+            readonly property real minH: ({media:55,system:42,calendar:104,status:50,profile:35})[tile.kind] || 1
+            scale: tile.expressive ? Math.max(.001,Math.min(tile.desktop && tile.kind==="media" ? Math.max(1,Math.min(2.4,interior.width/350,interior.height/100)) : 1,interior.width/minW,interior.height/minH)) : 1
+            width: interior.width/scale
+            height: interior.height/scale
+            sourceComponent: tile.bodyComponent
+        }
+    }
+    Component {
+        id: shortcutFace
+        Item {
+            id: shortcut
+            property var app: tile.module.app ? DesktopEntries.byId(tile.module.app) : null
+            ApplicationIcon {anchors.centerIn:parent;size:Math.max(1,Math.min(92,parent.width*.76,parent.height*.70));entry:shortcut.app}
+            MouseArea {
+                id: launch
+                anchors.fill:parent
+                enabled:!!shortcut.app && !tile.preview
+                Accessible.role:Accessible.Button
+                Accessible.name:shortcut.app?.name || "Aplicativo"
+                Accessible.onPressAction: if(enabled)shortcut.app.execute()
+                onClicked:shortcut.app.execute()
+                DesktopHit {host:tile.inputRegion;target:launch}
+            }
+        }
+    }
+    Component {
+        id: organicWeather
+        ExpressiveWeather {forecast:tile.forecast;module:tile.module;ink:tile.ink;accent:tile.accent}
     }
     Component {
         id: clockFace
         LockClock {
             module: tile.module
             moment: tile.moment
+            shaped: tile.expressive
             ink: tile.ink
             tone: tile.fill
             reduced: tile.reduced
@@ -118,6 +217,8 @@ Item {
     Component {
         id: dateFace
         Value {
+            implicitWidth: 0
+            implicitHeight: 0
             horizontalAlignment: tile.align
             verticalAlignment: Text.AlignVCenter
             wrapMode: Text.WordWrap
@@ -132,11 +233,11 @@ Item {
         ColumnLayout {
             spacing: 3
             Caption {
-                visible: tile.height > 83
+                visible: tile.contentHeight > 83
                 text: "Sistema"
             }
             Repeater {
-                model: tile.module.metric ? [tile.module.metric - 1] : tile.height > 175 ? [0, 1, 2, 3, 4] : tile.height > 78 ? [0, 1, 2] : [0, 1]
+                model: tile.module.metric ? [tile.module.metric - 1] : tile.contentHeight > 175 ? [0, 1, 2, 3, 4] : tile.contentHeight > 78 ? [0, 1, 2] : [0, 1]
                 RowLayout {
                     required property int modelData
                     Layout.fillWidth: true
@@ -175,8 +276,8 @@ Item {
         RowLayout {
             spacing: 10
             Rectangle {
-                visible: tile.module.info && tile.available && tile.width > 285
-                Layout.preferredWidth: Math.min(88, tile.height * .62)
+                visible: tile.module.info && tile.available && tile.contentWidth > 285
+                Layout.preferredWidth: Math.min(88, tile.contentHeight * .62)
                 Layout.preferredHeight: width
                 radius: width * .25
                 color: tile.accent
@@ -215,12 +316,12 @@ Item {
                 }
                 Caption {
                     Layout.fillWidth: true
-                    visible: tile.available && tile.module.info && tile.height > 82
+                    visible: tile.available && tile.module.info && tile.contentHeight > 82
                     text: tile.preview ? "AURA Sessions" : MediaSession.artist
                     font.pixelSize: 13
                 }
                 SeekStrip {
-                    visible: tile.available && tile.module.progress && tile.height > 78
+                    visible: tile.available && tile.module.progress && tile.contentHeight > 78
                     Layout.fillWidth: true
                     Layout.preferredHeight: 23
                     elapsed: tile.preview ? 84 : MediaSession.position
@@ -234,7 +335,7 @@ Item {
                 visible: tile.module.controls && tile.available
                 spacing: 3
                 Transport {
-                    visible: tile.width > 390
+                    visible: tile.contentWidth > 390
                     glyph: "󰒮"
                     action: "prev"
                     description: "Anterior"
@@ -245,7 +346,7 @@ Item {
                     description: tile.playing ? "Pausar" : "Reproduzir"
                 }
                 Transport {
-                    visible: tile.width > 390
+                    visible: tile.contentWidth > 390
                     glyph: "󰒭"
                     action: "next"
                     description: "Próxima"
@@ -263,16 +364,16 @@ Item {
             }
             Value {
                 Layout.fillWidth: true
-                font.pixelSize: tile.forecast.temp == null ? 16 : Math.min(43, tile.height * .34)
+                font.pixelSize: tile.forecast.temp == null ? 16 : Math.min(43, tile.contentHeight * .34)
                 text: tile.forecast.temp == null ? "Indisponível" : (tile.forecast.code < 2 ? "☀ " : tile.forecast.code < 49 ? "☁ " : tile.forecast.code >= 71 && tile.forecast.code <= 77 ? "❄ " : "☂ ") + tile.forecast.temp + "°"
             }
             Caption {
-                visible: tile.height > 83 && tile.forecast.temp != null
+                visible: tile.contentHeight > 83 && tile.forecast.temp != null
                 text: (tile.forecast.code < 2 ? "Sol" : tile.forecast.code <= 3 ? "Nublado" : tile.forecast.code < 50 ? "Neblina" : tile.forecast.code >= 71 && tile.forecast.code <= 77 ? "Neve" : tile.forecast.code >= 95 ? "Trovoada" : "Chuva") + " · " + tile.forecast.lo + "° / " + tile.forecast.hi + "°" + (tile.forecast.stale ? " · cache" : "")
                 font.pixelSize: 13
             }
             Caption {
-                visible: tile.module.forecast && tile.height > 140 && !!tile.forecast.next?.length
+                visible: tile.module.forecast && tile.contentHeight > 140 && !!tile.forecast.next?.length
                 Layout.fillWidth: true
                 text: (tile.forecast.next || []).map((t, i) => (i ? "Depois" : "Amanhã") + " " + t + "°").join("  ·  ")
                 font.pixelSize: 12
@@ -307,8 +408,10 @@ Item {
                         readonly property int num: index - 6 - parent.first
                         color: index >= 7 && num === tile.moment.getDate() ? tile.accent : "transparent"
                         radius: 7
-                        Text {
-                            anchors.centerIn: parent
+                        GlyphLabel {
+                            localStyle: tile.module.typography || {}
+                            anchors.fill: parent
+                            horizontalAlignment: Text.AlignHCenter
                             font.family: Theme.sans
                             font.pixelSize: Math.max(9, Math.min(16, parent.height * .78))
                             color: day.color.a ? Theme.primaryInk : tile.ink
@@ -329,7 +432,7 @@ Item {
         ColumnLayout {
             spacing: 1
             Caption {
-                visible: tile.height > 80
+                visible: tile.contentHeight > 80
                 text: "Conexões"
             }
             Value {
@@ -384,35 +487,11 @@ Item {
     }
     Component {
         id: spectrumFace
-        RowLayout {
-            spacing: 4
-            Repeater {
-                model: 12
-                Item {
-                    id: column
-                    required property int index
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    property real level: tile.preview && tile.mediaPresent
-                                         ? [12, 35, 65, 84, 54, 38, 80, 97, 68, 49, 29, 13][index]
-                                         : !tile.preview && LockData.spectrumActive ? LockData.bars[index] || 0 : 0
-                    Behavior on level {
-                        id: levelMotion
-                        enabled: !tile.preview && !tile.reduced && LockData.spectrumActive
-                        NumberAnimation {
-                            duration: column.level < levelMotion.targetValue ? 24 : 105
-                            easing.type: Easing.OutQuad
-                        }
-                    }
-                    Rectangle {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width
-                        height: Math.max(3, parent.height * column.level / 100)
-                        radius: width / 2
-                        color: tile.mark
-                    }
-                }
-            }
+        SpectrumBars {
+            style:tile.module.spectrumStyle>=0 ? tile.module.spectrumStyle : prefs.style
+            ink: tile.mark
+            sample: tile.preview ? (tile.mediaPresent ? demo : []) : LockData.bars
+            animateLevels: !tile.preview && !tile.reduced
         }
     }
 }

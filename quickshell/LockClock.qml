@@ -8,7 +8,9 @@ Item {
     required property date moment
     required property color ink
     required property color tone
+    property bool shaped: false
     property bool reduced: false
+    property var typography: Typography.effective("clock", module.typography)
     readonly property int kind: module.style
     readonly property string hours: String(module.hour12 ? moment.getHours() % 12 || 12 : moment.getHours()).padStart(2, "0")
     readonly property string mins: Qt.formatTime(moment, "mm")
@@ -21,7 +23,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width, parent.height) * .99
         height: width
-        active: face.kind === 4 && face.module.back && face.module.shape === 0
+        active: !face.shaped && face.kind === 4 && face.module.back && face.module.shape === 0
         sourceComponent: MaterialShape {
             opacity: face.module.opacity
             color: face.tone
@@ -95,8 +97,12 @@ Item {
                     topRightRadius: index ? radius : 4
                     bottomRightRadius: index ? radius : 4
                     readonly property color tint: Theme.mix(face.tone, face.ink, index ? .19 : .06)
-                    color: face.module.back ? Qt.rgba(tint.r, tint.g, tint.b, face.module.opacity) : "transparent"
-                    Text {
+                    color: !face.shaped && face.module.back ? Qt.rgba(tint.r, tint.g, tint.b, face.module.opacity) : "transparent"
+                    GlyphLabel {
+                        fitNatural: true
+                        implicitWidth: 0
+                        implicitHeight: 0
+                        style: face.typography
                         anchors.fill: parent
                         anchors.margins: 3
                         text: parent.index ? face.mins : face.hours
@@ -114,7 +120,11 @@ Item {
             }
         }
     }
-    Text {
+    GlyphLabel {
+        fitNatural: true
+        implicitWidth: 0
+        implicitHeight: 0
+        style: face.typography
         visible: face.kind !== 3 && face.kind !== 2
         anchors.fill: parent
         anchors.margins: 4
@@ -131,8 +141,15 @@ Item {
         fontSizeMode: Text.Fit
         minimumPixelSize: 10
     }
-    Text {
-        anchors.horizontalCenter: parent.horizontalCenter
+    GlyphLabel {
+        fitNatural: true
+        implicitWidth: 0
+        implicitHeight: 0
+        style: face.typography
+        anchors.left: parent.left
+        anchors.right: parent.right
+        horizontalAlignment: Text.AlignHCenter
+        height: Math.max(10, parent.height * .12)
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 3
         text: [face.module.seconds && (face.stacked || face.kind === 2) ? ":" + face.secs : "", face.module.hour12 ? (face.moment.getHours() < 12 ? "AM" : "PM") : "", face.module.showDate ? Qt.formatDate(face.moment, "ddd, d MMM") : ""].filter(Boolean).join("  ")

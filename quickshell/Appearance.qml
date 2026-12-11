@@ -20,6 +20,7 @@ Scope {
             palettes.delete(palettes.keys().next().value);
         palettes.set(key, colors);
     }
+    property var nextRequest:null
     property bool waitingForCover: false
     readonly property bool saving: writer.running || waitingForCover
     property string savingMonitor: ""
@@ -30,8 +31,10 @@ Scope {
         return path ? "file://" + path.split("/").map(encodeURIComponent).join("/") : "";
     }
     function save(draft, monitor, previous) {
-        if (saving)
-            return;
+        if (saving) {
+            nextRequest={draft:Object.assign({},draft),monitor,previous}
+            return
+        }
         savingMonitor = monitor;
         writer.command = ["python3", Quickshell.shellPath("appearance.py"), "save", path, monitor, JSON.stringify(draft)];
         if (draft.changeWall && previous && draft.duration) {
@@ -69,6 +72,14 @@ Scope {
     }
     Process {
         id: writer
+        onExited: if(prefs.nextRequest) Qt.callLater(()=>{
+            const latest=prefs.nextRequest
+            if(!latest)return
+            prefs.nextRequest=null
+            const previous=prefs.data.walls?.[latest.monitor] || latest.previous
+            latest.draft.changeWall=latest.draft.wall!==previous
+            prefs.save(latest.draft,latest.monitor,previous)
+        })
         stdout: StdioCollector {
             onStreamFinished: {
                 const result = JSON.parse(text || "{}");

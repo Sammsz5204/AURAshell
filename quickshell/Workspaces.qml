@@ -1,88 +1,111 @@
 pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
+import M3Shapes
+import Quickshell
 import Quickshell.Hyprland
 
 Item {
     id: group
     required property var screen
     readonly property var monitor: Hyprland.monitorFor(screen)
-    readonly property var spaces: Hyprland.workspaces.values.filter(w => w.monitor === monitor)
-    readonly property int selected: spaces.indexOf(monitor?.activeWorkspace)
-    readonly property int cell: 29
-    FontMetrics { id: metrics; font.family: Theme.mono; font.pixelSize: 12; font.bold: true }
-    readonly property var cells: {
-        let offset = 2
-        return spaces.map(space => {
-            const label = space.name.startsWith("special:") ? "✧" : space.name
-            const width = Math.max(cell, Math.min(76, Math.ceil(metrics.advanceWidth(label)) + 12))
-            const item = { label: label, width: width, x: offset }
-            offset += width
-            return item
-        })
+    readonly property int current: monitor?.activeWorkspace?.id ?? 0
+    readonly property var workspaces: Hyprland.workspaces.values
+    // A session-seeded shuffle gives the five numbers distinct, stable silhouettes on every output.
+    readonly property var faces: {
+        const pool = [MaterialShape.Cookie6Sided, MaterialShape.PuffyDiamond, MaterialShape.Flower, MaterialShape.Gem, MaterialShape.Clover4Leaf, MaterialShape.SoftBurst, MaterialShape.Cookie9Sided, MaterialShape.Pentagon, MaterialShape.Sunny];
+        let seed = 17;
+        for (const c of (Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "AURA"))
+            seed = (Math.imul(31, seed) + c.charCodeAt(0)) >>> 0;
+        for (let i = pool.length - 1; i > 0; --i) {
+            seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+            const j = seed % (i + 1), shape = pool[i];
+            pool[i] = pool[j];
+            pool[j] = shape;
+        }
+        return pool.slice(0, 5);
     }
-    readonly property var lastCell: cells[cells.length - 1]
-    implicitWidth: lastCell ? lastCell.x + lastCell.width + 2 : 4
-    implicitHeight: 30
+    property int cell: 30
+    implicitWidth: cell * 5 + 6
+    implicitHeight: 32
     Rectangle {
         anchors.fill: parent
-        radius: 15
+        radius: height / 2
         color: Theme.surface
     }
-    Rectangle {
-        id: marker
-        x: group.cells[group.selected]?.x ?? 2
-        y: 2
-        height: 26
-        width: group.cells[group.selected]?.width ?? group.cell
-        Behavior on width { PanelSpring {} }
-        radius: travel.running ? 8 : 13
-        visible: group.selected >= 0
-        color: Theme.secondary
-        Behavior on x {
-            PanelSpring {
-                id: travel
-            }
-        }
-        Behavior on radius {
-            PanelSpring {}
-        }
-    }
     Row {
-        x: 2
+        x: 3
         Repeater {
-            model: group.spaces
-            delegate: AbstractButton {
+            model: 5
+            AbstractButton {
                 id: button
-                required property var modelData
                 required property int index
-                width: group.cells[index]?.width ?? group.cell
-                height: 30
+                readonly property int number: index + 1
+                readonly property var space: group.workspaces.find(w => w.id === number) ?? null
+                readonly property int windows: space?.toplevels.values.length ?? 0
+                readonly property bool chosen: group.current === number
+                width: group.cell
+                height: group.height
                 hoverEnabled: true
-                readonly property bool chosen: index === group.selected
+                Accessible.name: "Área de trabalho " + number + " · " + windows + (windows === 1 ? " janela" : " janelas")
+                Accessible.selected: chosen
                 SurfaceHint {
                     owner: button
                     showing: button.hovered
                     label: button.Accessible.name
                 }
-                Accessible.name: "Área de trabalho " + modelData.name
-                Accessible.selected: chosen
-                background: Rectangle {
-                    color: button.hovered && !button.chosen ? Theme.high : "transparent"
-                    radius: 13
+                background: MaterialShape {
+                    x: (button.width - width) / 2
+                    y: (button.height - height) / 2
+                    width: Math.min(26, button.width - 2)
+                    height: width
+                    shape: button.windows ? group.faces[button.index] : MaterialShape.Circle
+                    animationDuration: Motion.allowed("selections") ? Motion.effectsDefault : 0
+                    scale: button.down ? .84 : button.chosen ? 1 : button.windows ? .94 : .86
+                    color: button.chosen ? Theme.secondary : button.windows ? Theme.secondaryContainer : Theme.high
+                    opacity: button.chosen || button.windows || button.hovered || button.visualFocus ? 1 : 0
+                    Behavior on scale {
+                        enabled: Motion.allowed("selections")
+                        PanelSpring {
+                            epsilon: .002
+                        }
+                    }
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: Motion.allowed("selections") ? Motion.effectsFast : 0
+                        }
+                    }
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Motion.allowed("selections") ? Motion.effectsFast : 0
+                        }
+                    }
                 }
-                contentItem: Text {
-                    text: group.cells[button.index]?.label ?? ""
-                    elide: Text.ElideRight
-                    color: button.chosen ? Theme.secondaryInk : Theme.variant
-                    font.family: Theme.mono
+                contentItem: GlyphLabel {
+                    scope: "workspaces"
+                    text: button.number
+                    color: button.chosen ? Theme.secondaryInk : button.windows ? Theme.secondaryText : Theme.variant
+                    font.family: Theme.sans
                     font.pixelSize: 12
-                    font.bold: button.chosen
-                    verticalAlignment: Text.AlignVCenter
+                    font.weight: button.chosen ? 750 : 550
                     horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
                 }
-                onClicked: modelData.activate()
+                onClicked: Hyprland.dispatch("hl.dsp.focus({workspace=" + number + "})")
             }
+        }
+    }
+    Rectangle {
+        width: 10
+        height: 2
+        radius: 1
+        y: group.height - 3
+        color: Theme.secondary
+        x: 3 + (group.cell - width) / 2 + group.cell * (group.current - 1)
+        visible: group.current >= 1 && group.current <= 5
+        Behavior on x {
+            enabled: group.visible && Motion.allowed("selections")
+            PanelSpring {}
         }
     }
 }

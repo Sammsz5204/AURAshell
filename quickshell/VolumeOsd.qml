@@ -16,8 +16,16 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-volume"
     property bool showing: false
-    visible: showing || fade.running
+    visible: !Notices.locked && !Utilities.shot && !Utilities.editing && !Utilities.busy && (showing || fade.running)
+    property string caption:""
+    property bool initialized:false
+    Component.onCompleted:Qt.callLater(()=>initialized=true)
+    function feedback(label){if(!initialized || Notices.locked || Utilities.shot || Utilities.currentScreen()!==modelData.name)return;caption=label;showing=true;hideTimer.restart()}
+    Connections {target:Utilities;function onFeedback(caption){osd.feedback(caption)}}
+    Connections {target:Audio;function onSinkChanged(){if(Audio.sink)osd.feedback("Saída · "+(Audio.sink.description || Audio.sink.name))}}
+    Connections {target:Audio.input?.audio || null;function onMutedChanged(){osd.feedback(Audio.input.audio.muted?"Microfone silenciado":"Microfone ativo")}}
     function reveal() {
+        caption=""
         if (Audio.available) {
             showing = true;
             hideTimer.restart();
@@ -47,12 +55,13 @@ PanelWindow {
         Behavior on opacity {
             NumberAnimation {
                 id: fade
-                duration: Motion.effectsFast
+                duration:Motion.allowed("panels") ? Motion.effectsFast : 0
             }
         }
         transform: Translate {
             y: osd.showing ? 0 : 10
             Behavior on y {
+                enabled:Motion.allowed("panels")
                 PanelSpring {}
             }
         }
@@ -68,12 +77,15 @@ PanelWindow {
             spacing: 9
             MasterVolume {
                 id: slider
+                visible:!osd.caption
                 Layout.fillWidth: true
                 Layout.preferredHeight: 40
                 onDraggingChanged: if (!dragging) hideTimer.restart()
             }
-            Text {
-                text: Audio.percent + "%"
+            GlyphLabel {
+                scope: "volume"
+                Layout.fillWidth:!!osd.caption;Layout.maximumWidth:osd.caption ? 250:83;elide:Text.ElideRight
+                text: osd.caption || Audio.percent + "%"
                 font.family: Theme.mono
                 font.pixelSize: 13
                 color: Theme.textColor

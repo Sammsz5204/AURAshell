@@ -30,7 +30,8 @@ Loader {
                 anchors.fill: parent
                 radius: 10
                 color: Theme.inverse
-                Text {
+                GlyphLabel {
+                    scope: "hint"
                     id: hint
                     anchors.centerIn: parent
                     width: Math.min(318, implicitWidth)

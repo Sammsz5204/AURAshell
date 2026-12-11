@@ -4,17 +4,26 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Services.Pipewire
 import Quickshell.Io
-import M3Shapes
 
 PanelFrame {
     id: panel
     alignRight: true
-    panelWidth: 448
+    readonly property bool inlineNotices: requestedVisible && !SystemPanelState.isHidden("notifications") && !Notices.locked
+    onInlineNoticesChanged: {
+        if(inlineNotices)Notices.controlsScreen=screen
+        else if(Notices.controlsScreen===screen)Notices.controlsScreen=null
+    }
+    Component.onDestruction:if(Notices.controlsScreen===screen)Notices.controlsScreen=null
+    property bool resizing:false
+    property int dragWidth:0
+    property int dragHeight:0
+    panelWidth:resizing ? dragWidth : (SystemPanelState.panelWidth || 420)
     panelHeight: 400
     property bool animateLayout: false
     Behavior on panelHeight {
-        enabled: panel.animateLayout && panel.requestedVisible
+        enabled: !panel.resizing && !SystemPanelState.panelHeight && panel.animateLayout && panel.requestedVisible && Motion.allowed("panels")
         NumberAnimation {
             duration: Motion.effectsDefault
             easing.type: Motion.effectsEasing
@@ -28,31 +37,35 @@ PanelFrame {
     content: FocusScope {
         id: page
         focus: true
-        Component.onCompleted: forceActiveFocus()
+        Component.onCompleted:{forceActiveFocus();Qt.callLater(()=>panel.animateLayout=true)}
         property var pending: null
-        property string section: "Atalhos"
+        property bool showOutputs: false
         property bool showNetwork: false
         property string message: ""
-        readonly property var modules: SystemPanelState.visibleModules.filter(m => m.group === section)
 
         Connections {
             target: panel
             function onRequestedVisibleChanged() {
                 if (panel.requestedVisible) {
                     page.pending = null
-                    page.section = "Atalhos"
+                    page.showOutputs = false
                     page.showNetwork = false
                     page.message = ""
                     scroll.contentY = 0
+                    Qt.callLater(()=>panel.animateLayout=true)
                 }
             }
         }
-        function activate(m) {
+        function activate(m, confirmed = false) {
+            if (SystemPanelState.editMode) return;
+            if (pending && pending !== m) pending = null;
+            if (m.id === "notifications") { status.toggleDnd(); return }
+            if (m.id === "network") { showNetwork = !showNetwork; return }
             if (m.id === "settings") {
                 ShellShortcuts.toggle("settings")
                 return
             }
-            if (m.confirm && pending !== m) {
+            if (m.confirm && (!confirmed || pending !== m)) {
                 pending = m;
                 return;
             }
@@ -62,7 +75,12 @@ PanelFrame {
                 return;
             }
             panel.requestedVisible = false;
-            if (m.id === "reload_qs")
+            if (m.id === "music") Music.open();
+            else if (m.id === "screenshot") Utilities.capture("region", "");
+            else if (m.id === "clipboard") Utilities.open("clipboard");
+            else if (m.id === "picker") Utilities.pickColor();
+            else if (m.id === "timers") Utilities.settings(10, "Relógios");
+            else if (m.id === "reload_qs")
                 Qt.callLater(() => Quickshell.reload(false));
             else if (m.cmd)
                 Quickshell.execDetached(m.cmd);
@@ -70,7 +88,7 @@ PanelFrame {
         Binding {
             target: panel
             property: "panelHeight"
-            value: SystemPanelState.editMode ? 515 : Math.ceil(stack.implicitHeight + header.implicitHeight + 2 * Theme.gutter + Theme.gap)
+            value: panel.resizing ? panel.dragHeight : SystemPanelState.panelHeight || Math.ceil(stack.implicitHeight + header.implicitHeight + grip.implicitHeight + 24 + 12 + 6)
         }
         PanelStatus {
             id: status
@@ -93,14 +111,16 @@ PanelFrame {
         }
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: Theme.gutter
-            spacing: Theme.gap
+            anchors.margins:12
+            spacing:6
             DialHeader {
                 id: header
                 Layout.fillWidth: true
+                Layout.preferredHeight:40;implicitHeight:40
                 now: clock.date
                 uptime: status.uptime
                 editing: SystemPanelState.editMode
+                onSettingsClicked:page.activate(SystemPanelModules.byId("settings"))
                 onCloseClicked: panel.requestedVisible = false
                 onEditClicked: {
                     panel.animateLayout = true
@@ -108,18 +128,8 @@ PanelFrame {
                     SystemPanelState.toggleEditMode()
                 }
             }
-            Loader {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                visible: active
-                active: SystemPanelState.editMode
-                sourceComponent: Component {
-                    PanelEditor {}
-                }
-            }
             Flickable {
                 id: scroll
-                visible: !SystemPanelState.editMode
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 contentWidth: width
@@ -129,66 +139,47 @@ PanelFrame {
                 ColumnLayout {
                     id: stack
                     width: scroll.width
-                    spacing: Theme.gap
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.seam
-                        visible: !SystemPanelState.isHidden("network") || !SystemPanelState.isHidden("notifications")
-                        ControlTile {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 158 * SystemPanelState.widthUnitsFor("network")
-                            visible: !SystemPanelState.isHidden("network")
-                            expanded: page.showNetwork
-                            text: page.showNetwork ? "Rede  ▴" : "Rede  ▾"
-                            detail: status.device || (status.routeKnown ? "Sem rota padrão" : "Consultando…")
-                            symbol: "󰛳"
-                            tone: status.device ? Theme.secondaryContainer : Theme.surface
-                            ink: Theme.secondary
-                            onClicked: { panel.animateLayout = true; page.showNetwork = !page.showNetwork }
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 197 * SystemPanelState.widthUnitsFor("notifications")
-                            implicitHeight: 83
-                            radius: Theme.corner
-                            visible: !SystemPanelState.isHidden("notifications")
-                            color: "transparent"
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Motion.effectsFast
-                                }
-                            }
-                            ControlTile {
-                                anchors.fill: parent
-                                anchors.rightMargin: 43
-                                split: true
-                                enabled: status.notices !== null
-                                tone: status.notices?.dnd ? Theme.primaryContainer : Theme.surface
-                                text: "Notificações"
-                                detail: status.notices === null ? "Indisponível" : status.notices.dnd ? "Não perturbe" : status.notices.count ? status.notices.count + " pendentes" : "Nenhuma pendente"
-                                symbol: "󰂚"
-                                onClicked: page.activate(SystemPanelModules.byId("notifications"))
-                            }
+                    spacing:6
+                    Rectangle {
+                        Layout.fillWidth:true;implicitHeight:60;radius:16;color:Theme.surface
+                        RowLayout {
+                            anchors.fill:parent;anchors.margins:7;spacing:6
                             ChoiceButton {
-                                id: dndButton
-                                anchors.right: parent.right
-                                anchors.top: parent.top
-                                anchors.bottom: parent.bottom
-                                width: 40
-                                first: false
-                                chosen: status.notices?.dnd ?? false
-                                enabled: status.notices !== null
-                                glyph: "󰂛"
-                                Accessible.name: "Não perturbe"
-                                SurfaceHint { owner: dndButton; showing: dndButton.hovered; label: "Não perturbe" }
-                                onClicked: status.toggleDnd()
+                                id:muteButton
+                                implicitHeight:32;Layout.preferredWidth:60;enabled:Audio.available;chosen:Audio.muted
+                                text:!Audio.available?"—":Audio.muted?"Mudo":Audio.percent+"%"
+                                Accessible.name:Audio.muted?"Ativar som":"Silenciar"
+                                onClicked:Audio.toggleMute()
+                                SurfaceHint {owner:muteButton;showing:muteButton.hovered;label:muteButton.Accessible.name}
                             }
+                            MasterVolume {Layout.fillWidth:true;Layout.preferredHeight:39;symbol:Audio.icon}
+                            IconButton {glyph:"⌄";glyphAngle:page.showOutputs?180:0;hint:"Selecionar saída de áudio";active:page.showOutputs;onClicked:page.showOutputs=!page.showOutputs}
                         }
                     }
-                    RowLayout {
-                        visible: page.showNetwork && !SystemPanelState.isHidden("network")
+                    PanelDisclosure {
+                        open:page.showOutputs
+                        Layout.fillWidth:true
+                        content:TypeSelector {
+                            Accessible.name: "Saída de áudio"
+                            readonly property var sinks: Pipewire.nodes.values.filter(n=>n.isSink && !n.isStream && n.audio)
+                            model: sinks.map(n=>n.description || n.name)
+                            currentIndex: sinks.indexOf(Audio.sink)
+                            onActivated: i=>{ if(sinks[i]) Pipewire.preferredDefaultAudioSink=sinks[i] }
+                        }
+                    }
+                    PanelTiles {
                         Layout.fillWidth: true
-                        Layout.leftMargin: 8
+                        modules: SystemPanelState.visibleModules
+                        device: status.device
+                        routeKnown: status.routeKnown
+                        dnd: Notices.prefs.dnd
+                        onActivated: module => page.activate(module)
+                    }
+                    PanelDisclosure {
+                        enabled: !SystemPanelState.editMode && open
+                        open:page.showNetwork && !SystemPanelState.isHidden("network")
+                        Layout.fillWidth:true
+                        content:RowLayout {
                         Text {
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -202,137 +193,18 @@ PanelFrame {
                             Layout.preferredWidth: 126
                             text: "Editar conexões"
                             symbol: "󰏫"
-                            onClicked: page.activate(SystemPanelModules.byId("network"))
-                        }
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: Theme.seam
-                        ControlTile {
-                            Layout.preferredWidth: 74
-                            Layout.fillHeight: true
-                            compact: true
-                            symbol: Audio.icon
-                            text: Audio.muted ? "Ativar" : "Silenciar"
-                            enabled: Audio.available
-                            ink: Theme.primaryText
-                            tone: Audio.muted ? Theme.errorContainer : Theme.primaryContainer
-                            onClicked: Audio.toggleMute()
-                        }
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 72
-                            radius: Theme.corner
-                            topLeftRadius: Theme.joined
-                            bottomLeftRadius: Theme.joined
-                            color: Theme.surface
-                            ColumnLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 15
-                                anchors.topMargin: 6
-                                anchors.bottomMargin: 6
-                                spacing: 1
-                                RowLayout {
-                                    Text {
-                                        Layout.fillWidth: true
-                                        text: Audio.available ? Audio.sink.description : "Sem saída de áudio"
-                                        elide: Text.ElideRight
-                                        color: Theme.textColor
-                                        font.family: Theme.sans
-                                        font.pixelSize: 12
-                                    }
-                                    Text {
-                                        text: Audio.available ? Audio.percent + "%" : "—"
-                                        color: Theme.primary
-                                        font.family: Theme.mono
-                                        font.pixelSize: 12
-                                    }
-                                }
-                                MasterVolume {
-                                    Layout.fillWidth: true
-                                    Layout.preferredHeight: 39
-                                }
+                            onClicked: {
+                                panel.requestedVisible = false;
+                                Quickshell.execDetached(SystemPanelModules.byId("network").cmd);
                             }
                         }
                     }
-                    Loader {
-                        id: media
-                        Layout.fillWidth: true
-                        visible: !!item?.available
-                        asynchronous: true
-                        Component.onCompleted: setSource("MediaDeck.qml", {
-                            watching: Qt.binding(() => panel.requestedVisible && !SystemPanelState.editMode)
-                        })
-                    }
-                    RowLayout {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 2
-                        spacing: 2
-                        Repeater {
-                            model: ["Atalhos", "Aparência", "Sistema", "Sessão"]
-                            delegate: AbstractButton {
-                                id: tab
-                                required property int index
-                                required property string modelData
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                implicitHeight: 30
-                                readonly property bool chosen: page.section === modelData
-                                hoverEnabled: true
-                                Accessible.name: modelData
-                                Accessible.selected: chosen
-                                background: SegmentFace {
-                                    first: tab.index === 0
-                                    last: tab.index === 3
-                                    selected: tab.chosen
-                                    pressed: tab.down
-                                    color: tab.chosen ? Theme.primary : tab.hovered || tab.visualFocus ? Theme.high : Theme.surface
-                                }
-                                contentItem: Text {
-                                    text: tab.modelData
-                                    color: tab.chosen ? Theme.primaryInk : Theme.variant
-                                    font.family: Theme.sans
-                                    font.pixelSize: Theme.caption
-                                    font.weight: Font.DemiBold
-                                    horizontalAlignment: Text.AlignHCenter
-                                    verticalAlignment: Text.AlignVCenter
-                                }
-                                onClicked: {
-                                    panel.animateLayout = true;
-                                    page.section = modelData;
-                                    page.pending = null;
-                                    page.message = "";
-                                }
-                            }
-                        }
-                    }
-                    GridLayout {
-                        visible: page.pending === null
-                        Layout.fillWidth: true
-                        columns: SystemPanelState.gridColumns
-                        columnSpacing: 4
-                        rowSpacing: 4
-                        Repeater {
-                            model: page.modules
-                            delegate: ControlTile {
-                                required property var modelData
-                                Layout.fillWidth: true
-                                Layout.preferredWidth: 1
-                                Layout.columnSpan: SystemPanelState.widthUnitsFor(modelData.id)
-                                text: modelData.label
-                                symbol: modelData.icon
-                                compact: true
-                                ink: modelData.confirm ? Theme.error : page.section === "Aparência" ? Theme.tertiary : Theme.primary
-                                onClicked: page.activate(modelData)
-                            }
-                        }
                     }
                     Text {
-                        visible: !page.pending && (!page.modules.length || page.message !== "")
+                        visible: !page.pending && (!SystemPanelState.visibleModules.length || page.message !== "")
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
-                        text: page.message || "Nenhum atalho nesta seção"
+                        text: page.message || "Use o lápis e + para adicionar botões"
                         color: Theme.variant
                         font.family: Theme.sans
                         font.pixelSize: Theme.body
@@ -363,9 +235,57 @@ PanelFrame {
                             tone: Theme.errorContainer
                             ink: Theme.error
                             onClicked: if (page.pending)
-                                page.activate(page.pending)
+                                page.activate(page.pending, true)
                         }
                     }
+                    Loader {
+                        id: media
+                        Layout.fillWidth: true
+                        visible: !!item?.available
+                        asynchronous: true
+                        Component.onCompleted: setSource("MediaDeck.qml", {
+                            watching: Qt.binding(() => panel.requestedVisible)
+                        })
+                    }
+                    PanelNotices {
+                        Layout.fillWidth:true;Layout.topMargin:3
+                        visible:!SystemPanelState.isHidden("notifications")
+                        onOpenCenter:ShellShortcuts.toggle("notices")
+                    }
+                }
+                ScrollBar.vertical:ScrollBar {}
+            }
+            Item {
+                id:grip;Layout.fillWidth:true;implicitHeight:16
+                Rectangle {
+                    anchors.left:parent.left;anchors.verticalCenter:parent.verticalCenter;width:22;height:4;radius:2
+                    color:drag.containsMouse||panel.resizing?Theme.primary:Theme.outline
+                }
+                MouseArea {
+                    id:drag;anchors.left:parent.left;width:45;anchors.verticalCenter:parent.verticalCenter;height:24
+                    cursorShape:Qt.SizeBDiagCursor;hoverEnabled:true;preventStealing:true
+                    property point start;property size base
+                    Accessible.role:Accessible.Grip;Accessible.name:"Redimensionar painel"
+                    SurfaceHint {owner:drag;showing:drag.containsMouse && !drag.pressed;label:"Arraste para redimensionar · Clique duas vezes para ajustar ao conteúdo"}
+                    onPressed:m=>{
+                        start=mapToGlobal(m.x,m.y);base=Qt.size(panel.width,panel.height)
+                        panel.dragWidth=base.width;panel.dragHeight=base.height;panel.resizing=true
+                    }
+                    onPositionChanged:m=>{
+                        if(!pressed)return
+                        const at=mapToGlobal(m.x,m.y)
+                        panel.dragWidth=Math.round(Math.min(panel.screen.width-20,Math.max(320,base.width+start.x-at.x)))
+                        panel.dragHeight=Math.round(Math.min(panel.screen.height-panel.margins.top-12,Math.max(280,base.height+at.y-start.y)))
+                    }
+                    onReleased:{
+                        if(!panel.resizing)return
+                        if(panel.dragWidth!==base.width || panel.dragHeight!==base.height){
+                            SystemPanelState.panelWidth=panel.dragWidth;SystemPanelState.panelHeight=panel.dragHeight
+                        }
+                        panel.resizing=false
+                    }
+                    onCanceled:panel.resizing=false
+                    onDoubleClicked:{panel.resizing=false;SystemPanelState.panelWidth=0;SystemPanelState.panelHeight=0}
                 }
             }
         }

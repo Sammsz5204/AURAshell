@@ -5,9 +5,10 @@ import Quickshell.Services.Pipewire
 QtObject {
     id: root
     readonly property var sink: Pipewire.defaultAudioSink
+    readonly property var input: Pipewire.defaultAudioSource
     readonly property var audio: sink?.audio ?? null
     readonly property PwObjectTracker tracker: PwObjectTracker {
-        objects: root.sink ? [root.sink] : []
+        objects: [root.sink,root.input].filter(v=>!!v)
     }
     readonly property bool available: audio !== null
     readonly property real value: audio?.volume ?? 0

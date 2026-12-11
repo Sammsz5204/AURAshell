@@ -1,0 +1,134 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Scope {
+    id: prefs
+    readonly property var defaults: ({
+            utilities: {
+                autoCopy:true, autoSave:false, directory:"", filename:"%Y-%m-%d_%H-%M-%S", previewSeconds:7, previewPosition:2,
+                delay:3, cursor:false, sound:false, history:false, retention:40, exclusions:"", recentColors:[], favoriteColors:[],
+                recordPreset:0, videoHeight:720, fps:30, bitrate:3500, videoDirectory:"", systemAudio:true, microphone:false,
+                timers:"[]", stopwatch:"{}", fileSearch:false
+            },
+            launcher: {
+                favorites: []
+            },
+            components: {
+                wallStyle:0, shape: 0,
+                density: 0, scheme: 0
+            },
+            music: {
+                folders: [], dynamic: true, artShape: 0, animation: 100, spectrum: true,
+                onlineLyrics: false, notifications: false, history: true, openPlayer: true,
+                economy: false, compactArt: true, grid: true, appearance: 0
+            },
+            media: {artwork:true, tint:false},
+            motion: {
+                reduce: false,
+                speed: 100,
+                intensity: 100, response:100, overshoot:65, panels:true, selections:true, widgets:true, notifications:true, wallpaper:true
+            },
+            audio: {
+                bars: 12,
+                sensitivity: 100,
+                attack: 24,
+                decay: 105,
+                spacing: 4, thickness: 100, rounding: 100,
+                mirror: false,
+                style: 0,
+                smooth: true
+            },
+            notices: {
+                dnd: false,
+                position: 0,
+                seconds: 6,
+                maximum: 3,
+                history: 80,
+                sounds: false,
+                deferPrivate: true,
+                animation: 100,
+                mutedApps: []
+            }
+        })
+    readonly property bool saved: file.loaded
+    property var values: defaults
+    readonly property var limits: ({
+            artShape:[0,3], appearance:[0,2], recordPreset:[0,3],videoHeight:[144,2160],fps:[10,60],bitrate:[500,24000],previewSeconds:[1,60],previewPosition:[0,3],delay:[1,60],retention:[5,200],wallStyle:[0,2],response:[60,160],overshoot:[0,100],shape: [0, 2], scheme:[0,2], thickness:[25,100], rounding:[0,100],
+            density: [0, 2],
+            speed: [50, 150],
+            intensity: [0, 100],
+            bars: [6, 32],
+            sensitivity: [40, 180],
+            attack: [8, 100],
+            decay: [32, 320],
+            spacing: [0, 8],
+            style: [0, 4],
+            position: [0, 3],
+            seconds: [1, 20],
+            maximum: [1, 4],
+            history: [0, 500],
+            animation: [0, 100]
+        })
+    function clean(key, value, base) {
+        if (Array.isArray(base))
+            return Array.isArray(value) ? Array.from(new Set(value.filter(v => typeof v === "string"))).slice(-256) : base;
+        if (typeof value !== typeof base)
+            return base;
+        if (typeof base !== "number")
+            return value;
+        const range = limits[key];
+        return Number.isFinite(value) ? Math.max(range[0], Math.min(range[1], Math.round(value))) : base;
+    }
+    function set(group, key, value) {
+        if (!defaults[group] || !(key in defaults[group]))
+            return;
+        value = clean(key, value, defaults[group][key]);
+        if (values[group][key] === value)
+            return;
+        values = Object.assign({}, values, {
+            [group]: Object.assign({}, values[group], {
+                [key]: value
+            })
+        });
+        save();
+    }
+    function reset(group) {
+        values = Object.assign({}, values, {
+            [group]: Object.assign({}, defaults[group])
+        });
+        save();
+    }
+    function save() {
+        file.setText(JSON.stringify({
+            version: 1,
+            groups: values
+        }));
+    }
+    FileView {
+        id: file
+        path: Quickshell.stateDir + "/desktop-preferences.json"
+        printErrors: false
+        blockLoading: true
+        onLoaded: {
+            try {
+                const doc = JSON.parse(text());
+                if (doc.version !== 1)
+                    return;
+                const all = {};
+                for (const group of Object.keys(prefs.defaults)) {
+                    all[group] = Object.assign({}, prefs.defaults[group]);
+                    for (const key of Object.keys(all[group])) {
+                        const v = doc.groups?.[group]?.[key], base = all[group][key];
+                        all[group][key] = prefs.clean(key, v, base);
+                    }
+                }
+                prefs.values = all;
+            } catch (e) {
+                console.warn("AURA preferences", e.message);
+            }
+        }
+        onSaveFailed: error => console.warn("AURA preferences", FileViewError.toString(error))
+    }
+}

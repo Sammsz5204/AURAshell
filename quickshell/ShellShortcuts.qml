@@ -21,6 +21,7 @@ Scope {
     }
     IpcHandler {
         target: "panels"
+        function notifications(): void {root.toggle("notices")}
         function launcher(): void {
             root.toggle("launcher");
         }

@@ -9,7 +9,6 @@ QtObject {
             id: "poweroff",
             label: "Desligar",
             icon: "󰐥",
-            group: "Sessão",
             cmd: ["systemctl", "poweroff"],
             confirm: true
         },
@@ -17,7 +16,6 @@ QtObject {
             id: "reboot",
             label: "Reiniciar",
             icon: "󰜉",
-            group: "Sessão",
             cmd: ["systemctl", "reboot"],
             confirm: true
         },
@@ -25,7 +23,6 @@ QtObject {
             id: "logout",
             label: "Sair",
             icon: "󰍃",
-            group: "Sessão",
             cmd: ["hyprctl", "dispatch", "hl.dsp.exit()"],
             confirm: true
         },
@@ -33,14 +30,12 @@ QtObject {
             id: "lock",
             label: "Bloquear",
             icon: "󰌾",
-            group: "Sessão",
             cmd: ["qs", "-p", config + "/quickshell", "ipc", "call", "lock", "engage"]
         },
         {
             id: "suspend",
             label: "Suspender",
             icon: "󰒲",
-            group: "Sessão",
             cmd: ["systemctl", "suspend"],
             confirm: true
         },
@@ -48,78 +43,71 @@ QtObject {
             id: "terminal",
             label: "Terminal",
             icon: "󰆍",
-            group: "Atalhos",
             cmd: ["kitty"]
         },
         {
             id: "files",
             label: "Arquivos",
             icon: "󰉋",
-            group: "Atalhos",
             cmd: ["nautilus"]
         },
         {
             id: "settings",
             label: "AURA Settings",
             icon: "󰒓",
-            group: "Atalhos",
             cmd: ["kitty", "-e", "nvim", config + "/hypr/hyprland.lua"]
         },
         {
             id: "network",
             label: "Rede",
             icon: "󰛳",
-            group: "Conexões",
             cmd: ["nm-connection-editor"]
         },
         {
             id: "monitor",
             label: "Monitor",
             icon: "󰍛",
-            group: "Atalhos",
             cmd: ["kitty", "-e", "btop", "--force-utf"]
         },
         {
             id: "notifications",
-            label: "Notificações",
-            icon: "󰂚",
-            group: "Conexões",
-            cmd: ["swaync-client", "-t"]
+            label: "Não perturbe",
+            icon: "󰂚"
         },
         {
             id: "close",
             label: "Fechar",
-            icon: "󰅖",
-            group: "Sistema"
+            icon: "󰅖"
         },
         {
             id: "wall_random",
             label: "Papel aleatório",
-            icon: "󰒞",
-            group: "Aparência"
+            icon: "󰒞"
         },
         {
             id: "wall_menu",
             label: "Escolher papel",
             icon: "󰸉",
-            group: "Aparência",
             cmd: ["lua5.1", config + "/scripts/wallchanger.lua"]
         },
         {
             id: "reload_qs",
             label: "Recarregar shell",
-            icon: "󰑐",
-            group: "Sistema"
+            icon: "󰑐"
         },
         {
             id: "reload_hypr",
             label: "Recarregar Hyprland",
             icon: "󰑓",
-            group: "Sistema",
             cmd: ["hyprctl", "reload"]
-        }
+        },
+        {id: "music", label: "Aura Music", icon: "󰝚", optional: true},
+        {id: "screenshot", label: "Capturar região", icon: "󰹑", optional: true},
+        {id: "clipboard", label: "Área de transferência", icon: "󰅌", optional: true},
+        {id: "picker", label: "Seletor de cores", icon: "󰈋", optional: true},
+        {id: "timers", label: "Temporizadores", icon: "󰔛", optional: true}
     ]
-    readonly property var defaultOrder: all.map(m => m.id)
+    readonly property var defaultOrder: all.filter(m => !m.optional).map(m => m.id)
     function byId(id) {
         return all.find(m => m.id === id) ?? null;
     }

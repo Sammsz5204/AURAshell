@@ -10,7 +10,7 @@ AbstractButton {
     property bool launcher: false
     property bool starting: false
     signal introFinished
-    implicitWidth: label.implicitWidth + 49
+    implicitWidth: text ? label.implicitWidth + 49 : 38
     implicitHeight: 32
     hoverEnabled: true
     readonly property color fill: launcher || active ? Theme.primary : Theme.high
@@ -19,6 +19,7 @@ AbstractButton {
         radius: button.down ? 7 : 16
         color: Theme.stateLayer(button.fill, button.ink, button.hovered, button.down)
         Behavior on radius {
+            enabled: button.visible && !Motion.reduced
             PanelSpring {}
         }
         Behavior on color {

@@ -51,26 +51,26 @@ PanelWindow {
     Rectangle {
         id: body
         anchors.fill: parent
-        radius: Theme.corner
+        radius: Theme.desktopCorner
         color: Theme.low
         enabled: panel.requestedVisible
         opacity: panel.requestedVisible ? 1 : 0
         Behavior on opacity {
             NumberAnimation {
                 id: fade
-                duration: Motion.effectsFast
+                duration: Motion.allowed("panels") ? Motion.effectsFast : 0
                 easing.type: Motion.effectsEasing
             }
         }
-        transformOrigin: panel.alignRight ? Item.TopRight : Item.TopLeft
-        scale: panel.requestedVisible ? 1 : Motion.panelRestScale
-        Behavior on scale { PanelSpring { epsilon: 0.001 } }
-        transform: Translate {
-            y: panel.requestedVisible ? 0 : -Motion.panelTravel
-            Behavior on y {
-                PanelSpring {}
-            }
+        // Scale and translation share one interruptible spatial progress value.
+        property real reveal: panel.requestedVisible ? 1 : 0
+        Behavior on reveal {
+            enabled: Motion.allowed("panels") && panel.mounted
+            PanelSpring { profile: Motion.spatialDefault; epsilon:.002 }
         }
+        transformOrigin: panel.alignRight ? Item.TopRight : Item.TopLeft
+        scale: Motion.panelRestScale + (1-Motion.panelRestScale)*reveal
+        transform: Translate { y: (body.reveal-1)*Motion.panelTravel }
         Loader {
             id: loader
             anchors.fill: parent

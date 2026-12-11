@@ -6,41 +6,55 @@ QtObject {
         return Qt.rgba(a.r + (b.r - a.r) * amount, a.g + (b.g - a.g) * amount, a.b + (b.b - a.b) * amount, 1);
     }
     // A small chroma floor keeps grey wallpaper seeds usable as accents.
-    readonly property real hue: Appearance.seed.hslSaturation > 0.07 ? Appearance.seed.hslHue : (Colors.bg.hslHue >= 0 ? Colors.bg.hslHue : 0.66)
+    property color animatedSeed:Appearance.seed
+    Behavior on animatedSeed {ColorAnimation {duration:Motion.allowed("wallpaper") && DesktopPrefs.values.components.wallStyle!==2 ? Appearance.duration : 0;easing.type:Easing.InOutCubic}}
+    readonly property real hue: animatedSeed.hslSaturation > 0.07 ? animatedSeed.hslHue : (Colors.bg.hslHue >= 0 ? Colors.bg.hslHue : 0.66)
     function tone(turn: real, saturation: real, light: real): color {
         return Qt.hsla((hue + turn + 1) % 1, saturation, light, 1);
     }
-    readonly property color base: mix(tone(0, .12, .065), Colors.bg, .16 - .06 * Appearance.contrast)
-    readonly property color low: mix(base, tone(0, .13, .50), .09)
-    readonly property color surface: mix(base, tone(0, .14, .55), .20)
-    readonly property color high: mix(base, tone(0, .17, .61), .31)
-    readonly property color highest: mix(high, textColor, .12)
-    readonly property color textColor: tone(0, .25, .94)
-    readonly property color variant: tone(0, .16, .78 + .07 * Appearance.contrast)
-    readonly property color primary: tone(0, .67, .76 + .04 * Appearance.contrast)
-    readonly property color primaryInk: tone(0, .57, .12)
-    readonly property color primaryContainer: tone(0, .35, .23)
-    readonly property color primaryText: tone(0, .61, .88)
-    readonly property color secondary: tone(.29, .46, .75)
-    readonly property color secondaryInk: tone(.29, .43, .11)
-    readonly property color secondaryContainer: tone(.29, .26, .22)
-    readonly property color secondaryText: tone(.29, .45, .88)
-    readonly property color tertiary: tone(-.13, .68, .81)
-    readonly property color tertiaryInk: tone(-.13, .50, .13)
-    readonly property color tertiaryContainer: tone(-.13, .34, .24)
-    readonly property color tertiaryText: tone(-.13, .60, .90)
-    readonly property color error: "#ffb3aa"
-    readonly property color errorContainer: "#59302e"
-    readonly property color warning: "#f3cd83"
-    readonly property color outline: tone(0, .13, .55)
-    readonly property color outlineVariant: tone(0, .12, .31)
-    readonly property color inverse: tone(0, .38, .90)
-    readonly property color inverseInk: tone(0, .28, .12)
+    // Switch tone families without decoding the wallpaper again.
+    readonly property int scheme: DesktopPrefs.values.components.scheme
+    readonly property bool light: scheme===1 || (scheme===2 && Application.styleHints.colorScheme===Qt.Light)
+    function pair(turn, saturation, dark, bright) { return tone(turn,saturation,light ? bright : dark) }
+    readonly property color base: pair(0,.12,.066,.968)
+    readonly property color low: pair(0,.12,.095,.941)
+    readonly property color surface: pair(0,.13,.145,.901)
+    readonly property color high: pair(0,.14,.207,.857)
+    readonly property color highest: pair(0,.15,.276,.797)
+    readonly property color textColor: pair(0,.14,.955,.085)
+    readonly property color variant: pair(0,.12,.79+.04*Appearance.contrast,.268-.03*Appearance.contrast)
+    readonly property color primary: pair(0,.65,.77,.265)
+    readonly property color primaryInk: pair(0,.51,.107,.986)
+    readonly property color primaryContainer: pair(0,.39,.225,.84)
+    readonly property color primaryText: pair(0,.65,.91,.137)
+    readonly property color secondary: pair(.10,.47,.76,.265)
+    readonly property color secondaryInk: pair(.10,.42,.105,.986)
+    readonly property color secondaryContainer: pair(.10,.28,.218,.848)
+    readonly property color secondaryText: pair(.10,.49,.905,.13)
+    readonly property color tertiary: pair(.46,.60,.81,.285)
+    readonly property color tertiaryInk: pair(.46,.48,.12,.985)
+    readonly property color tertiaryContainer: pair(.46,.30,.215,.872)
+    readonly property color tertiaryText: pair(.46,.53,.916,.147)
+    readonly property color error: light ? "#982b27" : "#ffb4ac"
+    readonly property color errorContainer: light ? "#ffdad5" : "#592d2a"
+    readonly property color warning: light ? "#775008" : "#f3cd83"
+    readonly property color outline: pair(0,.105,.59,.43)
+    readonly property color outlineVariant: pair(0,.10,.31,.72)
+    readonly property color inverse: pair(0,.23,.904,.156)
+    readonly property color inverseInk: pair(0,.32,.12,.955)
+    function identityIndex(name) {
+        let code=0
+        for (let i=0;i<name.length;i++) code=(code*31+name.charCodeAt(i))|0
+        return Math.abs(code)%3
+    }
     function stateLayer(fill: color, ink: color, hover: bool, press: bool): color {
         return mix(fill, ink, press ? .17 : hover ? .09 : 0);
     }
     readonly property real disabledOpacity: .46
-    readonly property string sans: "Adwaita Sans"
+    readonly property var families: Qt.fontFamilies()
+    readonly property string sans: ["Google Sans Flex","Roboto Flex","Adwaita Sans","Noto Sans"].find(f=>families.includes(f)) || "sans-serif"
+    readonly property int desktopCorner: [corner,14,32][DesktopPrefs.values.components.shape]
+    readonly property int desktopGap: [gap,5,12][DesktopPrefs.values.components.density]
     readonly property string mono: "JetBrainsMono Nerd Font"
     readonly property int micro: 10
     readonly property int caption: 12

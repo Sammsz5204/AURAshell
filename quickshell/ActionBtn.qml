@@ -1,243 +1,109 @@
 import QtQuick
-import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Shapes
 
-Rectangle {
-    id: root
+// Edit affordances live on the same tile that dispatches the action in normal use.
+Item {
+    id: edit
+    required property string moduleId
+    required property string label
+    required property real corner
+    required property color ink
+    signal dropAt(point position, bool commit)
+    signal dragCanceled()
 
-    property string moduleId: ""
-    property string icon: ""
-    property string label: ""
-
-    property real targetX: 0
-    property real targetY: 0
-    property real targetWidth: 65
-    readonly property real tileHeight: 65
-
-    property bool ghosted: false
-
-    signal dragStarted(string moduleId, real globalX, real globalY)
-    signal dragMoved(real globalX, real globalY)
-    signal dragEnded
-
-    property bool animReady: false
-    Component.onCompleted: Qt.callLater(() => root.animReady = true)
-
-    x: targetX
-    y: targetY
-    width: targetWidth
-    height: tileHeight
-
-    Behavior on x {
-        enabled: root.animReady
-        NumberAnimation {
-            duration: 300
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.2
-        }
-    }
-    Behavior on y {
-        enabled: root.animReady
-        NumberAnimation {
-            duration: 300
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.2
-        }
-    }
-    Behavior on width {
-        enabled: root.animReady
-        NumberAnimation {
-            duration: 300
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.2
-        }
-    }
-
-    opacity: ghosted ? 0 : 1
-    Behavior on opacity {
-        NumberAnimation {
-            duration: 100
-        }
-    }
-
-    radius: 12
-    color: Theme.surface
-    Column {
-        anchors.centerIn: parent
-        spacing: 2
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: root.icon
-            color: Theme.primary
-            font.family: Theme.mono
-            font.pixelSize: 18
-        }
-        Text {
-            width: root.width - 8
-            text: root.label
-            color: Theme.textColor
-            font.family: Theme.sans
-            font.pixelSize: 11
-            elide: Text.ElideRight
-            horizontalAlignment: Text.AlignHCenter
-        }
-    }
     MouseArea {
-        id: dragArea
         anchors.fill: parent
-        visible: SystemPanelState.editMode
-        enabled: SystemPanelState.editMode
-        cursorShape: Qt.SizeAllCursor
         preventStealing: true
-
-        onPressed: mouse => {
-            const g = mapToGlobal(mouse.x, mouse.y);
-            root.dragStarted(root.moduleId, g.x, g.y);
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        property point start
+        property bool dragging: false
+        onPressed: m => { start = mapToGlobal(m.x, m.y); dragging = false }
+        onPositionChanged: m => {
+            if (!pressed) return;
+            const p = mapToGlobal(m.x, m.y);
+            if (Math.hypot(p.x - start.x, p.y - start.y) > Qt.styleHints.startDragDistance)
+                dragging = true;
+            if (dragging) edit.dropAt(p, false);
         }
-        onPositionChanged: mouse => {
-            const g = mapToGlobal(mouse.x, mouse.y);
-            root.dragMoved(g.x, g.y);
-        }
-        onReleased: root.dragEnded()
-        onCanceled: root.dragEnded()
+        onReleased: m => { if (dragging) edit.dropAt(mapToGlobal(m.x, m.y), true) }
+        onCanceled: edit.dragCanceled()
     }
-
-    Rectangle {
-        visible: SystemPanelState.editMode
+    AbstractButton {
+        id: remove
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.margins: -6
-        width: 20
-        height: 20
-        radius: 10
-        color: Theme.errorContainer
-        z: 10
-
-        Text {
-            anchors.centerIn: parent
-            text: "✕"
-            color: Theme.error
-            font.pixelSize: 10
-            font.bold: true
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: SystemPanelState.hide(root.moduleId)
-        }
-    }
-
-    Item {
-        id: resizeHandle
-        visible: SystemPanelState.editMode
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
-        anchors.margins: -4
-        width: 22
-        height: 22
-        z: 10
-
-        Canvas {
-            anchors.fill: parent
-            onPaint: {
-                const ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = Theme.secondary;
-                ctx.lineWidth = 3;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.moveTo(width * 0.4, height * 0.9);
-                ctx.lineTo(width * 0.9, height * 0.9);
-                ctx.lineTo(width * 0.9, height * 0.4);
-                ctx.stroke();
+        width: 26
+        height: 25
+        hoverEnabled: true
+        Accessible.name: "Remover " + edit.label
+        onClicked: SystemPanelState.hide(edit.moduleId)
+        background: Item {
+            Rectangle {
+                anchors.centerIn: parent
+                width: 18; height: 18; radius: 9
+                color: remove.hovered || remove.visualFocus ? Theme.error : Theme.errorContainer
             }
         }
-
+        contentItem: Text {
+            text: "×"
+            color: remove.hovered || remove.visualFocus ? Theme.low : Theme.error
+            font.family: Theme.sans
+            font.pixelSize: 16
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+        }
+    }
+    Item {
+        id: grip
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        width: 27; height: 25
+        activeFocusOnTab: true
+        Accessible.role: Accessible.Button
+        Accessible.name: "Redimensionar " + edit.label
+        Accessible.onPressAction: SystemPanelState.cycleSize(edit.moduleId)
+        Keys.onSpacePressed: SystemPanelState.cycleSize(edit.moduleId)
+        Keys.onReturnPressed: SystemPanelState.cycleSize(edit.moduleId)
+        readonly property real bend: Math.min(height - 7, Math.max(3, edit.corner - 4))
+        Shape {
+            preferredRendererType: Shape.CurveRenderer
+            anchors.fill: parent
+            ShapePath {
+                strokeColor: edit.ink
+                strokeWidth: resizeArea.containsMouse || grip.activeFocus ? 4 : 2.8
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: 4; startY: grip.height - 4
+                PathLine { x: grip.width - 4 - grip.bend; y: grip.height - 4 }
+                PathArc {
+                    x: grip.width - 4; y: grip.height - 4 - grip.bend
+                    radiusX: grip.bend; radiusY: grip.bend
+                    direction: PathArc.Counterclockwise
+                }
+                PathLine { x: grip.width - 4; y: 3 }
+            }
+        }
         MouseArea {
             id: resizeArea
             anchors.fill: parent
-            anchors.margins: -8
             cursorShape: Qt.SizeHorCursor
             preventStealing: true
-
-            property real accumDx: 0
-            property real lastGlobalX: 0
-            readonly property real stepPx: 40
-
-            onPressed: mouse => {
-                accumDx = 0;
-                const g = mapToGlobal(mouse.x, mouse.y);
-                lastGlobalX = g.x;
+            hoverEnabled: true
+            property real origin
+            property bool dragged
+            onPressed: m => { origin = mapToGlobal(m.x, m.y).x; dragged = false }
+            onPositionChanged: m => {
+                if (!pressed) return;
+                const dx = mapToGlobal(m.x, m.y).x - origin;
+                if (Math.abs(dx) < 18) return;
+                dragged = true;
+                const size = dx > 0 ? "2x1" : "1x1";
+                if (SystemPanelState.sizeFor(edit.moduleId) !== size)
+                    SystemPanelState.setSize(edit.moduleId, size);
             }
-
-            onPositionChanged: mouse => {
-                const g = mapToGlobal(mouse.x, mouse.y);
-                accumDx += (g.x - lastGlobalX);
-                lastGlobalX = g.x;
-
-                if (accumDx > stepPx) {
-                    SystemPanelState.growSize(root.moduleId);
-                    accumDx = 0;
-                } else if (accumDx < -stepPx) {
-                    SystemPanelState.shrinkSize(root.moduleId);
-                    accumDx = 0;
-                }
-            }
-        }
-    }
-
-    RowLayout {
-        visible: SystemPanelState.editMode
-        anchors.bottom: parent.bottom
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottomMargin: -8
-        spacing: 4
-        z: 10
-
-        Rectangle {
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
-            radius: 10
-            color: Theme.high
-            border.color: Theme.variant
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: "‹"
-                color: Theme.textColor
-                font.pixelSize: 12
-                font.bold: true
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: SystemPanelState.moveLeft(root.moduleId)
-            }
-        }
-
-        Rectangle {
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
-            radius: 10
-            color: Theme.high
-            border.color: Theme.variant
-            border.width: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: "›"
-                color: Theme.textColor
-                font.pixelSize: 12
-                font.bold: true
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape: Qt.PointingHandCursor
-                onClicked: SystemPanelState.moveRight(root.moduleId)
+            onReleased: m => {
+                if (!dragged && contains(Qt.point(m.x, m.y))) SystemPanelState.cycleSize(edit.moduleId);
             }
         }
     }

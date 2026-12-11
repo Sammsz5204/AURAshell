@@ -25,6 +25,23 @@ Scope {
         EmojiPicker {}
     }
 
+    Variants {
+        model: (DesktopLayouts.layout.enabled || !!DesktopLayouts.editing) && !Notices.locked ? Quickshell.screens : []
+        DesktopSurface {}
+    }
+
+    property var musicService: Music
+    Loader {
+        active: Music.opened
+        source: active ? (Music.mini ? "MusicMiniWindow.qml" : "MusicWindow.qml") : ""
+        onStatusChanged: if (status === Loader.Error) Music.close()
+    }
+    property var timerService:TimeTools
+    property var clipboardService:ClipboardHistory
+    Loader {
+        active: !!Utilities.shot || !!Utilities.message || !!Utilities.page || Utilities.editing
+        source: active ? "UtilitySurfaces.qml" : ""
+    }
     // Atalho no hyprland.lua: hl.bind({ ..., action = "exec",
     // command = "quickshell -p ~/.config/quickshell/ ipc call emoji toggle" })
     IpcHandler {
@@ -46,6 +63,25 @@ Scope {
     // so' avisa "senha certa", nao desmonta nada sozinho.
     // ============================================================
     LockContext { id: lockContext }
+
+    // Quickshell 0.3.2 can finish unlocking after its last state signal.
+    // Re-read both flags on the next event turn before releasing notification privacy.
+    Connections {
+        id: notificationPrivacy
+        target: lock
+        function readState() {
+            Notices.locked = lock.locked || lock.secure;
+        }
+        function sync() {
+            if (lock.locked || lock.secure)
+                Notices.locked = true;
+            Qt.callLater(readState);
+        }
+        function onLockStateChanged() { sync(); }
+        function onSecureStateChanged() { sync(); }
+        Component.onCompleted: sync()
+    }
+    Variants { model: Quickshell.screens; NoticeBanners {} }
 
     // Schedule the existing lock request without capturing desktop content.
     Timer {

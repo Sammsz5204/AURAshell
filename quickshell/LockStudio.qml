@@ -3,25 +3,49 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import "LockLayout.js" as L
+import Quickshell
+import "DesktopLayout.js" as Desktop
+import "ShapeStyle.js" as Shapes
 
 FocusScope {
     id: editor
     required property var walls
     required property string currentWall
+    property bool desktop: false
+    readonly property var store: desktop ? DesktopLayouts : LockLayouts
+    function spec(type) {return desktop ? Desktop.spec(type) : L.spec(type)}
+    function preset(i) {return desktop ? Desktop.preset(i) : L.preset(i)}
+    function reorder(delta) {
+        const list=draft.modules.slice(), i=list.findIndex(m=>m.id===selected)
+        const j=Math.min(list.length-1,Math.max(0,i+delta))
+        if(i<0 || i===j)return
+        list.splice(j,0,list.splice(i,1)[0])
+        option("modules",list)
+    }
+    LayoutTransfer {
+        id:transfer
+        draft:editor.draft
+        onMessage:value=>editor.feedback=value
+        onImported:layout=>{editor.remember();editor.draft=layout;editor.selected=layout.modules[0]?.id || ""}
+    }
+    signal editDesktop
     signal cancel
-    property var draft: L.clone(LockLayouts.layout)
-    property var library: L.clone(LockLayouts.entries)
-    property string originalName: LockLayouts.selected
-    property string title: LockLayouts.selected || "Meu layout"
+    property var draft: desktop && !editor.store.entries.length ? Desktop.preset(0) : L.clone(editor.store.layout)
+    property var library: L.clone(editor.store.entries)
+    property string originalName: editor.store.selected
+    property string title: editor.store.selected || "Meu layout"
     property string selected: draft.modules[0]?.id || ""
     readonly property var pick: draft.modules.find(m => m.id === selected)
     property var undoStack: []
     property var redoStack: []
     property int presetIndex: -1
     property int pane: 0
+    property bool layoutShapeMode: false
+    property bool shapeDrag: false
+    property bool savedDrag: false
     property string feedback: ""
     property bool expanded: false
-    property bool grid: true
+    property bool grid: !desktop
     property int mode: 0
     property int aspect: 0
     property bool bright: false
@@ -64,27 +88,37 @@ FocusScope {
             restore(s);
         }
     }
-    function moduleSet(key, value) {
+    function moduleSet(key, value, grouped) {
         if (!pick || pick[key] === value)
             return;
-        remember();
+        if (!grouped) remember();
         draft = Object.assign({}, draft, {
             modules: draft.modules.map(m => m.id === selected ? Object.assign({}, m, {
                     [key]: value
                 }) : m)
         });
     }
-    function option(key, value) {
+    function shapeEdit(patch, replace) {
+        if (!layoutShapeMode && !pick) return;
+        const base = layoutShapeMode ? draft.shapeStyle : pick.shapeStyle;
+        const next = replace ? patch : Object.assign({}, base, patch);
+        if (JSON.stringify(next)===JSON.stringify(base || {})) return;
+        const grouped = shapeDrag && savedDrag;
+        if (layoutShapeMode) option("shapeStyle", next, grouped);
+        else moduleSet("shapeStyle", next, grouped);
+        if (shapeDrag) savedDrag = true;
+    }
+    function option(key, value, grouped) {
         if (draft[key] === value)
             return;
-        remember();
+        if (!grouped) remember();
         draft = Object.assign({}, draft, {
             [key]: value
         });
     }
     function loadPreset(i) {
         remember();
-        draft = L.preset(i);
+        draft = preset(i);
         presetIndex = i;
         selected = draft.modules[0].id;
         pane = 0;
@@ -95,6 +129,11 @@ FocusScope {
             return;
         if (x === m.x && y === m.y && w === m.w && h === m.h)
             return;
+        if(desktop) {
+            if(m.locked)return
+            option("modules",draft.modules.map(row=>row.id===id ? Object.assign({},row,Desktop.frame(x,y,w,h)) : row))
+            return
+        }
         const min = L.spec(m.type).min;
         const placed = w >= min[0] && h >= min[1] && L.placement(draft.modules, id, {
             x,
@@ -112,6 +151,13 @@ FocusScope {
         });
     }
     function add(type, source) {
+        if(desktop) {
+            if(draft.modules.length>=32){feedback="Limite de 32 widgets";return}
+            const widget=source ? Object.assign(L.clone(source),Desktop.frame(source.x+25,source.y+25,source.w,source.h)) : Desktop.item(type,draft.modules.length)
+            widget.id="m"+(1+Math.max(0,...draft.modules.map(m=>Number(m.id.slice(1)))))
+            option("modules",[...draft.modules,widget]);selected=widget.id;pane=0
+            return
+        }
         const spec = L.spec(type), m = source ? L.clone(source) : L.item(type, 0, 0, spec.size[0], spec.size[1]);
         let slot = L.vacant(draft.modules, m);
         if (!slot && !source)
@@ -152,7 +198,7 @@ FocusScope {
             feedback = "Limite de 16 layouts";
             return;
         }
-        LockLayouts.commit([...rows,
+        editor.store.commit([...rows,
             {
                 name,
                 layout: draft
@@ -160,12 +206,12 @@ FocusScope {
         ], name);
     }
     Connections {
-        target: LockLayouts
+        target: editor.store
         function onSaved(success) {
             if (success) {
-                editor.library = L.clone(LockLayouts.entries);
-                editor.originalName = LockLayouts.selected;
-                editor.title = LockLayouts.selected;
+                editor.library = L.clone(editor.store.entries);
+                editor.originalName = editor.store.selected;
+                editor.title = editor.store.selected;
                 editor.undoStack = [];
                 editor.redoStack = [];
             }
@@ -185,7 +231,7 @@ FocusScope {
         font.pixelSize: 12
         wrapMode: Text.Wrap
     }
-    component SelectField: ComboBox {
+    component SelectField: TypeSelector {
         id: sf
         Layout.fillWidth: true
         implicitHeight: 32
@@ -235,7 +281,7 @@ FocusScope {
         Layout.fillWidth: true
         contentItem: Text {
             text: (parent.chosen ? "✓   " : "○   ") + parent.text
-            color: parent.chosen ? Theme.primaryInk : Theme.variant
+            color: parent.chosen ? parent.selectedInk : Theme.variant
             font.family: Theme.sans
             font.pixelSize: 12
             verticalAlignment: Text.AlignVCenter
@@ -267,6 +313,8 @@ FocusScope {
     component PropertySlider: ColumnLayout {
         id: sl
         property string label
+        property bool live: false
+        signal dragState(bool dragging)
         property real min: 0
         property real max: 1
         property real value
@@ -292,7 +340,9 @@ FocusScope {
             to: sl.max
             value: sl.value
             step: sl.step
-            continuous: false
+            continuous: sl.live
+            onGestureStarted: if (sl.live) sl.dragState(true)
+            onGestureEnded: if (sl.live) sl.dragState(false)
             onAdjusted: n => sl.change(Math.round(n / sl.step) * sl.step)
         }
     }
@@ -317,7 +367,7 @@ FocusScope {
             Layout.fillWidth: true
             Heading {
                 Layout.fillWidth: true
-                text: "Lockscreen Studio"
+                text: editor.desktop ? "Desktop Widgets Studio" : "Lockscreen Studio"
                 font.pixelSize: 23
             }
             Hint {
@@ -332,7 +382,7 @@ FocusScope {
             Button {
                 text: "Aplicar layout"
                 chosen: true
-                enabled: !LockLayouts.pending
+                enabled: !editor.store.pending
                 onClicked: editor.save()
             }
         }
@@ -370,7 +420,7 @@ FocusScope {
                         columnSpacing: 3
                         rowSpacing: 3
                         Repeater {
-                            model: L.modules
+                            model: editor.desktop ? Desktop.modules : L.modules
                             Button {
                                 id: libButton
                                 required property var modelData
@@ -387,7 +437,7 @@ FocusScope {
                                         text: libButton.glyph
                                         font.family: Theme.mono
                                         font.pixelSize: 14
-                                        color: libButton.chosen ? Theme.primaryInk : Theme.primary
+                                        color: libButton.chosen ? libButton.selectedInk : Theme.primary
                                     }
                                     Text {
                                         Layout.fillWidth: true
@@ -395,12 +445,12 @@ FocusScope {
                                         elide: Text.ElideRight
                                         font.family: Theme.sans
                                         font.pixelSize: 13
-                                        color: libButton.chosen ? Theme.primaryInk : Theme.textColor
+                                        color: libButton.chosen ? libButton.selectedInk : Theme.textColor
                                     }
                                     Text {
                                         Layout.rightMargin: 9
                                         text: "+"
-                                        color: libButton.chosen ? Theme.primaryInk : Theme.variant
+                                        color: libButton.chosen ? libButton.selectedInk : Theme.variant
                                     }
                                 }
                                 onClicked: editor.add(modelData.type)
@@ -429,6 +479,18 @@ FocusScope {
                             editor.selected = editor.draft.modules[0]?.id || "";
                             editor.presetIndex = -1;
                         }
+                    }
+                    Button {visible:editor.desktop;Layout.fillWidth:true;text:"Posicionar no desktop";onClicked:{
+                        DesktopLayouts.begin(editor.draft,editor.title,editor.originalName)
+                        if(DesktopLayouts.editing)editor.editDesktop()
+                    }}
+                    Check {visible:editor.desktop;text:"Mostrar widgets";chosen:!!editor.draft.enabled;onClicked:editor.option("enabled",!chosen)}
+                    Check {visible:editor.desktop;text:"Encaixar na grade";chosen:!!editor.draft.snap;onClicked:editor.option("snap",!chosen)}
+                    PropertySlider {visible:editor.desktop;label:"Intervalo da grade";min:5;max:100;step:5;value:editor.draft.gridStep || 25;onChange:n=>editor.option("gridStep",n)}
+                    RowLayout {
+                        visible:editor.desktop
+                        Button {Layout.fillWidth:true;Layout.preferredWidth:1;text:"Importar";onClicked:transfer.choose(false)}
+                        Button {Layout.fillWidth:true;Layout.preferredWidth:1;text:"Exportar";onClicked:transfer.choose(true)}
                     }
                     Input {
                         text: editor.title
@@ -462,7 +524,7 @@ FocusScope {
                             text: "Prévia"
                         }
                         Hint {
-                            text: "Dados simulados"
+                            text: editor.desktop && editor.mode===1 ? "Dados ao vivo" : "Dados simulados"
                         }
                         Button {
                             text: editor.expanded ? "Editar" : "Ampliar"
@@ -488,7 +550,32 @@ FocusScope {
                         color: Theme.base
                         radius: 16
                         activeFocusOnTab: true
-                        LockCanvas {
+                        clip:true
+                        Loader {
+                            anchors.fill:parent
+                            active:editor.desktop
+                            sourceComponent: Item {
+                                id: miniature
+                                readonly property real ratio:[16/9,4/3,9/16][editor.aspect]
+                                readonly property real fit:Math.min(width/1600,height/(1600/ratio))
+                                Item {
+                                    width:1600;height:1600/miniature.ratio
+                                    anchors.centerIn:parent;scale:miniature.fit;clip:true
+                                    Rectangle {anchors.fill:parent;color:editor.bright?Theme.inverse:Theme.base}
+                                    Image {anchors.fill:parent;source:Appearance.url(editor.currentWall);fillMode:Image.PreserveAspectCrop;sourceSize:Qt.size(850,550);asynchronous:true}
+                                    DesktopCanvas {
+                                        anchors.fill:parent;layout:editor.draft;preview:true;editing:!editor.expanded;sampleData:editor.mode!==1
+                                        guides:editor.grid;selected:editor.selected;light:editor.bright
+                                        onSelect:key=>{editor.selected=key;stage.forceActiveFocus()}
+                                        onPlace:(id,x,y,w,h)=>editor.move(id,x,y,w,h)
+                                    }
+                                }
+                            }
+                        }
+                        Loader {
+                            anchors.fill:parent
+                            active:!editor.desktop
+                            sourceComponent:LockCanvas {
                             anchors.centerIn: parent
                             height: parent.height
                             width: Math.min(parent.width, height * [16 / 9, 4 / 3, 9 / 16][editor.aspect])
@@ -503,16 +590,17 @@ FocusScope {
                             authFocus: editor.mode === 1
                             onSelect: key => {
                                 editor.selected = key;
-                                editor.pane = 0;
+                                if (editor.pane !== 3) editor.pane = 0;
                                 stage.forceActiveFocus();
                             }
                             onPlace: (key, x, y, w, h) => editor.move(key, x, y, w, h)
+                        }
                         }
                     }
                     RowLayout {
                         Layout.fillWidth: true
                         SelectField {
-                            model: ["Em repouso · mídia", "Autenticação", "Sem mídia"]
+                            model: editor.desktop ? ["Demonstração","Dados ao vivo"] : ["Em repouso · mídia", "Autenticação", "Sem mídia"]
                             currentIndex: editor.mode
                             onActivated: i => editor.mode = i
                         }
@@ -543,7 +631,7 @@ FocusScope {
                         rowSpacing: 4
                         columnSpacing: 4
                         Repeater {
-                            model: L.presets
+                            model: editor.desktop ? Desktop.presets : L.presets
                             AbstractButton {
                                 id: presetButton
                                 required property int index
@@ -564,13 +652,13 @@ FocusScope {
                                         height: 27
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         Repeater {
-                                            model: L.preset(presetButton.index).modules
+                                            model: editor.preset(presetButton.index).modules
                                             Rectangle {
                                                 required property var modelData
-                                                x: modelData.x * 8
-                                                y: modelData.y * 6
-                                                width: modelData.w * 8 - 2
-                                                height: modelData.h * 6 - 2
+                                                x: modelData.x * (editor.desktop?.064:8)
+                                                y: modelData.y * (editor.desktop?.026:6)
+                                                width: modelData.w * (editor.desktop?.064:8) - 2
+                                                height: modelData.h * (editor.desktop?.026:6) - 2
                                                 radius: 3
                                                 color: [Theme.primary, Theme.secondary, Theme.tertiary][modelData.role % 3]
                                             }
@@ -598,7 +686,7 @@ FocusScope {
                     Layout.fillWidth: editor.narrow
                     spacing: 6
                     ChoiceRow {
-                        choices: ["Módulo", "Fundo"]
+                        choices: ["Módulo", editor.desktop?"Grade":"Fundo", "Tipo", "Forma"]
                         value: editor.pane
                         onChange: i => editor.pane = i
                     }
@@ -607,7 +695,7 @@ FocusScope {
                         Layout.fillWidth: true
                         spacing: 5
                         SelectField {
-                            model: editor.draft.modules.map(m => L.spec(m.type).name + (m.enabled ? "" : " · oculto"))
+                            model: editor.draft.modules.map(m => editor.spec(m.type).name + (m.enabled ? "" : " · oculto"))
                             currentIndex: editor.draft.modules.findIndex(m => m.id === editor.selected)
                             displayText: currentIndex < 0 ? "Escolha um módulo" : currentText
                             onActivated: i => editor.selected = editor.draft.modules[i].id
@@ -618,6 +706,37 @@ FocusScope {
                             Layout.fillWidth: true
                             spacing: 5
                             readonly property var m: editor.pick || L.item("text", 0, 0, 1, 1)
+                            SelectField {
+                                visible:props.m.type==="spectrum"
+                                model:["Herdar estilo","Centralizado","Base","Blocos","Pontos","Onda"]
+                                currentIndex:(props.m.spectrumStyle ?? -1)+1
+                                onActivated:i=>editor.moduleSet("spectrumStyle",i-1)
+                            }
+                            Check {visible:editor.desktop;text:"Fixar posição";chosen:!!props.m.locked;onClicked:editor.moduleSet("locked",!chosen)}
+                            RowLayout {
+                                visible:editor.desktop
+                                Button {text:"Recuar";onClicked:editor.reorder(-1)}
+                                Button {text:"Avançar";onClicked:editor.reorder(1)}
+                            }
+                            SelectField {
+                                visible:editor.desktop
+                                model:["Todos os monitores",...Quickshell.screens.map(s=>s.name)]
+                                currentIndex:Math.max(0,model.indexOf(props.m.monitor))
+                                onActivated:i=>editor.moduleSet("monitor",i?model[i]:"")
+                            }
+                            SelectField {
+                                visible:editor.desktop && props.m.type==="shortcut"
+                                model:visible ? AppCatalog.apps.map(a=>a.entry.name) : []
+                                currentIndex:visible ? AppCatalog.apps.findIndex(a=>a.entry.id===props.m.app) : -1
+                                displayText:currentIndex<0 ? "Escolher aplicativo" : currentText
+                                onActivated:i=>editor.moduleSet("app",AppCatalog.apps[i].entry.id)
+                            }
+                            Check {visible:editor.desktop;text:"Contorno";chosen:!!props.m.outline;onClicked:editor.moduleSet("outline",!chosen)}
+                            Check {visible:editor.desktop;text:"Sombra";chosen:!!props.m.shadow;onClicked:editor.moduleSet("shadow",!chosen)}
+                            Input {visible:editor.desktop;placeholderText:"Cor do fundo · #RRGGBB";text:props.m.tint || "";onEditingFinished:{
+                                if(!text || /^#[0-9a-f]{6}$/i.test(text))editor.moduleSet("tint",text)
+                                else editor.feedback="Use #RRGGBB"
+                            }}
                             SelectField {
                                 visible: ["clock", "date", "calendar"].includes(props.m.type)
                                 model: props.m.type === "clock" ? L.clocks : props.m.type === "date" ? ["Data completa", "Compacta", "Dia da semana"] : ["Mês", "Só data"]
@@ -752,8 +871,116 @@ FocusScope {
                             }
                         }
                     }
+                    Flickable {
+                        id: shapeInspector
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: editor.narrow ? shapeContents.height : Math.min(shapeContents.height, Math.max(260,vscroll.height-42))
+                        visible: editor.pane === 3
+                        interactive: !editor.narrow && contentHeight>height
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        contentHeight: shapeContents.height
+                        contentWidth: width
+                        ScrollBar.vertical: ScrollBar {policy: shapeInspector.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff}
+                        Loader {
+                            id: shapeContents
+                            width:shapeInspector.width-(shapeInspector.interactive ? 8 : 0)
+                            active:editor.pane===3
+                            sourceComponent: ColumnLayout {
+                                id: shapePanel
+                                spacing: 7
+                                readonly property var values: Object.assign({}, Shapes.defaults,
+                                    editor.draft.shapeStyle, editor.layoutShapeMode ? {} : editor.pick?.shapeStyle)
+                                readonly property bool modern: values.name !== "legacy"
+                                Heading {text:editor.layoutShapeMode ? "Forma do layout" : "Forma do módulo"}
+                                ChoiceRow {
+                                    choices:["Módulo atual","Todo o layout"]
+                                    value:editor.layoutShapeMode ? 1 : 0
+                                    onChange:i=>editor.layoutShapeMode=!!i
+                                }
+                                SelectField {
+                                    visible:!editor.layoutShapeMode
+                                    Accessible.name:"Módulo da forma"
+                                    model:editor.draft.modules.map(m=>editor.spec(m.type).name)
+                                    currentIndex:editor.draft.modules.findIndex(m=>m.id===editor.selected)
+                                    onActivated:i=>editor.selected=editor.draft.modules[i].id
+                                }
+                                ShapePicker {
+                                    Layout.fillWidth:true
+                                    enabled:editor.layoutShapeMode || !!editor.pick
+                                    selectedName:shapePanel.values.name
+                                    onChosen:name=>editor.shapeEdit({name},false)
+                                }
+                                SelectField {
+                                    visible:shapePanel.modern
+                                    Accessible.name:"Cor da forma"
+                                    model:["Cor do módulo","Primária","Secundária","Terciária","Superfície"]
+                                    currentIndex:Shapes.palettes.indexOf(shapePanel.values.palette)
+                                    onActivated:i=>editor.shapeEdit({palette:Shapes.palettes[i]},false)
+                                }
+                                Repeater {
+                                    model:[["angle","Rotação (°)",-180,180,1],["size","Escala da forma (%)",50,100,1],["padding","Margem interna (%)",0,22,1],["opacity","Opacidade do fundo (%)",0,100,1]]
+                                    PropertySlider {
+                                        required property var modelData
+                                        visible:shapePanel.modern && (modelData[0]!=="opacity" || shapePanel.values.name!=="none")
+                                        live:true
+                                        onDragState:down=>{editor.shapeDrag=down;editor.savedDrag=false}
+                                        label:modelData[1];min:modelData[2];max:modelData[3];step:modelData[4]
+                                        value:shapePanel.values[modelData[0]] ?? Math.round(100*(editor.pick?.opacity ?? .94))
+                                        onChange:n=>editor.shapeEdit({[modelData[0]]:n},false)
+                                    }
+                                }
+                                SettingSwitch {
+                                    visible:shapePanel.modern
+                                    Layout.fillWidth:true
+                                    text:"Transição de forma"
+                                    checked:shapePanel.values.morph
+                                    onClicked:editor.shapeEdit({morph:!shapePanel.values.morph},false)
+                                }
+                                SelectField {
+                                    visible:shapePanel.modern && (editor.layoutShapeMode || editor.pick?.type==="clock" && editor.pick.style===3)
+                                    Accessible.name:"Marcas do relógio"
+                                    model:["Sem marcas","Quatro marcas","Doze marcas"]
+                                    currentIndex:shapePanel.values.marks
+                                    onActivated:i=>editor.shapeEdit({marks:i},false)
+                                }
+                                Button {
+                                    Layout.fillWidth:true
+                                    text:editor.layoutShapeMode ? "Restaurar forma do layout" : "Herdar do layout"
+                                    onClicked:editor.shapeEdit({},true)
+                                }
+                            }
+                        }
+                    }
+                    Loader {
+                        Layout.fillWidth: true
+                        active: editor.pane === 2
+                        visible: active
+                        sourceComponent: ColumnLayout {
+                            Heading { text: editor.pick ? editor.spec(editor.pick.type).name : "Selecione um módulo" }
+                            Hint { visible: editor.pick?.type === "spectrum"; text: "O espectro não contém texto." }
+                            TypeControls {
+                                Layout.fillWidth: true
+                                visible: !!editor.pick && editor.pick.type !== "spectrum"
+                                inherited: Typography.effective(editor.pick?.type === "clock" ? "clock" : "widgets", {})
+                                local: editor.pick?.typography || {}
+                                baseWeight: editor.pick?.type === "clock" ? (editor.pick.bold ? 900 : 300) : 600
+                                baseFamily: [Theme.sans, Theme.mono, "serif"][editor.pick?.font || 0]
+                                baseLeading: editor.pick?.type === "clock" ? .81 : 1
+                                baseSpacing: editor.pick?.tracking || 0
+                                onEdited: next => editor.moduleSet("typography", next)
+                            }
+                        }
+                    }
                     ColumnLayout {
-                        visible: editor.pane === 1
+                        visible:editor.desktop && editor.pane===1
+                        Heading{text:"Grade de edição"}
+                        Check{text:"Mostrar guias";chosen:editor.grid;onClicked:editor.grid=!editor.grid}
+                        Check{text:"Encaixar na grade";chosen:!!editor.draft.snap;onClicked:editor.option("snap",!chosen)}
+                        PropertySlider{label:"Intervalo";min:5;max:100;step:5;value:editor.draft.gridStep || 25;onChange:n=>editor.option("gridStep",n)}
+                    }
+                    ColumnLayout {
+                        visible: editor.pane === 1 && !editor.desktop
                         Layout.fillWidth: true
                         spacing: 7
                         Heading {
@@ -780,14 +1007,14 @@ FocusScope {
                         ChoiceRow {
                             visible: ["wall", "desktop"].includes(editor.draft.background)
                             choices: ["Esq.", "Centro", "Dir."]
-                            value: editor.draft.placement
+                            value: editor.draft.placement ?? 1
                             onChange: i => editor.option("placement", i)
                         }
                         PropertySlider {
                             label: "Escurecimento"
                             min: 0
                             max: .9
-                            value: editor.draft.dim
+                            value: editor.draft.dim ?? .52
                             onChange: n => editor.option("dim", n)
                         }
                         PropertySlider {
@@ -796,7 +1023,7 @@ FocusScope {
                             min: 0
                             max: 3
                             step: 1
-                            value: editor.draft.blur
+                            value: editor.draft.blur ?? 0
                             onChange: n => editor.option("blur", n)
                         }
                         PropertySlider {
@@ -804,7 +1031,7 @@ FocusScope {
                             min: 2
                             max: 20
                             step: 1
-                            value: editor.draft.gap
+                            value: editor.draft.gap ?? 9
                             onChange: n => editor.option("gap", n)
                         }
                         Check {

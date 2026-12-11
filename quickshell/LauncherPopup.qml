@@ -9,11 +9,27 @@ import Quickshell.Wayland
 
 PanelFrame {
     id: panel
-    panelWidth: 466
+    panelWidth: 482
     panelHeight: 506
     WlrLayershell.namespace: "qs-launcher"
     property string launchError: ""
  function launch(app) {
+        if(app?.action){
+            panel.requestedVisible=false
+            switch(app.action){
+            case "music":Music.open();break
+            case "copy":Utilities.copyText(app.value);break
+            case "file":Qt.openUrlExternally(Appearance.url(app.value));break
+            case "region":case "desktop":case "window":Utilities.capture(app.action,"");break
+            case "record":Utilities.settings(10,"Gravação");break
+            case "timers":Utilities.settings(10,"Relógios");break
+            case "settings":Utilities.settings(0);break
+            case "studio":Utilities.settings(9);break
+            case "clipboard":Utilities.open("clipboard");break
+            case "color":Utilities.pickColor();break
+            }
+            return
+        }
     if (!app || launchProcess.running)
         return;
 
@@ -45,7 +61,48 @@ Process {
         id: page
         focus: true
         Component.onCompleted: Qt.callLater(() => query.forceActiveFocus())
-        readonly property var results: AppCatalog.search(query.text)
+        property string category: ""
+        property var contextApp: null
+        readonly property var favorites: DesktopPrefs.values.launcher.favorites
+        readonly property var categories: [["","Todos"],["favorite","Favoritos"],["Network","Internet"],["AudioVideo","Multimídia"],["Development","Desenvolvimento"],["Office","Escritório"],["Game","Jogos"],["Utility","Utilitários"],["System","Sistema"],["Graphics","Gráficos"]]
+        readonly property bool fileMode:Utilities.prefs.fileSearch && /^(file|arquivo) /i.test(query.text)
+        readonly property string needle:fileMode?query.text.replace(/^(file|arquivo) /i,"").trim():""
+        property var paths:[]
+        onNeedleChanged:searchLater.restart()
+        onFileModeChanged:searchLater.restart()
+        Timer {id:searchLater;interval:150;onTriggered:{
+            if(!page.fileMode){page.paths=[];return}
+            if(files.running){restart();return}
+            files.command=["python3","-B",Utilities.path("files"),page.needle];files.running=true
+        }}
+        Process {id:files;stdout:StdioCollector{onStreamFinished:{try{const r=JSON.parse(text);if(page.fileMode && page.needle===r.query)page.paths=r.files}catch(e){page.paths=[]}}}}
+        readonly property var results: {
+            if(fileMode)return paths.filter(f=>f.split("/").pop().toLowerCase().includes(needle.toLowerCase())).map(f=>LauncherTools.item("file",f.split("/").pop(),f,"text-x-generic",f))
+            const hits=LauncherTools.providers(query.text).concat(AppCatalog.search(query.text))
+            if (!category) return hits
+            return hits.filter(a=>category==="favorite" ? favorites.includes(a.entry.id) : a.entry.categories.includes(category))
+        }
+        function menuFor(app) {
+            if (!app || (app.action && app.action!=="file")) return
+            contextApp=app
+            actions.open()
+        }
+        Menu {
+            id: actions
+            x: Math.min(list.x+24,page.width-width); y: Math.max(0,Math.min(page.height-height,list.mapToItem(page,0,0).y+Math.max(0,list.currentItem?.y-list.contentY || 0)))
+            width:Math.min(228,page.width)
+            background: Rectangle {color:Theme.high;radius:Theme.smallCorner}
+            MenuItem { text:"Abrir";onTriggered:panel.launch(page.contextApp);palette.text:Theme.textColor;palette.windowText:Theme.textColor }
+            MenuItem {
+                visible:!page.contextApp?.action;height:visible?implicitHeight:0
+                text:page.favorites.includes(page.contextApp?.id)?"Remover dos favoritos":"Adicionar aos favoritos"
+                palette.text:Theme.textColor;palette.windowText:Theme.textColor
+                onTriggered:{const id=page.contextApp.id;DesktopPrefs.set("launcher","favorites",page.favorites.includes(id)?page.favorites.filter(x=>x!==id):[...page.favorites,id])}
+            }
+            MenuItem {text:"Abrir pasta";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:{const f=page.contextApp.value;panel.requestedVisible=false;Qt.openUrlExternally(Appearance.url(f.slice(0,f.lastIndexOf("/"))))}}
+            MenuItem {text:"Copiar caminho";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:Utilities.copyText(page.contextApp.value)}
+            onClosed:query.forceActiveFocus()
+        }
         function resetView() {
             list.currentIndex = results.length ? 0 : -1;
             list.positionViewAtBeginning();
@@ -59,14 +116,14 @@ Process {
         Binding {
             target: panel
             property: "panelHeight"
-            value: Math.ceil(2 * Theme.gutter + heading.implicitHeight + 72 + footer.implicitHeight + 3 * Theme.gap + 54 * Math.min(6, Math.max(1, page.results.length)))
+            value: Math.ceil(2 * Theme.gutter + heading.implicitHeight + 72 + footer.implicitHeight + 3 * Theme.desktopGap + 54 * Math.min(6, Math.max(1, page.results.length)))
         }
         onResultsChanged: Qt.callLater(resetView)
         Connections {
             target: panel
             function onRequestedVisibleChanged() {
                 if (panel.requestedVisible) {
-                    query.clear();
+                    page.category="";query.clear();
                     page.resetView();
                     query.forceActiveFocus();
                 }
@@ -75,23 +132,14 @@ Process {
         ColumnLayout {
             anchors.fill: parent
             anchors.margins: Theme.gutter
-            spacing: Theme.gap
+            spacing: Theme.desktopGap
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 72
-                radius: Theme.corner
-                bottomLeftRadius: Theme.joined
-                color: Theme.inverse
-                Rectangle {
-                    anchors.left: parent.left
-                    anchors.bottom: parent.bottom
-                    anchors.leftMargin: 13
-                    width: query.activeFocus ? 36 : 0
-                    height: 3
-                    radius: 1.5
-                    color: Theme.primaryContainer
-                    Behavior on width { PanelSpring {} }
-                }
+                radius: height/2
+                color: Theme.surface
+                border.width:query.activeFocus ? 2 : 1
+                border.color:query.activeFocus ? Theme.primary : Theme.outlineVariant
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 16
@@ -114,24 +162,25 @@ Process {
                             font.pixelSize: 20
                         }
                     }
-                    TextField {
+                    AuraSearchField {
                         id: query
                         Layout.fillWidth: true
                         padding: 0
                         focus: true
-                        selectByMouse: true
                         placeholderText: "Buscar aplicativos"
-                        placeholderTextColor: Theme.primaryContainer
-                        color: Theme.inverseInk
-                        font.family: Theme.sans
+                        color:Theme.textColor;placeholderTextColor:Theme.variant
                         font.weight: Font.Medium
                         font.pixelSize: 22
-                        selectionColor: Theme.primary
-                        selectedTextColor: Theme.primaryInk
-                        background: Item {}
                         Keys.onPressed: event => {
                             const step = Math.max(1, Math.floor(list.height / 54));
                             switch (event.key) {
+                            case Qt.Key_Menu:
+                                page.menuFor(page.results[list.currentIndex]?.entry)
+                                break
+                            case Qt.Key_F10:
+                                if (!(event.modifiers & Qt.ShiftModifier)) return
+                                page.menuFor(page.results[list.currentIndex]?.entry)
+                                break
                             case Qt.Key_Up:
                                 page.moveTo(list.currentIndex - 1);
                                 break;
@@ -168,9 +217,14 @@ Process {
                         }
                     }
                     IconButton {
+                        glyph:"󰞅";ink:Theme.variant;hoverTone:Theme.high
+                        hint:"Escolher emoji"
+                        onClicked:{panel.requestedVisible=false;Qt.callLater(EmojiPickerState.open)}
+                    }
+                    IconButton {
                         visible: query.text.length > 0
-                        ink: Theme.inverseInk
-                        hoverTone: Theme.primary
+                        ink: Theme.variant
+                        hoverTone: Theme.high
                         glyph: "󰅖"
                         hint: "Limpar busca"
                         onClicked: {
@@ -192,6 +246,12 @@ Process {
                     font.family: Theme.sans
                     font.pixelSize: 15
                     font.weight: Font.DemiBold
+                }
+                TypeSelector {
+                    Layout.preferredWidth: Math.min(144,page.width*.34)
+                    Accessible.name:"Categoria"
+                    model:page.categories.map(c=>c[1]);currentIndex:page.categories.findIndex(c=>c[0]===page.category)
+                    onActivated:i=>{page.category=page.categories[i][0];query.forceActiveFocus()}
                 }
                 Text {
                     text: page.results.length + (page.results.length === 1 ? " disponível" : " disponíveis")
@@ -224,8 +284,7 @@ Process {
                     highlight: Rectangle {
                         width: list.width - 6
                         height: 54
-                        radius: 18
-                        topLeftRadius: Theme.joined
+                        radius: Theme.desktopCorner
                         color: Theme.primaryContainer
                     }
                     ScrollBar.vertical: ScrollBar {
@@ -258,8 +317,11 @@ Process {
                             }
                             ColumnLayout {
                                 Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                Layout.maximumHeight: parent.height
                                 spacing: 0
-                                Text {
+                                GlyphLabel {
+                                    scope: "launcher"; role: "title"
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: row.app?.name ?? ""
@@ -268,12 +330,13 @@ Process {
                                     font.weight: Font.DemiBold
                                     font.pixelSize: 16
                                 }
-                                Text {
+                                GlyphLabel {
+                                    scope: "launcher"; role: "body"
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
                                     text: row.app?.comment || row.app?.genericName || ""
                                     visible: text.length > 0
-                                    color: Theme.variant
+                                    color: row.selected ? Theme.primaryText : Theme.variant
                                     font.family: Theme.sans
                                     font.pixelSize: Theme.caption
                                 }
@@ -286,7 +349,7 @@ Process {
                                 color: Theme.primary
                                 Text {
                                     anchors.centerIn: parent
-                                    text: "↵"
+                                    text: page.favorites.includes(row.app?.id) ? "★" : "↵"
                                     color: Theme.primaryInk
                                     font.pixelSize: 16
                                 }
@@ -297,7 +360,9 @@ Process {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: mouse => {
+                                if(mouse.button===Qt.RightButton){list.currentIndex=row.index;page.menuFor(row.app);return}
                                 list.currentIndex = row.index;
                                 panel.launch(row.app);
                             }
@@ -312,13 +377,10 @@ Process {
                         }
                     }
                 }
-                Text {
-                    anchors.centerIn: parent
-                    visible: list.count === 0
-                    text: "Nenhum aplicativo encontrado"
-                    color: Theme.variant
-                    font.family: Theme.sans
-                    font.pixelSize: Theme.body
+                RowLayout {
+                    anchors.centerIn:parent;visible:list.count===0;spacing:10
+                    Text {text:page.category==="favorite"?"☆":"⌕";font.pixelSize:26;color:Theme.secondary}
+                    RoleLabel {scope:"launcher";role:"body";text:page.category==="favorite" && !query.text ? "Nenhum favorito · use o menu do aplicativo" : "Nenhum aplicativo encontrado"}
                 }
             }
             RowLayout {

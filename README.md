@@ -31,12 +31,48 @@ This repository contains the configuration I actually use on my desktop, with a 
 | Launcher | Quickshell |
 | Editor | Neovim / LazyVim |
 | System monitor | btop |
-| Notifications | SwayNC |
+| Notifications | AURA native Quickshell center |
 | Wallpaper | Hyprpaper |
 | Lock screen | Hyprlock |
 | Audio visualizer | Cava |
+
+### AURA notifications
+
+Use the bell in the bar or run `qs ipc call panels notifications`. AURA Settings controls banner placement, duration, sounds, muted applications, history size and lock privacy. Opening the center marks the displayed history as read. Under strict lock privacy, new notifications are discarded. History and desktop preferences use versioned JSON files in Quickshell’s per-shell state directory.
+
+The installed shell requests the notification bus name at startup. If the user’s SwayNC service already owns it, AURA stops that running service and Quickshell takes over. Existing SwayNC files stay available. For rollback, restore the previous project files while the desktop is unlocked, restart that shell and start the user’s SwayNC service.
+
 | GTK settings | nwg-look |
-| Music | MPD + rmpc |
+| Music | Aura Music + MPD / rmpc |
+
+## AURA IX · Aura Music
+
+Choose **Aura Music** in the launcher, click the music note in the bar or click the artwork in the control center. Right-click the note for the mini-player. The optional Aura Music tile is available in panel edit mode. In AURA Settings, open **Reprodutor → Configurar Aura Music**.
+
+```sh
+qs -p ~/.config/quickshell ipc call music open
+qs -p ~/.config/quickshell ipc call music mini
+qs -p ~/.config/quickshell ipc call music settings
+```
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl+F, then ↑ / ↓ and Enter | Search tracks, albums, artists and playlists |
+| Space or Ctrl+Space | Play or pause in the player |
+| Ctrl+← / Ctrl+→ | Previous or next track |
+| F11 / Esc | Enter or leave fullscreen playback |
+| Ctrl+M | Switch between player and mini-player |
+| Ctrl+W | Close the window and keep listening |
+
+**Library and playback.** Start the existing MPD daemon with a configured music directory and audio output. The default connection is 127.0.0.1 on port 6600. The bridge also reads MPD_HOST and MPD_PORT, including a Unix socket path. In **Configurações**, use **Atualizar MPD** to rescan. Select one or more indexed folders to filter the library or **Todas as pastas** to show everything. Change the root in MPD itself. Aura never moves audio files. The volume control uses MPD's mixer when available and the system output otherwise.
+
+Use the checkboxes on tracks to add several songs to a playlist or queue. Each playlist keeps one entry per track. **Tocar tudo** appends the collection to the shared MPD queue and starts it, preserving earlier entries. Opening a single track reuses its queued copy. The bar, panel, widgets, lockscreen and media keys share the current media source. Use the source label in the media card to switch between MPD and external MPRIS players. Aura Music itself controls MPD. Closing the window releases the catalog and spectrum subscription.
+
+**Privacy and personalization.** History, resume positions, favorites and playlists are local to this shell in `music/library.sqlite` under Quickshell's state directory. Preferences use the existing desktop preferences file. Disable history to stop further collection. Local lyrics use a matching .lrc or .txt beside the audio file. Online lookup is off by default. When enabled, opening **Letra** with no local or cached result sends the song title, artist and available album and duration to [LRCLIB](https://lrclib.net/docs). Click a timed line to seek. Track notifications are also opt-in.
+
+**Runtime.** The shell runs one Python 3 standard-library bridge for MPD idle events, SQLite and asynchronous artwork and lyric work. It reads embedded artwork through MPD or uses a neighboring track image, cover, folder or front file. FFmpeg converts cache misses. Artwork and lyric files are cached under Quickshell's cache directory with a periodic 120 MiB trim. Disable dynamic colors to follow AURA's theme. Economy mode disables the spectrum and artwork motion and reduces image resolution and position updates. The existing CAVA service supplies the spectrum. Optional notifications use notify-send from libnotify. The Lua media keys fall back to playerctl when the shell is unavailable.
+
+**Credits.** [PixelPlayerOSS](https://github.com/PixelPlayerHQ/PixelPlayerOSS) and [PixelPlayer](https://github.com/PixelPlayerHQ/PixelPlayer) informed the interaction and layout study. The implementation uses original QML and Python with AURA's existing controls and M3Shapes. No upstream code or assets are bundled.
 
 ## 📁 Structure
 
@@ -104,7 +140,7 @@ cd SamDotfiles
 Run the installer:
 
 ```bash
-./scripts/install.sh
+java scripts/SamDotfilesInstaller.java --skip-clone
 ```
 
 ### Manual setup
