@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.core
+import "../../core/Drafts.js" as Drafts
 import qs.design
 import qs.shell.lock
 import qs.shell.panels
@@ -19,10 +20,29 @@ Flickable {
     property string scope: "clock"
     property var draft: Typography.scopes[scope] || {}
     property string feedback: ""
+    readonly property bool dirty: !Drafts.equal(Styles.clean(draft), Typography.scopes[scope] || {})
+    property var edits: ({})
+    function park() {
+        if (dirty) edits[scope] = draft
+        else delete edits[scope]
+    }
     function select(key) {
+        park()
         scope = key
-        draft = Typography.scopes[key] || {}
+        draft = edits[key] || Typography.scopes[key] || {}
         feedback = ""
+    }
+    Component.onCompleted: {
+        const old = Drafts.take("type")
+        if (old) {
+            edits = old.edits
+            scope = old.scope
+            draft = edits[scope] || Typography.scopes[scope] || {}
+        }
+    }
+    Component.onDestruction: {
+        park()
+        if (Object.keys(edits).length) Drafts.keep("type", {edits,scope})
     }
     Connections {
         target: Typography
@@ -46,7 +66,7 @@ Flickable {
             ChoiceButton {
                 text: "Aplicar"
                 chosen: enabled
-                enabled: !Typography.pending && JSON.stringify(studio.draft) !== JSON.stringify(Typography.scopes[studio.scope] || {})
+                enabled: !Typography.pending && studio.dirty
                 onClicked: Typography.save(studio.scope, studio.draft)
             }
         }

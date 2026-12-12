@@ -7,10 +7,6 @@ Scope {
         CapturePreview {}
     }
     Variants {
-        model: Utilities.page === "clipboard" ? Quickshell.screens : []
-        ClipboardPopup {}
-    }
-    Variants {
         model: Utilities.page === "color" ? Quickshell.screens.filter(s => s.name === Utilities.output) : []
         UtilityResult {}
     }

@@ -7,6 +7,7 @@ import Quickshell
 Item {
     id: clockItem
     property bool compact:false
+    property bool stacked:false
     implicitWidth: face.width + 14
     implicitHeight: 30
     SystemClock {
@@ -20,10 +21,10 @@ Item {
         GlyphLabel {
             scope: "bar"
             height: clockItem.height
-            text: Qt.formatTime(clock.date, "HH:mm")
+            text: Qt.formatTime(clock.date, clockItem.stacked?"HH\nmm":"HH:mm")
             color: Theme.textColor
             font.family: Theme.sans
-            font.pixelSize: 21
+            font.pixelSize: clockItem.stacked?13:21
             font.weight: Font.DemiBold
             font.letterSpacing: -0.5
         }

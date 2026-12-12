@@ -12,6 +12,9 @@ ColumnLayout {
     property string problem: ""
     property string listening: ""
     readonly property var labels: ({
+            gaming: "Modo de jogo", games: "Aura Game Hub",
+            monitor: "Aura Monitor",
+            reveal:"Revelar barras", barstudio:"Bar Studio",
             launcher: "Busca universal",
             files: "Aura Files",
             region: "Selecionar região",

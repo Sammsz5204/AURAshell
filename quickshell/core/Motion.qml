@@ -9,7 +9,7 @@ QtObject {
     function allowed(category) {return !reduced && prefs[category]!==false}
     readonly property real elasticity:amplitude*prefs.overshoot/65
     function duration(ms) { return reduced ? 0 : Math.round(ms*100/prefs.speed) }
-    readonly property bool reduced: prefs.reduce || !prefs.intensity || Application.styleHints.accessibility.motionPreference === Qt.ReducedMotion
+    readonly property bool reduced: Gaming.minimal || prefs.reduce || !prefs.intensity || Application.styleHints.accessibility.motionPreference === Qt.ReducedMotion
     readonly property int contentReleaseMs: 420
     readonly property int selectionMs: duration(115)
     readonly property int panelTravel: Math.round(9*amplitude)

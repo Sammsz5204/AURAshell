@@ -11,23 +11,16 @@ import Quickshell.Wayland
 import Quickshell.Io
 import M3Shapes
 
-PanelFrame {
-    id: panel
-    alignRight: true
-    property int initialTab:0
-    signal goTo(int index)
-    property bool studioOpen: false
-    property int desktopPage: 0
-    panelWidth: studioOpen ? 1180 : 1000
-    panelHeight: studioOpen ? 790 : screen && screen.width < 700 ? 680 : desktopPage>=6 ? 690 : desktopPage>=4 ? 475 : 530
-    WlrLayershell.namespace: "aura-settings"
-    content: FocusScope {
+import "../../core/Drafts.js" as Drafts
+
+FocusScope {
         id: page
+        required property var panel
         focus: true
-        property int tab: panel.initialTab
-        Connections {target:panel;function onGoTo(index){page.tab=index}}
-        Binding { target:panel; property:"studioOpen";value:page.tab===1 || page.tab===3 || page.tab===9 }
-        Binding { target: panel; property:"desktopPage";value:page.tab }
+        property int tab: panel.desktopPage
+        property string draftKey: ""
+        property bool resumed: false
+        Connections {target: page.panel; function onGoTo(index) {page.tab=index}}
         property var walls: []
         property string currentWall: ""
         property string wall: ""
@@ -77,7 +70,10 @@ PanelFrame {
                 seed = colors[0];
             chooseFirst = false;
         }
-        onTabChanged: if (tab === 0 && wall) extract()
+        onTabChanged: {
+            if (panel && panel.inSettings && panel.desktopPage !== tab) panel.changePage(tab)
+            if (tab === 0 && wall) extract()
+        }
         function extract() {
             if (tab !== 0) return;
             if (Appearance.palettes.has(paletteKey)) {
@@ -104,16 +100,17 @@ PanelFrame {
             }, panel.screen.name, currentWall);
         }
         Component.onCompleted: {
-            reset();
-            forceActiveFocus();
+            draftKey = "appearance:" + panel.screen.name
+            const old = Drafts.take(draftKey)
+            if (old) {
+                resumed = true
+                for (const k of Object.keys(old)) page[k] = old[k]
+                library.running = true
+            } else reset()
+            forceActiveFocus()
         }
-        Connections {
-            target: panel
-            function onRequestedVisibleChanged() {
-                if (panel.requestedVisible)
-                    page.reset();
-            }
-        }
+        Component.onDestruction: if (draftKey && dirty)
+            Drafts.keep(draftKey,{wall,seed,contrast,duration,clockStyle,clockSize,chooseFirst,currentWall})
         Connections {
             target: Appearance
             function onFinished(monitor, success, message) {
@@ -126,7 +123,7 @@ PanelFrame {
         }
         Process {
             id: library
-            command: ["python3", Quickshell.shellPath("appearance.py"), "library", panel.screen.name]
+            command: ["python3", Quickshell.shellPath("appearance.py"), "library", panel.screen?.name || ""]
             stdout: StdioCollector {
                 onStreamFinished: {
                     const data = JSON.parse(text || "{}");
@@ -136,7 +133,8 @@ PanelFrame {
                     if (JSON.stringify(items) !== JSON.stringify(page.walls))
                         page.walls = items;
                     page.currentWall = data.current || "";
-                    page.wall = page.currentWall;
+                    if (!page.resumed) page.wall = page.currentWall;
+                    page.resumed = false
                     page.extract();
                 }
             }
@@ -171,6 +169,17 @@ PanelFrame {
             spacing: 12
             RowLayout {
                 Layout.fillWidth: true
+                IconButton {
+                    glyph: "󰁍"
+                    hint: "Voltar aos controles"
+                    visible: page.panel.profile.popups.center.style !== "off"
+                    onClicked: page.panel.navigate(false)
+                }
+                ChoiceButton {
+                    visible: !!DesktopPrefs.saveError
+                    text: "Tentar novamente"
+                    onClicked: DesktopPrefs.save()
+                }
                 GlyphLabel {
                     scope: "settings"
                     Layout.fillWidth: true
@@ -181,8 +190,8 @@ PanelFrame {
                     color: Theme.textColor
                 }
                 Text {
-                    visible: !!page.message
-                    text: page.message
+                    visible: !!text
+                    text: DesktopPrefs.saveError || page.message
                     Layout.maximumWidth: 220
                     elide: Text.ElideRight
                     color: Theme.variant
@@ -196,7 +205,7 @@ PanelFrame {
                 }
                 ChoiceButton {
                     visible: page.tab === 0
-                    enabled: page.dirty && !palette.running && !library.running
+                    enabled: !Appearance.saving && page.dirty && !palette.running && !library.running
                     text: Appearance.saving ? "Aplicando…" : "Aplicar"
                     chosen: enabled
                     opacity: enabled ? 1 : .62
@@ -211,11 +220,13 @@ PanelFrame {
             RowLayout {
                 Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
                 ColumnLayout {
-                    visible:page.width>=900 && page.height>=525
+                    opacity: page.panel.revealContent
+                    transform: Translate { x: -18*(1-page.panel.blend) }
+                    visible:page.width>=900 && page.height>=575
                     Layout.preferredWidth:148;Layout.minimumWidth:148;Layout.maximumWidth:148;Layout.alignment:Qt.AlignTop
                     spacing:3
                     Repeater {
-                        model:["Papel e cor","Tipografia","Componentes","Movimento","Áudio","Mídia","Notificações","Widgets","Lockscreen","Utilitários","Arquivos","Busca","Sobre"]
+                        model:["Papel e cor","Tipografia","Componentes","Movimento","Áudio","Mídia","Notificações","Widgets","Lockscreen","Utilitários","Arquivos","Busca","Composição","Jogos","Sobre"]
                         AbstractButton {
                             id:nav
                             required property int index
@@ -223,10 +234,10 @@ PanelFrame {
                             readonly property bool chosen:page.tab===sections.pages[index]
                             Layout.fillWidth:true;implicitHeight:35
                             Accessible.name:modelData;Accessible.selected:chosen
-                            background:SegmentFace {outer:18;first:nav.index===0;last:nav.index===12;vertical:true;selected:nav.chosen;pressed:nav.down;color:Theme.stateLayer(nav.chosen?Theme.secondaryContainer:Theme.surface,Theme.textColor,nav.hovered,nav.down);border.width:nav.visualFocus?2:0;border.color:Theme.primary}
+                            background:SegmentFace {outer:18;first:nav.index===0;last:nav.index===14;vertical:true;selected:nav.chosen;pressed:nav.down;color:Theme.stateLayer(nav.chosen?Theme.secondaryContainer:Theme.surface,Theme.textColor,nav.hovered,nav.down);border.width:nav.visualFocus?2:0;border.color:Theme.primary}
                             contentItem:RowLayout {
                                 spacing:9
-                                Text {Layout.leftMargin:12;font.family:Theme.mono;font.pixelSize:17;color:nav.chosen?Theme.secondaryText:Theme.variant;text:["󰸉","󰬴","󰆧","󰄭","󰕾","󰝚","󰂚","󰕰","󰌾","󰒓","󰉋","󰍉","󰋽"][nav.index]}
+                                Text {Layout.leftMargin:12;font.family:Theme.mono;font.pixelSize:17;color:nav.chosen?Theme.secondaryText:Theme.variant;text:["󰸉","󰬴","󰆧","󰄭","󰕾","󰝚","󰂚","󰕰","󰌾","󰒓","󰉋","󰍉","󰍹","󰊗","󰋽"][nav.index]}
                                 Text {Layout.fillWidth:true;text:nav.modelData;color:nav.chosen?Theme.secondaryText:Theme.textColor;font.family:Theme.sans;font.pixelSize:13;font.weight:nav.chosen?600:450;elide:Text.ElideRight}
                             }
                             onClicked:page.tab=sections.pages[index]
@@ -238,17 +249,25 @@ PanelFrame {
                     Layout.preferredWidth:1;Layout.minimumWidth:0;Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
             TypeSelector {
                 id: sections
-                visible:page.width<900 || page.height<525
+                visible:page.width<900 || page.height<575
                 Accessible.name: "Seção de ajustes"
                 Layout.fillWidth: true
-                model: ["Papel e cor","Tipografia","Componentes","Movimento","Visualização de áudio","Mídia","Notificações","Widgets","Lockscreen Studio","Utilitários","Arquivos","Busca","Sobre"]
-                readonly property var pages: [0,3,4,5,6,8,7,9,1,10,11,12,2]
+                model: ["Papel e cor","Tipografia","Componentes","Movimento","Visualização de áudio","Mídia","Notificações","Widgets","Lockscreen Studio","Utilitários","Arquivos","Busca","Composição","Jogos","Sobre"]
+                readonly property var pages: [0,3,4,5,6,8,7,9,1,10,11,12,13,14,2]
                 currentIndex: pages.indexOf(page.tab)
                 onActivated: i=>page.tab=pages[i]
             }
             Loader {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                active:page.tab===14;visible:active;source:active?"../../apps/games/GameSettings.qml":""
+            }
+            Loader {
+                Layout.fillWidth:true;Layout.fillHeight:true
+                active:page.tab===13;visible:active;source:active?"CompositionStudio.qml":""
+            }
+            Loader {
+                Layout.fillWidth:true;Layout.fillHeight:true
                 active:page.tab===12;visible:active;source:active?"../launcher/LauncherSettings.qml":""
             }
             Loader {
@@ -263,7 +282,7 @@ PanelFrame {
                 Layout.fillWidth:true;Layout.fillHeight:true
                 active: page.tab>=4 && page.tab<=8
                 visible: active
-                sourceComponent: Component { DesktopSettings { section: ["components","motion","audio","notices","media"][page.tab-4] || "components"; watching:panel.requestedVisible } }
+                sourceComponent: Component { DesktopSettings { section: ["components","motion","audio","notices","media"][page.tab-4] || "components"; watching:panel.inSettings && panel.requestedVisible } }
             }
             Loader {
                 Layout.fillWidth: true
@@ -341,7 +360,7 @@ PanelFrame {
                             Text {
                                 Layout.fillWidth: true
                                 wrapMode: Text.WordWrap
-                                text: "Área de trabalho  ·  " + panel.screen.name
+                                text: "Área de trabalho  ·  " + (panel.screen?.name || "")
                                 color: Theme.variant
                                 font.family: Theme.sans
                                 font.pixelSize: 12
@@ -579,4 +598,3 @@ PanelFrame {
             }
         }
     }
-}

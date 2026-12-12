@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.core
+import "../../core/Drafts.js" as Drafts
 import qs.design
 import qs.shell.desktop
 import qs.shell.lock
@@ -54,6 +55,42 @@ FocusScope {
     property int aspect: 0
     property bool bright: false
     readonly property bool narrow: width < 890
+    readonly property string cacheKey: desktop ? "desktop" : "lock"
+    property var initial: null
+    property var layoutDrafts: ({})
+    property bool dirty: false
+    function differs() {
+        if (!initial) return false
+        const entry = store.entries.find(e => e.name === originalName)
+        return title.trim() !== (originalName || initial.title) || originalName !== store.selected
+            || !Drafts.equal(store.normalize(draft), entry?.layout || initial.layout)
+            || !Drafts.equal(library,store.entries)
+    }
+    Timer {
+        id: compare
+        interval: 55
+        onTriggered: editor.dirty = editor.differs()
+    }
+    onDraftChanged: compare.restart()
+    onTitleChanged: compare.restart()
+    onLibraryChanged: compare.restart()
+    onOriginalNameChanged: compare.restart()
+    Component.onCompleted: {
+        initial = {layout: store.normalize(draft), title}
+        const prev = Drafts.take(cacheKey)
+        if (prev) {
+            layoutDrafts = prev.drafts
+            restore(prev.current)
+            undoStack = prev.undo
+            redoStack = prev.redo
+            if (prev.library) library = prev.library
+        }
+        compare.restart()
+    }
+    Component.onDestruction: {
+        if (differs() || Object.keys(layoutDrafts).length) Drafts.keep(cacheKey, {drafts:layoutDrafts,current:snapshot(), undo:undoStack, redo:redoStack,
+                             library: Drafts.equal(library,store.entries) ? null : library})
+    }
     function snapshot() {
         return {
             draft: L.clone(draft),
@@ -213,12 +250,14 @@ FocusScope {
         target: editor.store
         function onSaved(success) {
             if (success) {
+                delete editor.layoutDrafts["@" + editor.originalName]
                 editor.library = L.clone(editor.store.entries);
                 editor.originalName = editor.store.selected;
                 editor.title = editor.store.selected;
                 editor.undoStack = [];
                 editor.redoStack = [];
             }
+            compare.restart()
             editor.feedback = success ? "Layout aplicado" : "Falha ao salvar";
         }
     }
@@ -385,8 +424,8 @@ FocusScope {
             }
             Button {
                 text: "Aplicar layout"
-                chosen: true
-                enabled: !editor.store.pending
+                chosen: enabled
+                enabled: editor.dirty && !editor.store.pending
                 onClicked: editor.save()
             }
         }
@@ -476,7 +515,14 @@ FocusScope {
                         displayText: currentIndex < 0 ? "Selecionar" : currentText
                         onActivated: i => {
                             editor.remember();
+                            if (editor.differs()) editor.layoutDrafts["@" + editor.originalName] = editor.snapshot()
                             const r = editor.library[i];
+                            const prior = editor.layoutDrafts["@" + r.name]
+                            if (prior) {
+                                delete editor.layoutDrafts["@" + r.name]
+                                editor.restore(prior)
+                                return
+                            }
                             editor.draft = L.clone(r.layout);
                             editor.title = r.name;
                             editor.originalName = r.name;

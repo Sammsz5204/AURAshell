@@ -4,11 +4,12 @@
 // Allowed action families and optional preview surface for each provider.
 // Dynamic suffixes select a desktop action or a validated workspace ID.
 const capabilities = {
+    games:["application",["game","gameFolder","gameFav"]],
     apps:["application",["launch","new","pin","desktop","entry"]],
     music:["albumArt",["play","next","append","replace","fav","show","album","artist","reveal","group","playGroup"]],
     files:["thumbnail",["file","reveal","parent","path","terminal","look"]],
     settings:["setting",["settings","scheme","reduce","dnd","widgets","launch"]],
-    calc:["value",["copy"]], process:["details",["preview","focus","reveal"]],
+    calc:["value",["copy"]], process:["details",["inspect","preview","focus","reveal"]],
     emoji:["glyph",["emoji","picker"]], clipboard:["plainText",["clip","preview","history"]],
     windows:["window",["focus","move","space"]], time:["timer",["timer","action"]],
     bookmarks:["target",["bookmark","copy","manage"]], commands:["action",["action"]]
@@ -25,12 +26,13 @@ const providers = [
     ["windows","w","Janelas","󰖯","Janelas e áreas de trabalho",1,10,7,true],
     ["time","t","Utilitários","󰔛","Relógios e ferramentas de captura",1,8,5,true],
     ["bookmarks","b","Marcadores","󰓎","Seus atalhos salvos",1,12,12,true],
+    ["games","g","Jogos","󰊗","Game Hub · Steam e aplicativos",2,12,6,false],
     ["commands","cmd","Ações","󰘳","Comandos registrados na Aura",1,10,8,true]
 ].map(v => ({id:v[0], prefix:v[1], name:v[2], icon:v[3], description:v[4], min:v[5],
     limit:v[6], priority:v[7], universal:v[8], enabled:true, primary:0,
     preview:capabilities[v[0]][0], actions:capabilities[v[0]][1],
     async:["music","files","process","emoji","clipboard"].includes(v[0]),
-    privateData:["clipboard","windows","process","music","files"].includes(v[0])}))
+    privateData:["clipboard","windows","process","music","files","games"].includes(v[0])}))
 
 const home = [["pins","Favoritos","apps"],["used","Mais usados","apps"],["actions","Ações rápidas","commands"],
               ["music","Ouvidas recentemente","music"],["files","Locais recentes","files"],["all","Aplicativos","apps"]]

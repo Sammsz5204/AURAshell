@@ -14,8 +14,8 @@ BarIconStrip {
         id: task
         required property var modelData
         readonly property var entry: DesktopEntries.heuristicLookup(modelData.appId)
-        width: tasks.cell
-        height: tasks.height
+        width: tasks.vertical ? tasks.width : tasks.cell
+        height: tasks.vertical ? tasks.cell : tasks.height
         hoverEnabled: true
         Accessible.name: modelData.title || modelData.appId
         SurfaceHint {

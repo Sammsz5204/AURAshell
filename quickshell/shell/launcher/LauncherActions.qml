@@ -28,6 +28,14 @@ Scope {
         if (!Actions.registered(id))
             return;
         switch (id) {
+        case "games":Gaming.hub();break
+        case "gaming":Gaming.toggle();break
+        case "barstudio":Composition.studio(0);break
+        case "compose":Composition.cycle();break
+        case "frame":Composition.toggleFrame();break
+        case "monitor":Monitor.open();break
+        case "tasks":Monitor.open("processes");break
+        case "sensors":Monitor.open("sensors");break
         case "files":
             Files.open();
             break;
@@ -92,6 +100,24 @@ Scope {
         const provider = LauncherConfig.get(row.provider);
         if (!provider?.enabled || !provider.actions.includes(key.replace(/\d+$/, "")))
             return;
+        if (key==="gameFav") {
+            GameLibrary.toggle("favorites",v.id)
+            engine.search()
+            return
+        }
+        if (key==="game" || key==="gameFolder") {
+            if (key==="gameFolder" && v.folder) {
+                close()
+                Files.open(v.folder)
+            } else if (GameLibrary.launch(v.id)) close()
+            else failure("Inicializador indisponível")
+            return
+        }
+        if(key==="inspect"){
+            close()
+            Monitor.open("processes",v.key||"",v.sort||"")
+            return
+        }
         if (key === "preview") {
             preview(row);
             return;
@@ -243,7 +269,9 @@ Scope {
             Hyprland.dispatch("hl.dsp.focus({workspace=" + Number(v) + "})");
             break;
         case "settings":
-            Utilities.settings(v[3], v[5] || "Capturas");
+            if(typeof v[3]==="string")Monitor.open(v[3])
+            else if(v[3]===13)Composition.studio(v[6])
+            else Utilities.settings(v[3],v[5]||"Capturas");
             break;
         case "scheme":
             DesktopPrefs.set("components", "scheme", Theme.light ? 0 : 1);

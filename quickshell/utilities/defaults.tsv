@@ -1,3 +1,4 @@
+monitor	SUPER + SHIFT + M
 launcher	SUPER + A
 files	SUPER + E
 region	SUPER + SHIFT + S
@@ -9,3 +10,7 @@ record	-
 center	-
 notices	-
 studio	-
+reveal	-
+barstudio	-
+gaming	-
+games	-

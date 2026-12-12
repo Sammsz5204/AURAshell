@@ -5,14 +5,17 @@ import QtQuick.Controls
 import Quickshell
 
 Rectangle {
-    implicitWidth: label.implicitWidth + 12
-    implicitHeight: 26
+    signal expand()
+    property bool vertical: false
+    implicitWidth: label.implicitWidth + (vertical ? 4 : 12)
+    implicitHeight: vertical ? 36 : 26
     radius: 12
     color: mouse.containsMouse ? Theme.high : Theme.surface
     Text {
         id: label
         anchors.centerIn: parent
-        text: Audio.icon + " " + (Audio.available ? Audio.percent + "%" : "—")
+        text: Audio.icon + (parent.vertical ? "\n" : " ") + (Audio.available ? Audio.percent + "%" : "—")
+        horizontalAlignment: Text.AlignHCenter
         color: Audio.muted ? Theme.variant : Theme.secondary
         font.family: Theme.mono
         font.pixelSize: 12
@@ -27,6 +30,7 @@ Rectangle {
         onClicked: e => {
             if (e.button === Qt.LeftButton)
                 Audio.toggleMute();
+            else if (e.button === Qt.MiddleButton) parent.expand()
             else
                 Quickshell.execDetached([e.button === Qt.RightButton && DesktopEntries.byId("com.github.wwmm.easyeffects") ? "easyeffects" : "pavucontrol"]);
         }

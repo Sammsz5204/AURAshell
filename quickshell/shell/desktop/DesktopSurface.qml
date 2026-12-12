@@ -11,7 +11,7 @@ PanelWindow {
     readonly property bool editing:!!DesktopLayouts.editing
     readonly property var foreground:ToplevelManager.activeToplevel
     readonly property bool covered:!!foreground?.fullscreen && foreground.screens.includes(screen)
-    visible:editing || !covered
+    visible:editing || (!covered && !(Gaming.active && Gaming.prefs.widgets))
     screen:modelData
     color:"transparent"
     anchors {left:true;top:true;right:true;bottom:true}

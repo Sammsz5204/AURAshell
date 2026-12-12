@@ -77,6 +77,16 @@ function windows(p,ctx) {
 }
 function local(p,ctx) {
     switch(p.id) {
+    case "games":{
+        const special={"favorites":1,"favoritos":1,"recent":2,"recentes":2,"installed":0,"instalados":0}
+        const filter=ctx.sourceId==="games" && Object.prototype.hasOwnProperty.call(special,ctx.needle)
+        return ctx.games.filter(filter?"":ctx.needle,filter?special[ctx.needle]:0).map(v=>{
+            const fav=ctx.games.prefs.favorites.includes(v.id)
+            const actions=[["game","Jogar"],["gameFav",fav?"Desfavoritar":"Favoritar"]]
+            if(v.folder)actions.push(["gameFolder","Abrir pasta"])
+            return row(p,v.id,v.title,v.source,actions,v,{entry:v.entry,terms:v.source,score:filter?1:0,pin:fav})
+        })
+    }
     case "apps":return apps(p,ctx)
     case "time":return time(p,ctx)
     case "windows":return windows(p,ctx)
@@ -122,11 +132,11 @@ function file(p,v) {
 }
 function process(p,v,ctx) {
     const target=ctx.windows.find(w=>w.lastIpcObject.pid===v.pid)
-    const actions=[["preview","Inspecionar processo"]]
+    const actions=[["inspect","Ver no Aura Monitor"],["preview","Inspeção rápida"]]
     if(target)actions.push(["focus","Focar janela"])
     if(v.path.startsWith("/") && !v.path.endsWith(" (deleted)"))actions.push(["reveal","Mostrar executável"])
-    return row(p,v.pid+"-"+v.birth,v.name,"PID "+v.pid+"   ·   CPU "+v.cpu+"%   ·   "+v.memory+" MiB",actions,v,
-        {target,entry:ctx.application(target?.wayland?.appId || v.exe || v.name),terms:v.pid+" "+v.exe,
+    return row(p,v.pid+"-"+v.birth,v.name,"PID "+v.pid+"   ·   CPU "+(v.cpu==null?"—":v.cpu+"%")+"   ·   "+v.memory+" MiB",actions,v,
+        {score:1,target,entry:ctx.application(target?.wayland?.appId || v.exe || v.name),terms:v.pid+" "+v.exe,
         detail:[v.path||v.exe,v.threads+" threads   ·   Estado "+v.state].join("\n")})
 }
 function rank(p,rows,ctx) {

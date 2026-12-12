@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 import qs.core
+import "../../core/Drafts.js" as Drafts
 import qs.design
 import QtQuick
 import QtQuick.Layouts
@@ -115,6 +116,11 @@ Flickable {
                 font.pixelSize: 14
                 color: Theme.textColor
                 text: settings.prefs.start
+                Component.onCompleted: {
+                    const draft = Drafts.take("fileStart")
+                    if (draft !== undefined) text = draft
+                }
+                Component.onDestruction: if (text !== settings.prefs.start) Drafts.keep("fileStart", text)
                 leftPadding: 11
                 background: Rectangle {
                     radius: 13
@@ -124,7 +130,7 @@ Flickable {
             FileButton {
                 text: "Salvar"
                 solid: true
-                enabled: start.text === "@home" || start.text.startsWith("/")
+                enabled: start.text !== settings.prefs.start && (start.text === "@home" || start.text.startsWith("/"))
                 onClicked: Files.set("start", start.text)
             }
         }

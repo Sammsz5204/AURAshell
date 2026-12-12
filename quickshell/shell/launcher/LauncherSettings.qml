@@ -3,6 +3,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import qs.core
+import "../../core/Drafts.js" as Drafts
 import qs.design
 import "../../core/LauncherRegistry.js" as Registry
 
@@ -16,7 +17,16 @@ ColumnLayout {
     property int tab: LauncherConfig.settingsPage
     readonly property bool narrow: width < 555
     readonly property var pages: ["Fontes", "Início", "Aparência", "Busca e atalhos", "Marcadores"]
-    Component.onDestruction: LauncherConfig.settingsPage = 0
+    property var prefixes: Drafts.take("prefixes") || ({})
+    Component.onDestruction: {
+        if (Object.keys(prefixes).length) Drafts.keep("prefixes",prefixes)
+        LauncherConfig.settingsPage = 0
+    }
+    function setPrefix(value) {
+        delete prefixes[selected]
+        LauncherConfig.change(selected, "prefix", value)
+        prefix.text = Qt.binding(() => root.prefixes[root.selected] ?? root.source.prefix)
+    }
     component Label: RoleLabel {
         Layout.fillWidth: true
         Layout.minimumWidth: 0
@@ -240,12 +250,16 @@ ColumnLayout {
                         radius: 14
                         color: Theme.high
                     }
-                    text: root.source.prefix
+                    text: root.prefixes[root.selected] ?? root.source.prefix
+                    onTextEdited: {
+                        if (text === root.source.prefix) delete root.prefixes[root.selected]
+                        else root.prefixes[root.selected] = text
+                    }
                     selectByMouse: true
                     color: valid ? Theme.textColor : Theme.error
                     readonly property bool valid: LauncherConfig.prefixOK(root.selected, text.toLowerCase())
                     onAccepted: if (valid)
-                        LauncherConfig.change(root.selected, "prefix", text.toLowerCase())
+                        root.setPrefix(text.toLowerCase())
                 }
                 Label {
                     text: ":"
@@ -255,11 +269,11 @@ ColumnLayout {
                     text: "Aplicar"
                     enabled: prefix.valid && prefix.text !== root.source.prefix
                     chosen: enabled
-                    onClicked: LauncherConfig.change(root.selected, "prefix", prefix.text.toLowerCase())
+                    onClicked: root.setPrefix(prefix.text.toLowerCase())
                 }
                 Reset {
                     enabled: LauncherConfig.prefixOK(root.selected, Registry.find(root.selected).prefix)
-                    onClicked: LauncherConfig.change(root.selected, "prefix", undefined)
+                    onClicked: root.setPrefix(undefined)
                 }
             }
             Label {

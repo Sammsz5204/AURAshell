@@ -14,6 +14,7 @@ Rectangle {
     readonly property color badgeTone:[Theme.primaryContainer,Theme.secondaryContainer,Theme.tertiaryContainer][identity]
     readonly property color badgeInk:[Theme.primaryText,Theme.secondaryText,Theme.tertiaryText][identity]
     property bool banner: false
+    signal openHistory()
     property bool first: true
     property bool last: true
     clip: true
@@ -106,6 +107,12 @@ Rectangle {
                 font.family: Theme.mono
                 font.pixelSize: 11
                 color: Theme.variant
+            }
+            IconButton {
+                visible: card.banner
+                glyph: "󰂚"
+                hint: "Central de notificações"
+                onClicked: card.openHistory()
             }
             IconButton {
                 glyph:"⌄";glyphAngle:card.expanded?180:0

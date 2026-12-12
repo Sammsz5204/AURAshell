@@ -10,6 +10,7 @@ import Quickshell.Wayland
 import M3Shapes
 
 PanelFrame {
+    surfaceKey:"launcher"
     id: panel
     readonly property var opts: LauncherConfig.options
     readonly property bool animate: opts.motion && Motion.allowed("panels")
@@ -18,10 +19,9 @@ PanelFrame {
     panelRadius: opts.radius
     panelColor: Qt.alpha(Theme.low, opts.opacity / 100)
     motionScale: animate ? 1 : 0
-    anchors.left: opts.position === 0
-    anchors.right: opts.position === 2
-    anchors.top: opts.position !== 3
-    WlrLayershell.namespace: "qs-launcher"
+    homeX:opts.position===0?10:opts.position===2?sw-panelWidth-10:(sw-panelWidth)/2
+    homeY:opts.position===3?(sh-panelHeight)/2:plan.depth[0]+6
+    layerName: "qs-launcher"
     Connections {
         target: Notices
         function onLockedChanged() {
@@ -49,7 +49,7 @@ PanelFrame {
             id: typing
             interval: 90
         }
-        readonly property bool side: !!contextual || (!narrow && panel.opts.preview && !!engine.current)
+        readonly property bool side: !!contextual || (!Gaming.minimal && !narrow && panel.opts.preview && !!engine.current)
         readonly property var previewRow: contextual || engine.current
         readonly property color accent: panel.opts.color ? Theme.primary : Theme.variant
         readonly property string suggestion: {
@@ -193,10 +193,11 @@ PanelFrame {
         }
         LauncherEngine {
             id: engine
-            active: panel.requestedVisible && !Notices.locked
+            active: (panel.requestedVisible || panel.forwarding || Composition.offered(panel)) && !Notices.locked
             input: query.text
             category: page.category
             onReveal: path => {
+                Composition.depart(panel,["files"],true)
                 panel.requestedVisible = false;
                 Files.open(path, true);
             }
@@ -208,7 +209,12 @@ PanelFrame {
         LauncherActions {
             id: router
             engine: engine
-            onClose: panel.requestedVisible = false
+            onClose: {
+                // Only a synchronous, interactive destination on this output
+                // can claim a launcher activation, even across a wide desktop.
+                Composition.depart(panel, [], true)
+                panel.requestedVisible = false
+            }
             onPreview: row => page.context(row, false)
             onFailure: text => page.message = text
         }
@@ -368,7 +374,7 @@ PanelFrame {
                 visible: active
                 sourceComponent: LauncherPlayer {
                     watching: engine.active
-                    spectrum: panel.opts.spectrum
+                    spectrum: !Gaming.minimal && panel.opts.spectrum
                 }
             }
             RowLayout {

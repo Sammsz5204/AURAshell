@@ -1,18 +1,25 @@
 pragma ComponentBehavior: Bound
 import qs.core
+import qs.design
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
 
-PanelWindow {
+FluidWindow {
+    surfaceKey:"banners"
     id: win
     required property var modelData
     screen: modelData
-    readonly property bool present: !(Utilities.shot && Utilities.output===modelData.name && Utilities.prefs.previewPosition===Notices.prefs.position) && !Notices.locked && !Notices.centerOpen && (Quickshell.screens.length === 1 || (Hyprland.focusedMonitor?.name || Quickshell.screens[0]?.name) === screen.name)
+    readonly property bool present: !(Utilities.shot && Utilities.output===modelData?.name && Utilities.prefs.previewPosition===Notices.prefs.position) && !Notices.locked && !Notices.centerOpen && (Quickshell.screens.length === 1 || Composition.route("banners",Composition.focused) === screen?.name)
     readonly property var keys: present ? Notices.banners.slice(0, Notices.prefs.maximum) : []
     ListModel {
         id: rows
+    }
+    function openHistory() {
+        if (profile.popups.notices.style === "off") return
+        Composition.depart(win,["notices"],true)
+        Composition.hosts[screen.name]?.togglePanel("notices")
     }
     function sync() {
         for (let i = rows.count - 1; i >= 0; i--)
@@ -32,38 +39,25 @@ PanelWindow {
     }
     onKeysChanged: if (keys.length || !visible || Motion.reduced || !Notices.prefs.animation)
         sync()
+    // Keep the final card and its measured height until the layer has closed.
+    // Clearing a suspended ListView mid-exit leaves an empty minimum-size strip.
+    onMountedChanged: if (!mounted && !keys.length) sync()
     Component.onCompleted: sync()
     readonly property int position: Notices.prefs.position
-    implicitWidth: Math.min(368, screen.width - 20)
-    implicitHeight: Math.min(screen.height - 70, Math.max(1, list.contentHeight))
-    visible: present && (keys.length > 0 || (rows.count > 0 && list.opacity > 0))
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    anchors.top: position < 2
-    anchors.bottom: position >= 2
-    anchors.right: position % 2 === 0
-    anchors.left: position % 2 === 1
-    margins.top: 54
-    margins.bottom: 12
-    margins.left: 10
-    margins.right: 10
-    WlrLayershell.namespace: "aura-notice-banners"
-    WlrLayershell.layer: WlrLayer.Overlay
-    mask:Region {item:win.keys.length ? list : null}
+    panelWidth: Math.min(368, (screen?.width||24) - 20)
+    panelHeight: Math.min((screen?.height||80) - 70, Math.max(1, list.contentHeight))
+    requestedVisible: present && keys.length>0
+    homeX:position%2===0?sw-panelWidth-10:10
+    homeY:position<2?plan.depth[0]+6:sh-panelHeight-12
+    motionScale:Notices.prefs.animation?1:0
+    layerName:"aura-notice-banners"
     ListView {
+        parent:win.viewport
         id: list
         anchors.fill: parent
         clip: true
         spacing: 4
         model: rows
-        opacity: win.keys.length ? 1 : 0
-        Behavior on opacity {
-            NumberAnimation {
-                duration: Motion.allowed("notifications") && Notices.prefs.animation > 0 ? Motion.effectsFast : 0
-            }
-        }
-        onOpacityChanged: if (!opacity && !win.keys.length)
-            win.sync()
         delegate: NoticeCard {
             required property string noticeKey
             property var snapshot: Notices.records.find(r => r.key === noticeKey)
@@ -78,6 +72,7 @@ PanelWindow {
             Timer {interval:Math.max(1,Notices.prefs.seconds)*1000;running:!!parent.snapshot?.recordingFile && Notices.hoveredKey!==parent.noticeKey;onTriggered:{Notices.hide(parent.noticeKey);Notices.trim()}}
             record: snapshot || lastRecord
             banner: true
+            onOpenHistory: win.openHistory()
             width: list.width
         }
         add: Transition {
@@ -91,7 +86,7 @@ PanelWindow {
                 }
                 NumberAnimation {
                     property: "x"
-                    from: win.anchors.right ? 16 : -16
+                    from: win.position%2===0 ? 16 : -16
                     to: 0
                     duration: Motion.effectsDefault * Notices.prefs.animation / 100
                     easing.type: Easing.OutCubic

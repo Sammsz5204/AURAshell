@@ -152,7 +152,7 @@ Scope {
         initialized = true;
     }
     function toggle(name = "") {
-        if (opened && output === (name || Utilities.currentScreen()))
+        if (opened && output === Composition.route("files",name || Utilities.currentScreen()))
             close();
         else
             open("", false, name);
@@ -160,11 +160,12 @@ Scope {
     function open(path = "", reveal = false, name = "") {
         if (Notices.locked)
             return;
-        const target = name || Utilities.currentScreen();
+        const target = Composition.route("files",name || Utilities.currentScreen());
+        if (!pinned) Composition.navigate(target,"files")
         if (!initialized)
             initialize();
         if (!opened || output !== target) {
-            Utilities.closePanels();
+            if (!pinned) Composition.dismissOn(target,"files")
             output = target;
             opened = true;
             display(output);

@@ -8,11 +8,12 @@ import QtQuick.Controls
 import Quickshell.Wayland
 
 PanelFrame {
+    surfaceKey:"notices"
     id: panel
     alignRight: true
     panelWidth: 430
     panelHeight: 520
-    WlrLayershell.namespace: "aura-notifications"
+    layerName: "aura-notifications"
     onRequestedVisibleChanged: {
         if (requestedVisible)
             Notices.centerScreen = screen;
@@ -55,6 +56,12 @@ PanelFrame {
                     font.weight: Font.Bold
                     text: "Notificações"
                     color: Theme.textColor
+                }
+                IconButton {
+                    glyph: "󰎈"
+                    hint: "Controles de mídia"
+                    visible: panel.profile.popups.media.style !== "off"
+                    onClicked: panel.barWindow.togglePanel("media")
                 }
                 IconButton {
                     glyph: "×"

@@ -1,188 +1,219 @@
 pragma ComponentBehavior: Bound
+import qs.apps.monitor
 import qs.apps.files
+import qs.apps.games
+import "../../core/GameRules.js" as Rules
 import qs.core
 import qs.design
+import qs.tools
 import qs.shell.launcher
 import qs.shell.notifications
 import qs.shell.panels
-import qs.shell.settings
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Wayland as Wayland
 import Quickshell.Hyprland
 
-PanelWindow {
+import QtQml.Models
+import "../../core/Geometry.js" as G
+
+Scope {
     id: bar
     required property var modelData
-    screen: modelData
-    anchors {
-        top: true
-        left: true
-        right: true
+    readonly property var screen: modelData
+    readonly property string output: screen?.name || ""
+    readonly property var monitor: screen ? Hyprland.monitorFor(screen) : null
+    readonly property int ws: monitor?.activeWorkspace?.id || 0
+    readonly property bool full: !!monitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen || t.lastIpcObject?.fullscreen === 2)
+    readonly property var profile: Composition.profile(output)
+    readonly property var layout: G.plan(Rules.adapt(profile,Gaming.composition), output, screen?.width || 0, screen?.height || 0, ws, full, Composition.reveal || awake)
+    // A single reserved strip can own its zone directly. Stacks and frames
+    // still use one independent reservation per edge to avoid cumulative gaps.
+    readonly property bool directZone: layout.lanes.length === 1 && !layout.frames.some(n => n > 0) && layout.reserved[layout.lanes[0].e] > 0
+    readonly property int height: layout.depth[0]
+    readonly property var margins: ({
+            top: 0,
+            left: 10,
+            right: 10
+        })
+    readonly property bool launching: launcherPanel.requestedVisible
+    readonly property bool reading: noticePanel.requestedVisible
+    readonly property bool controlling: systemPanel.requestedVisible && !systemPanel.inSettings
+    property alias finished: startup.finished
+    property bool awake: false
+    property var hovered: []
+    function wake() {
+        awake = true;
+        linger.restart();
     }
-    // Keep every control reachable on small displays. Reserve a second row
-    // only when the two outer islands leave too little room for the center.
-    readonly property bool secondRow: width > 0 && width-leftIsland.width-rightIsland.width < spaces.implicitWidth+barClock.implicitWidth+35+(tasks.count ? 52 : 0)
-    implicitHeight: secondRow ? 84 : 40
-    color: "transparent"
-    margins {
-        top: 8
-        left: 10
-        right: 10
+    function hover(item, on) {
+        hovered = hovered.filter(x => x && x !== item);
+        if (on)
+            hovered = hovered.concat([item]);
+        if (awake)
+            linger.restart();
     }
-    exclusionMode: ExclusionMode.Auto
-    Wayland.WlrLayershell.layer: Wayland.WlrLayer.Top
-
-    FilePanel { barWindow: bar }
-    function togglePanel(name) {
-        if (Files.opened && !Files.pinned) Files.close()
-        const panels = {settings: settingsPanel, launcher: launcherPanel, center: systemPanel, notices: noticePanel}
-        const target = panels[name]
-        if (!target || Notices.locked) return
-        const open = !target.requestedVisible
-        if(open && name==="settings"){settingsPanel.initialTab=0;settingsPanel.goTo(0)}
-        for (const p of Object.values(panels)) p.requestedVisible = p === target && open
+    Timer {
+        id: linger
+        interval: 950
+        onTriggered: if (!bar.hovered.length)
+            bar.awake = false
+    }
+    readonly property var windows: {
+        let a = [];
+        for (let i = 0; i < strips.count; i++) {
+            const w = strips.objectAt(i);
+            if (w)
+                a.push(w);
+        }
+        return a;
+    }
+    readonly property var sources: {
+        // Top-layer strips are obscured by an exclusive fullscreen client.
+        // A visible overlay must detach until that client releases the output.
+        if (full) return []
+        const a = windows.reduce((all, w) => all.concat(w?.sources || []), []);
+        for (let e = 0; e < 4; e++) {
+            const f = profile.frame[e], n = layout.frames[e];
+            if (!screen || !n || n !== layout.depth[e])
+                continue;
+            const span = (e % 2 ? screen.height : screen.width);
+            const ink = Composition.color(f.tone, f.alpha);
+            a.push({
+                e,
+                kind: "continuous",
+                modules: [],
+                outer: 0,
+                inner: n,
+                start: layout.depth[e % 2 ? 0 : 3],
+                end: span - layout.depth[e % 2 ? 2 : 1],
+                center: span / 2,
+                painted: ink.a > 0,
+                ink
+            });
+        }
+        return a;
+    }
+    property string registeredOutput: ""
+    Component.onCompleted: {
+        registeredOutput = output;
+        Composition.register(output, bar);
+    }
+    Component.onDestruction: Composition.register(registeredOutput, null)
+    Instantiator {
+        id: strips
+        model: bar.layout.lanes.length
+        delegate: EdgeStrip {
+            host: bar
+        }
+    }
+    Instantiator {
+        model: 4
+        delegate: ScreenEdge {
+            host: bar
+        }
+    }
+    Loader {
+        active: Gaming.hud && !Notices.locked && bar.output===Composition.focused
+        sourceComponent: GameHud { owner: bar }
+    }
+    DetailPopup {
+        id: detail
+        barWindow: bar
+    }
+    GamePanel { id: gamePanel; barWindow: bar }
+    FilePanel {
+        barWindow: bar
+    }
+    Loader {
+        active: !!bar.screen && Monitor.output === bar.output
+        sourceComponent: Component {
+            MonitorPanel {
+                barWindow: bar
+            }
+        }
+    }
+    Component { id: carrier; SurfaceHost {} }
+    function createHost(provider) {
+        return carrier.createObject(bar, {provider, screen:bar.screen, origin:provider.layerName,
+            compact:provider.surfaceKey === "volume" || provider.handoffMode === "separate"})
+    }
+    function togglePanel(name, routed = false, tab = -1) {
+        const panels = {
+            games: gamePanel,
+            settings: systemPanel,
+            launcher: launcherPanel,
+            center: systemPanel,
+            notices: noticePanel
+        };
+        const dest = Composition.route(name, output);
+        if (!routed && dest !== output && Composition.hosts[dest]) {
+            Composition.hosts[dest].togglePanel(name, true, tab);
+            return;
+        }
+        if (profile.popups[name]?.style === "off" || Notices.locked) return
+        if (!(systemPanel.showingSurface && ["center","settings"].includes(name))) Composition.navigate(output,name)
+        if (Monitor.opened && !Monitor.pinned && Monitor.output===output)
+            Monitor.close();
+        if (Files.opened && !Files.pinned && Files.output===output)
+            Files.close();
+        if (Utilities.page === "clipboard" && Composition.route("clipboard",Utilities.output)===output) Utilities.page = ""
+        if (EmojiPickerState.requestedVisible && Composition.route("emoji",Composition.focused)===output) EmojiPickerState.close()
+        if (["media", "audio", "clock", "resources", "transfer"].includes(name)) {
+            if (detail.surfaceKey !== name) {
+                const before = detail.showingSurface ? detail.snapshot() : null
+                detail.surfaceKey = name
+                if (before) {
+                    Composition.expire()
+                    detail.transformFrom(before)
+                    return
+                }
+            }
+            panels[name] = detail;
+        } else
+            detail.requestedVisible = false;
+        const target = panels[name];
+        if (!target || profile.popups[name]?.style === "off" || Notices.locked)
+            return;
+        const open = tab >= 0 || !target.requestedVisible || target.surfaceKey !== name;
+        for (const p of new Set(Object.values(panels)))
+            if (p !== target) p.requestedVisible = false
+        if (open && target === systemPanel) systemPanel.navigate(name === "settings",tab)
+        else target.requestedVisible = open
     }
     Connections {
         target: ShellShortcuts
         function onToggle(name) {
-            if (Hyprland.focusedMonitor?.name === bar.screen.name || Quickshell.screens.length === 1)
+            if (Hyprland.focusedMonitor?.name === bar.output || Quickshell.screens.length === 1)
                 bar.togglePanel(name);
         }
     }
 
     Connections {
-        target:Utilities
-        function onSettingsRequested(tab){if(bar.screen.name===Utilities.output){settingsPanel.initialTab=tab;settingsPanel.requestedVisible=true;settingsPanel.goTo(tab)}}
-        function onClosePanels(){for(const p of [settingsPanel,launcherPanel,systemPanel,noticePanel])p.requestedVisible=false}
+        target: Utilities
+        function onSettingsRequested(tab) {
+            if (bar.output === Composition.route("settings", Utilities.output)) {
+                bar.togglePanel("settings", true, tab)
+            }
+        }
+        function onClosePanels() {
+            for (const p of [launcherPanel, systemPanel, noticePanel, detail, gamePanel])
+                p.requestedVisible = false;
+        }
     }
     PersistentProperties {
         id: startup
-        reloadableId: "startup-" + bar.screen.name
+        reloadableId: "startup-" + bar.output
         property bool finished: false
     }
-    mask: Region {
-        item: leftIsland
-        Region {
-            item: centerIsland
-        }
-        Region {
-            item: rightIsland
-        }
+    WallpaperTransition {
+        screen: bar.screen
     }
-    BarIsland {
-        id: leftIsland
-        anchors.verticalCenter:undefined;y:0
-        anchors.left: parent.left
-        width: leftRow.implicitWidth + 8
-        RowLayout {
-            id: leftRow
-            anchors.centerIn: parent
-            spacing: 4
-            MorphingButton {
-                launcher: true
-                starting: !startup.finished
-                onIntroFinished: startup.finished = true
-                text:bar.width<650 ? "" : "Apps"
-                Accessible.name:"Aplicativos"
-                active: launcherPanel.requestedVisible
-                onClicked: bar.togglePanel("launcher")
-            }
-            Resources {
-                visible: bar.width >= 960
-            }
-            IdleInhibitor {}
-            IconButton {
-                visible: DesktopPrefs.values.files.barButton || Files.busy
-                active: Files.opened || Files.busy
-                hint: Files.busy ? "Aura Files · " + Files.progressText : "Aura Files"
-                glyph: Files.busy ? "󰁜" : "󰉋"
-                onClicked: Files.toggle(bar.screen.name)
-                TapHandler {acceptedButtons:Qt.RightButton;onTapped:Files.open(Quickshell.env("HOME"),false,bar.screen.name)}
-            }
-            IconButton {
-                glyph: "󰝚"
-                active: Music.opened
-                hint: "Aura Music"
-                onClicked: Music.open()
-                TapHandler { acceptedButtons: Qt.RightButton; onTapped: Music.open("",true) }
-            }
-            IconButton {
-                visible: MediaSession.available && bar.width > 840
-                glyph: MediaSession.playing ? "󰏤" : "󰐊"
-                hint: MediaSession.title
-                onClicked: MediaSession.act("toggle")
-                TapHandler { acceptedButtons: Qt.RightButton; onTapped: MediaSession.act("next") }
-            }
-        }
+    ClipboardPopup { modelData: bar.screen }
+    NoticeCenter {
+        id: noticePanel
+        barWindow: bar
     }
-    BarIsland {
-        id: centerIsland
-        anchors.verticalCenter:undefined;y:bar.secondRow ? 44 : 0
-        x: bar.secondRow ? (bar.width-width)/2 : Math.max(leftIsland.width+6, Math.min((bar.width-width)/2,bar.width-rightIsland.width-6-width))
-        Behavior on width {enabled:Motion.allowed("selections");NumberAnimation {duration:Motion.effectsFast;easing.type:Easing.OutCubic}}
-        width: centerRow.implicitWidth + 10
-        RowLayout {
-            id: centerRow
-            anchors.centerIn: parent
-            spacing: 3
-            Workspaces {
-                id:spaces;screen:bar.screen;cell:bar.width<760?24:30
-            }
-            ClockWidget {id:barClock;compact:bar.width<900}
-            Taskbar {
-                id:tasks
-                budget:Math.max(0, Math.floor((bar.secondRow ? bar.width : bar.width-leftIsland.width-rightIsland.width)-spaces.implicitWidth-barClock.implicitWidth-35))
-                visible:count>0 && budget>=cell+26
-                Layout.preferredWidth:implicitWidth
-            }
-        }
-    }
-    BarIsland {
-        id: rightIsland
-        anchors.verticalCenter:undefined;y:0
-        anchors.right: parent.right
-        width: rightRow.implicitWidth + 8
-        RowLayout {
-            id: rightRow
-            anchors.centerIn: parent
-            spacing: 6
-            Loader {
-                active:Utilities.recorderActive || TimeTools.runningCount>0
-                sourceComponent:ChoiceButton {
-                    property double now:Date.now()
-                    Timer {interval:1000;running:Utilities.recording;repeat:true;onTriggered:parent.now=Date.now()}
-                    implicitHeight:30;chosen:true
-                    text:Utilities.recorderActive ? "● "+(Utilities.recording?Utilities.duration(now-Utilities.recordStart):"…") : "◷ "+TimeTools.runningCount
-                    Accessible.name:Utilities.recorderActive?"Parar gravação":"Temporizadores"
-                    onClicked:if(Utilities.recorderActive)Utilities.stopRecord();else Utilities.settings(10,"Relógios")
-                }
-            }
-            Volume {}
-            TrayModule {budget:Math.max(50,Math.floor(bar.width*.15));visible:count>0}
-            ChoiceButton {
-                text: Notices.unread ? String(Math.min(99,Notices.unread)) : ""
-                font.family: Theme.mono
-                glyph: Notices.prefs.dnd ? "󰂛" : "󰂚"
-                chosen: noticePanel.requestedVisible || Notices.unread>0
-                Accessible.name: "Notificações · " + Notices.unread + " não lidas"
-                implicitHeight: 30
-                onClicked: bar.togglePanel("notices")
-                SurfaceHint { owner:parent;showing:parent.hovered;label:parent.Accessible.name }
-            }
-            MorphingButton {
-                glyph: "󰒓"
-                text: bar.width<900 ? "" : "Controles"
-                Accessible.name:"Controles"
-                active: systemPanel.requestedVisible
-                onClicked: bar.togglePanel("center")
-            }
-        }
-    }
-    WallpaperTransition { screen: bar.screen }
-    NoticeCenter {id:noticePanel;barWindow:bar}
-    SettingsPopup { id: settingsPanel; barWindow: bar }
     LauncherPopup {
         id: launcherPanel
         barWindow: bar

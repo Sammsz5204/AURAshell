@@ -58,6 +58,14 @@ Item {
                 light:canvas.light
                 inputRegion:canvas.inputRegion
             }
+            MouseArea {
+                id: stats
+                anchors.fill:parent
+                visible:slot.m.type==="system" && !canvas.preview && !canvas.editing
+                cursorShape:Qt.PointingHandCursor
+                onClicked:Monitor.open(["overview","cpu","memory","sensors","storage","system"][slot.m.metric]||"overview","","",canvas.monitorName)
+            }
+            DesktopHit {host:canvas.inputRegion;target:stats}
             Rectangle {
                 visible: slot.chosen
                 anchors.fill: parent

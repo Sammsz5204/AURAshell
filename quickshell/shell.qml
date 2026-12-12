@@ -14,6 +14,19 @@ import QtQuick
 Scope {
     id: root
 
+    // Keep temporary overrides in the reloadable scene tree, outside the
+    // preference store. A new shell process starts in automatic mode.
+    PersistentProperties {
+        id: gameplay
+        reloadableId: "aura-play-mode"
+        property int manual: 0
+        onManualChanged: Gaming.manual = manual
+        Component.onCompleted: {
+            Gaming.session = gameplay
+            Gaming.manual = manual
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 

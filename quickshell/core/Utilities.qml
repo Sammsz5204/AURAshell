@@ -46,9 +46,8 @@ Scope {
     function settings(tab = 10, sectionName = "Capturas") {
         if (Notices.locked)
             return;
-        page = "";
+        if (page!=="clipboard") page=""
         dismiss();
-        closePanels();
         output = currentScreen();
         section = sectionName;
         settingsRequested(tab);
@@ -169,7 +168,12 @@ Scope {
     function open(name) {
         if (Notices.locked)
             return;
-        closePanels();
+        if (name === "clipboard") {
+            const target=Composition.route(name,currentScreen())
+            if (Composition.profile(target).popups.clipboard.style==="off") return
+            Composition.navigate(target,name)
+            Composition.dismissOn(target,name)
+        } else closePanels()
         dismiss();
         output = currentScreen();
         page = page === name ? "" : name;

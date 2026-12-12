@@ -46,6 +46,9 @@ QtObject {
             cmd: ["kitty"]
         },
         {
+            id: "btop", label: "btop", icon: "󰍛", optional:true, cmd:["kitty", "-e", "btop", "--force-utf"]
+        },
+        {
             id: "files",
             label: "Arquivos",
             icon: "󰉋",
@@ -65,9 +68,9 @@ QtObject {
         },
         {
             id: "monitor",
-            label: "Monitor",
+            label: "Aura Monitor",
             icon: "󰍛",
-            cmd: ["kitty", "-e", "btop", "--force-utf"]
+            cmd: []
         },
         {
             id: "notifications",

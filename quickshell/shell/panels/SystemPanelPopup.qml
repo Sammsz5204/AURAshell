@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 import qs.core
+import qs.shell.settings
 import qs.design
+import "../../core/Geometry.js" as G
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,9 +12,37 @@ import Quickshell.Services.Pipewire
 import Quickshell.Io
 
 PanelFrame {
+    surfaceKey: inSettings ? "settings" : "center"
+    property bool inSettings: false
+    property string leaving: ""
+    property int desktopPage: 0
+    property int controlsHeight: 400
+    readonly property bool studio: [1,3,9,13,14].includes(desktopPage)
+    signal goTo(int index)
+    function changePage(index) {
+        const before = showingSurface && inSettings ? snapshot() : null
+        desktopPage = index
+        if (before && (before.rect.w !== location.body.w || before.rect.h !== location.body.h))
+            transformFrom(before)
+    }
+    function navigate(settings, index = -1) {
+        if (!settings && profile.popups.center.style === "off") return
+        const before = showingSurface && (settings !== inSettings || index >= 0) ? snapshot() : null
+        animateLayout = false
+        if (settings) SystemPanelState.editMode = false
+        if (index >= 0) desktopPage = index
+        leaving = before ? before.key : ""
+        inSettings = settings
+        requestedVisible = true
+        if (index >= 0) goTo(index)
+        if (before) {
+            transformFrom(before)
+        }
+        leaving = ""
+    }
     id: panel
     alignRight: true
-    readonly property bool inlineNotices: requestedVisible && !SystemPanelState.isHidden("notifications") && !Notices.locked
+    readonly property bool inlineNotices: requestedVisible && !inSettings && !SystemPanelState.isHidden("notifications") && !Notices.locked
     onInlineNoticesChanged: {
         if(inlineNotices)Notices.controlsScreen=screen
         else if(Notices.controlsScreen===screen)Notices.controlsScreen=null
@@ -21,22 +51,47 @@ PanelFrame {
     property bool resizing:false
     property int dragWidth:0
     property int dragHeight:0
-    panelWidth:resizing ? dragWidth : (SystemPanelState.panelWidth || 420)
-    panelHeight: 400
+    panelWidth: inSettings ? (studio ? 1180 : 1000) : resizing ? dragWidth : (SystemPanelState.panelWidth || 420)
+    panelHeight: inSettings ? (studio ? 790 : sw < 700 ? 680 : desktopPage>=6 ? 690 : desktopPage>=4 ? 475 : 530) : controlsHeight
     property bool animateLayout: false
-    Behavior on panelHeight {
+    Behavior on controlsHeight {
         enabled: !panel.resizing && !SystemPanelState.panelHeight && panel.animateLayout && panel.requestedVisible && Motion.allowed("panels")
         NumberAnimation {
             duration: Motion.effectsDefault
             easing.type: Motion.effectsEasing
         }
     }
-    WlrLayershell.namespace: "qs-control-center"
+    layerName: "qs-control-center"
     onRequestedVisibleChanged: {
         animateLayout = false
         if (!requestedVisible) SystemPanelState.editMode = false
     }
     content: FocusScope {
+        id: stackHost
+        focus: true
+        Loader {
+            readonly property bool exiting: panel.inSettings && panel.outgoingContent && panel.trip?.from.key === "center"
+            parent: exiting ? panel.outgoingSlot : stackHost
+            anchors.fill: parent
+            active: !panel.inSettings || exiting || panel.leaving === "center"
+            focus: !panel.inSettings
+            enabled: focus
+            sourceComponent: controls
+        }
+        Loader {
+            readonly property bool exiting: !panel.inSettings && panel.outgoingContent && panel.trip?.from.key === "settings"
+            parent: exiting ? panel.outgoingSlot : stackHost
+            anchors.fill: parent
+            active: panel.inSettings || exiting || panel.leaving === "settings"
+            focus: panel.inSettings
+            enabled: focus
+            sourceComponent: Component { SettingsPopup { panel: stackHost.host } }
+        }
+        readonly property var host: panel
+    }
+    Component {
+        id: controls
+        FocusScope {
         id: page
         focus: true
         Component.onCompleted:{forceActiveFocus();Qt.callLater(()=>panel.animateLayout=true)}
@@ -64,7 +119,7 @@ PanelFrame {
             if (m.id === "notifications") { status.toggleDnd(); return }
             if (m.id === "network") { showNetwork = !showNetwork; return }
             if (m.id === "settings") {
-                ShellShortcuts.toggle("settings")
+                panel.barWindow.togglePanel("settings")
                 return
             }
             if (m.confirm && (!confirmed || pending !== m)) {
@@ -76,8 +131,10 @@ PanelFrame {
                 wallpaper.running = true;
                 return;
             }
+            Composition.depart(panel,[],true)
             panel.requestedVisible = false;
-            if (m.id === "files") Files.open("",false,panel.screen.name);
+            if (m.id === "monitor") Monitor.open("overview","","",panel.screen.name);
+            else if (m.id === "files") Files.open("",false,panel.screen.name);
             else if (m.id === "music") Music.open();
             else if (m.id === "screenshot") Utilities.capture("region", "");
             else if (m.id === "clipboard") Utilities.open("clipboard");
@@ -90,16 +147,17 @@ PanelFrame {
         }
         Binding {
             target: panel
-            property: "panelHeight"
+            property: "controlsHeight"
+            restoreMode: Binding.RestoreNone
             value: panel.resizing ? panel.dragHeight : SystemPanelState.panelHeight || Math.ceil(stack.implicitHeight + header.implicitHeight + grip.implicitHeight + 24 + 12 + 6)
         }
         PanelStatus {
             id: status
-            watching: panel.requestedVisible
+            watching: !panel.inSettings && panel.requestedVisible
         }
         Process {
             id: wallpaper
-            command: ["python3", Quickshell.shellPath("random_wallpaper.py"), panel.screen.name]
+            command: ["python3", Quickshell.shellPath("random_wallpaper.py"), panel.screen?.name || ""]
             stdout: StdioCollector {
                 onStreamFinished: page.message = text.trim()
             }
@@ -247,7 +305,7 @@ PanelFrame {
                         visible: !!item?.available
                         asynchronous: true
                         Component.onCompleted: setSource("MediaDeck.qml", {
-                            watching: Qt.binding(() => panel.requestedVisible)
+                            watching: Qt.binding(() => !panel.inSettings && panel.requestedVisible)
                         })
                     }
                     PanelNotices {
@@ -271,7 +329,7 @@ PanelFrame {
                     Accessible.role:Accessible.Grip;Accessible.name:"Redimensionar painel"
                     SurfaceHint {owner:drag;showing:drag.containsMouse && !drag.pressed;label:"Arraste para redimensionar · Clique duas vezes para ajustar ao conteúdo"}
                     onPressed:m=>{
-                        start=mapToGlobal(m.x,m.y);base=Qt.size(panel.width,panel.height)
+                        start=mapToGlobal(m.x,m.y);base=Qt.size(panel.viewport.width,panel.viewport.height)
                         panel.dragWidth=base.width;panel.dragHeight=base.height;panel.resizing=true
                     }
                     onPositionChanged:m=>{
@@ -293,4 +351,5 @@ PanelFrame {
             }
         }
     }
+}
 }

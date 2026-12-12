@@ -29,7 +29,7 @@ Scope {
                         layout: store.normalize(r.layout)
                     }))
         };
-        file.setText(JSON.stringify(pending));
+        file.commit(pending);
         return true;
     }
     function read(v) {
@@ -41,12 +41,10 @@ Scope {
                 }));
         selected = entries.some(r => r.name === v.active) ? v.active : entries[0]?.name || "";
     }
-    FileView {
+    ConfigFile {
         id: file
         path: Quickshell.stateDir + "/" + store.filename
-        printErrors: false
         watchChanges: true
-        blockLoading: true
         onFileChanged: reload()
         onLoaded: {
             try {
@@ -55,17 +53,17 @@ Scope {
                 console.warn(store.filename, e.message);
             }
         }
-        onSaved: {
+        onCommitted: {
             if (store.pending) {
                 store.read(store.pending);
                 store.pending = null;
                 store.saved(true);
             }
         }
-        onSaveFailed: error => {
+        onFailed: error => {
             store.pending = null;
             store.saved(false);
-            console.warn(store.filename, FileViewError.toString(error));
+            console.warn(store.filename, error);
         }
     }
 }

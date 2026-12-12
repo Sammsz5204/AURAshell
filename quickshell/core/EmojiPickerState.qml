@@ -12,6 +12,11 @@ Scope {
     property var recent: []
     property string copied: ""
     function open() {
+        if (Notices.locked) return
+        const output=Composition.route("emoji",Composition.focused)
+        if (Composition.profile(output).popups.emoji.style==="off") return
+        Composition.navigate(output,"emoji")
+        Composition.dismissOn(output,"emoji")
         started = true;
         copied = "";
         requestedVisible = true;

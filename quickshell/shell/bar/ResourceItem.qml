@@ -8,17 +8,23 @@ Rectangle {
     required property string icon
     required property string label
     required property var value
+    required property string destination
+    TapHandler {onTapped:Monitor.open(root.destination,"","",root.Window.window?.screen?.name||"")}
+    property bool stacked: false
     property string unit: "%"
     property color accent: Theme.primary
     readonly property string reading: value == null ? "—" : value + unit
-    implicitWidth: content.width + 12
-    implicitHeight: 26
+    implicitWidth: content.width + (stacked ? 4 : 12)
+    implicitHeight: stacked ? 38 : 26
     radius: 8
     color: hover.hovered ? Theme.high : "transparent"
-    Row {
+    Grid {
+        columns: root.stacked ? 1 : 2
+        horizontalItemAlignment: Grid.AlignHCenter
+        verticalItemAlignment: Grid.AlignVCenter
         id: content
         anchors.centerIn: parent
-        spacing: 5
+        spacing: root.stacked ? 0 : 5
         Text {
             text: root.icon
             color: root.value >= 90 ? Theme.error : root.accent
@@ -27,12 +33,11 @@ Rectangle {
         }
         GlyphLabel {
             scope: "metrics"
-            height: root.height - 4
+            height: root.stacked ? 16 : root.height - 4
             text: root.reading
             color: Theme.textColor
             font.family: Theme.mono
             font.pixelSize: 12
-            anchors.verticalCenter: parent.verticalCenter
         }
     }
     Rectangle {

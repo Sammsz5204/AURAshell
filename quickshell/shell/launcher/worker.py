@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(root/'utilities'))
 sys.path.insert(0,str(root/'apps/files/backend'))
 from files import results
-from processes import processes
+
 
 running = {}
 output = threading.Lock()
@@ -21,8 +21,6 @@ def run(req, stop):
     try:
         if op=='files':
             rows=results(req,stop)
-        elif op=='process':
-            rows=processes(req['query'],req['limit'],stop)
         elif op=='thumb':
             from preview import thumbnail
             rows=[thumbnail(req['path'])]

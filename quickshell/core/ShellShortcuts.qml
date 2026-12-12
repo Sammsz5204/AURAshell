@@ -22,7 +22,7 @@ Scope {
     IpcHandler {
         target: "maintenance"
         function reload(): void { Quickshell.reload(false) }
-        function busy(): bool { return Notices.locked || Files.busy || Utilities.recording || Utilities.busy || Utilities.editing || Appearance.saving }
+        function busy(): bool { return Notices.locked || Files.busy || Monitor.recording || Utilities.recording || Utilities.busy || Utilities.editing || Appearance.saving }
     }
     IpcHandler {
         target: "panels"

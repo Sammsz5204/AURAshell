@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "Drafts.js" as Drafts
 import "TypeStyle.js" as Styles
 
 Scope {
@@ -20,18 +21,16 @@ Scope {
     function save(key, style) {
         if (pending || !Styles.components.some(row => row[0] === key)) return
         const clean=Styles.clean(style)
-        if (JSON.stringify(clean)===JSON.stringify(scopes[key] || {})) {
+        if (Drafts.equal(clean,scopes[key] || {})) {
             finished(true)
             return
         }
         pending = Object.assign({}, scopes, { [key]: clean })
-        file.setText(JSON.stringify({version:1, scopes:pending}))
+        file.commit({version:1, scopes:pending})
     }
-    FileView {
+    ConfigFile {
         id: file
         path: Quickshell.stateDir + "/typography.json"
-        blockLoading: true
-        printErrors: false
         onLoaded: {
             try {
                 const input = JSON.parse(text())
@@ -41,11 +40,11 @@ Scope {
                 store.scopes = next
             } catch (e) { console.warn("Typography", e.message) }
         }
-        onSaved: {
+        onCommitted: {
             store.scopes = store.pending
             store.pending = null
             store.finished(true)
         }
-        onSaveFailed: { store.pending = null; store.finished(false) }
+        onFailed: { store.pending = null; store.finished(false) }
     }
 }

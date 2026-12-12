@@ -22,6 +22,11 @@ Flickable {
             font.pixelSize: 30
             font.weight: Font.Bold
         }
+        ChoiceButton {
+            visible: !!DesktopPrefs.saveError
+            text: "Falha ao salvar · Tentar novamente"
+            onClicked: DesktopPrefs.save()
+        }
         MusicLabel {
             text: "Biblioteca · " + Music.count + " faixas"
             color: MusicPalette.accent

@@ -1,5 +1,8 @@
 -- AURA utility shortcuts. Only named actions may dispatch a command.
 local commands = {
+    gaming="gaming toggle", games="gaming hub",
+    monitor="monitor toggle",
+    reveal="composition reveal", barstudio="composition studio",
     launcher="panels launcher",
     files="files toggle", region="utilities region", desktop="utilities desktop", window="utilities window",
     clipboard="utilities clipboard", color="utilities color", record="utilities record",

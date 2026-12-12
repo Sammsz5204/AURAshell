@@ -14,8 +14,7 @@ LayoutLibrary {
         previousName = oldName
         selectedWidget = ""
         feedback = ""
-        editing = Desktop.clean(layout)
-        editing.enabled = true
+        editing = Object.assign({}, Desktop.clean(layout), {enabled: true})
     }
     function place(id,x,y,w,h) {
         if (!editing) return

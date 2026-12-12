@@ -289,6 +289,7 @@ ColumnLayout {
             ColumnLayout {
                 Layout.fillWidth: true
                 visible: root.tab === 6
+                ChoiceButton { text: "Aura Monitor · Preferências"; onClicked: Monitor.open("settings") }
                 Label {
                     text: Quickshell.screens.map(s => s.name + " · " + s.width + " × " + s.height).join("\n")
                 }

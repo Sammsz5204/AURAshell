@@ -9,40 +9,29 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 
-PanelWindow {
+FluidWindow {
     id: root
 
     required property var modelData
     screen: modelData
 
-    anchors {
-        top: true
-        bottom: true
-        right: true
-    }
-
-    WlrLayershell.namespace: "qs-emoji"
-    implicitWidth: 360
-    color: "transparent"
-    exclusionMode: ExclusionMode.Ignore
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: root.requestedVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-    // ---------------- mostrar/esconder (mesmo padrao dos outros popups) --
-    readonly property bool requestedVisible: EmojiPickerState.requestedVisible
-    property bool closing: false
-    visible: requestedVisible || closing
-
-    onRequestedVisibleChanged: {
-        if (requestedVisible) {
+    surfaceKey:"emoji"
+    panelWidth:330
+    panelHeight:Math.min(750,sh-72)
+    alignRight:true
+    homeY:(sh-panelHeight)/2
+    interactive: true
+    function dismiss() { EmojiPickerState.close() }
+    layerName:"qs-emoji"
+    requestedVisible:EmojiPickerState.requestedVisible && Composition.route("emoji",Composition.focused)===modelData?.name
+    onShowingSurfaceChanged: {
+        if (showingSurface) {
             prepareEmojiFont();
-            closing = false;
+
             searchInput.text = "";
             keyboardSelection = false;
             grid.currentIndex = 0;
             Qt.callLater(() => searchInput.forceActiveFocus());
-        } else {
-            closing = true;
         }
     }
 
@@ -83,40 +72,10 @@ PanelWindow {
 
     // ---------------- pill/painel ----------------
     Item {
-        id: slideWrap
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        width: Math.min(340, parent.width)
-
-        property real hiddenOffset: width + 20
-        x: parent.width - width + (root.requestedVisible ? 0 : hiddenOffset)
-        opacity: root.requestedVisible ? 1 : 0
-
-        // x e' "spatial" (posicao) -> mola de verdade. opacity e'
-        // "effects" -> duration+easing, sem mola (ver Motion.qml).
-        Behavior on x {
-            enabled: !Motion.reduced
-            SpringAnimation {
-                spring: Motion.spatialDefault.spring
-                damping: Motion.spatialDefault.damping
-                mass: Motion.spatialDefault.mass
-            }
-        }
-        Behavior on opacity {
-            NumberAnimation { duration: Motion.effectsDefault; easing.type: Motion.effectsEasing }
-        }
-
-        onOpacityChanged: if (opacity === 0 && root.closing) root.closing = false
-
-        Rectangle {
-            anchors.fill: parent
-            anchors.topMargin: 10
-            anchors.bottomMargin: 10
-            anchors.rightMargin: 10
-            color: Theme.low
-            radius: 19
-            border.width: 0
-
+        parent:root.viewport
+        anchors.fill:parent
+        Item {
+            anchors.fill:parent
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 14

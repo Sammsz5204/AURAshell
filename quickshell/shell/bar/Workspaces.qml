@@ -10,7 +10,7 @@ import Quickshell.Hyprland
 Item {
     id: group
     required property var screen
-    readonly property var monitor: Hyprland.monitorFor(screen)
+    readonly property var monitor: screen?Hyprland.monitorFor(screen):null
     readonly property int current: monitor?.activeWorkspace?.id ?? 0
     readonly property var workspaces: Hyprland.workspaces.values
     // A session-seeded shuffle gives the five numbers distinct, stable silhouettes on every output.
@@ -25,20 +25,23 @@ Item {
             pool[i] = pool[j];
             pool[j] = shape;
         }
-        return pool.slice(0, 5);
+        return pool.slice(0, amount);
     }
     property int cell: 30
-    implicitWidth: cell * 5 + 6
-    implicitHeight: 32
+    property bool vertical:false
+    property int amount:5
+    implicitWidth: vertical?32:cell*amount+6
+    implicitHeight: vertical?cell*amount+6:32
     Rectangle {
         anchors.fill: parent
         radius: height / 2
         color: Theme.surface
     }
-    Row {
-        x: 3
+    Grid {
+        columns:group.vertical?1:group.amount
+        x:group.vertical?0:3;y:group.vertical?3:0
         Repeater {
-            model: 5
+            model: group.amount
             AbstractButton {
                 id: button
                 required property int index
@@ -46,8 +49,8 @@ Item {
                 readonly property var space: group.workspaces.find(w => w.id === number) ?? null
                 readonly property int windows: space?.toplevels.values.length ?? 0
                 readonly property bool chosen: group.current === number
-                width: group.cell
-                height: group.height
+                width: group.vertical?32:group.cell
+                height: group.vertical?group.cell:32
                 hoverEnabled: true
                 Accessible.name: "Área de trabalho " + number + " · " + windows + (windows === 1 ? " janela" : " janelas")
                 Accessible.selected: chosen
@@ -101,10 +104,11 @@ Item {
         width: 10
         height: 2
         radius: 1
-        y: group.height - 3
+        y: group.vertical?3+group.cell*group.current-2:group.height-3
+        Behavior on y {enabled:Motion.allowed("selections");PanelSpring{}}
         color: Theme.secondary
-        x: 3 + (group.cell - width) / 2 + group.cell * (group.current - 1)
-        visible: group.current >= 1 && group.current <= 5
+        x: group.vertical?11:3 + (group.cell - width) / 2 + group.cell * (group.current - 1)
+        visible: group.current >= 1 && group.current <= group.amount
         Behavior on x {
             enabled: group.visible && Motion.allowed("selections")
             PanelSpring {}

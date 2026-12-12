@@ -86,7 +86,7 @@ Scope {
         const stamp=Date.now(), key="recording-"+stamp.toString(36)+"-"+(++serial)
         const row={key:key,id:0,stamp:stamp,app:"AURA",title:"Gravação salva",body:path.split("/").pop(),icon:"media-record",desktopEntry:"",urgency:1,unread:!centerOpen,transient:false,recordingFile:path}
         records=[row,...records]
-        if(!locked && !centerOpen && !controlsScreen && !prefs.dnd && !prefs.mutedApps.includes("AURA"))banners=[key,...banners]
+        if(Gaming.permits("AURA",false) && !locked && !centerOpen && !controlsScreen && !prefs.dnd && !prefs.mutedApps.includes("AURA"))banners=[key,...banners]
         if(!banners.includes(key))trim();else archive()
     }
     function snapshot(n, key, stamp, unread) {
@@ -140,7 +140,7 @@ Scope {
             [key]: n
         });
         records = [rec, ...records.filter(r => r.key !== key)];
-        if (!locked && !centerOpen && !controlsScreen && !prefs.dnd && !prefs.mutedApps.includes(rec.app) && !n.lastGeneration) {
+        if (Gaming.permits(rec.app,rec.urgency===NotificationUrgency.Critical) && !locked && !centerOpen && !controlsScreen && !prefs.dnd && !prefs.mutedApps.includes(rec.app) && !n.lastGeneration) {
             banners = [key, ...banners];
             if (prefs.sounds && !n.hints["suppress-sound"])
                 Quickshell.execDetached(["paplay", "/usr/share/sounds/freedesktop/stereo/message.oga"]);
@@ -157,6 +157,15 @@ Scope {
     onCenterOpenChanged: if (centerOpen) {
         banners = [];
         readAll();
+    }
+    Connections {
+        target: Gaming
+        function onQuietChanged() {
+            if (Gaming.quiet) hub.banners=hub.banners.filter(key=>{
+                const r=hub.records.find(row=>row.key===key)
+                return r && Gaming.permits(r.app,r.urgency===NotificationUrgency.Critical)
+            })
+        }
     }
     onPrefsChanged: {
         if (prefs.dnd)

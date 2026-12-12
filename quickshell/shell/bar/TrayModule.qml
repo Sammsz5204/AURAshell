@@ -18,8 +18,8 @@ BarIconStrip {
     delegate: Item {
         id: trayItem
         required property var modelData
-        width: root.cell
-        height: root.height
+        width: root.vertical ? root.width : root.cell
+        height: root.vertical ? root.cell : root.height
         Text {
             anchors.centerIn: parent
             visible: !trayImage.source.toString() || trayImage.status === Image.Error

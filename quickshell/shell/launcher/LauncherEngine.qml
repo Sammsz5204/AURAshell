@@ -69,7 +69,26 @@ Scope {
             return false;
         return p.universal && needle.length >= p.min;
     }
+    property int processToken:0
+    function cancelProcess(){
+        if(processToken)Metrics.send({op:"cancel",token:processToken})
+        processToken=0
+    }
+    Connections {
+        target:Metrics
+        function onFound(token,rows){
+            if(token!==engine.processToken || !engine.active)return
+            const p=LauncherConfig.get("process")
+            const items=rows.map(x=>Providers.process(p,x,engine))
+            if(["cpu","memory","memoria","ram"].includes(engine.needle)){
+                const sort=engine.needle==="cpu"?"cpu":"memory"
+                items.unshift(Providers.row(p,sort,sort==="cpu"?"Maior uso de CPU":"Maior uso de memória","Aura Monitor",[["inspect","Abrir processos"]],{sort},{score:120}))
+            }
+            engine.accept("process",items)
+        }
+    }
     function release() {
+        cancelProcess()
         delay.stop();
         timeout.stop();
         thumbLater.stop();
@@ -102,7 +121,20 @@ Scope {
         Qt.callLater(search)
     onPinsChanged: if (ready && active)
         search()
+    readonly property var games: GameLibrary
+    Connections {
+        target: GameLibrary
+        enabled: engine.active && !!engine.buckets.games
+        function onEntriesChanged() { Qt.callLater(engine.refreshGames) }
+    }
+    function refreshGames() {
+        const p=LauncherConfig.get("games")
+        if (!active || !buckets.games || !enabled(p)) return
+        buckets.games=Providers.rank(p,Providers.local(p,engine),engine)
+        publish()
+    }
     function search() {
+        cancelProcess()
         sourceId = parsed.id;
         needle = Registry.fold(parsed.q);
         home = !sourceId && !needle;
@@ -139,6 +171,7 @@ Scope {
             musicToken = 0;
         }
         for (const p of sources) {
+            if (p.id==="games") GameLibrary.ensure()
             if (p.id === "clipboard" && !reading) {
                 if (sourceId)
                     issue = "Histórico desativado em Utilitários";
@@ -238,6 +271,10 @@ Scope {
         onTriggered: {
             for (const id of Array.from(engine.pending)) {
                 const p = LauncherConfig.get(id);
+                if(id==="process"){
+                    engine.processToken=Metrics.find(engine.parsed.q,p.limit)
+                    continue
+                }
                 if (id === "music") {
                     if (!Music.online)
                         engine.accept(id, [], "MPD indisponível");
@@ -357,7 +394,7 @@ Scope {
             if (engine.active && engine.outbox.length)
                 worker.running = true;
             else if (engine.active)
-                for (const id of ["files", "process"])
+                for (const id of ["files"])
                     engine.accept(id, [], "Fonte indisponível");
         }
         onStarted: {
@@ -390,8 +427,10 @@ Scope {
                         engine.issue = "Entrada não localizada";
                     return;
                 }
-                const p = LauncherConfig.get(r.op);
-                engine.accept(r.op, r.rows.map(v => r.op === "files" ? Providers.file(p, v) : Providers.process(p, v, engine)), r.error);
+                if(r.op==="files"){
+                    const p=LauncherConfig.get("files");
+                    engine.accept("files",r.rows.map(v=>Providers.file(p,v)),r.error);
+                }
             }
         }
     }

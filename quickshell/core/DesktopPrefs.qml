@@ -12,6 +12,8 @@ Scope {
                 recordPreset:0, videoHeight:720, fps:30, bitrate:3500, videoDirectory:"", systemAudio:true, microphone:false,
                 timers:"[]", stopwatch:"{}", fileSearch:false
             },
+            gaming: {config:"{}",profiles:"[]",favorites:[],recent:[],registered:[]},
+            monitor: {config:"{}", layouts:"[]", selected:"Hardware"},
             launcher: {
                 options: "{}", usage: "[]", bookmarks: "[]", favorites: []
             },
@@ -60,7 +62,7 @@ Scope {
                 mutedApps: []
             }
         })
-    readonly property bool saved: file.loaded
+    readonly property bool saved: file.loaded || !!file.persisted
     property var values: defaults
     readonly property var limits: ({
             defaultView:[0,2], iconSize:[44,156], sidebarWidth:[154,285],panelW:[360,7680],panelH:[310,4320],
@@ -111,17 +113,28 @@ Scope {
         });
         save();
     }
+    property string saveError: ""
+    // Edits remain live. Serialize writes and coalesce changes arriving while
+    // the previous snapshot is in flight. No work is scheduled while idle.
+    property var writing: null
     function save() {
-        file.setText(JSON.stringify({
-            version: 1,
-            groups: values
-        }));
+        if (writing) return
+        writing = values
+        saveError = ""
+        file.commit({version:1,groups:writing})
     }
-    FileView {
+    ConfigFile {
         id: file
         path: Quickshell.stateDir + "/desktop-preferences.json"
-        printErrors: false
-        blockLoading: true
+        onCommitted: {
+            const again = prefs.writing !== prefs.values
+            prefs.writing = null
+            if (again) prefs.save()
+        }
+        onFailed: reason => {
+            prefs.writing = null
+            prefs.saveError = "Falha ao salvar · " + reason
+        }
         onLoaded: {
             try {
                 const doc = JSON.parse(text());
@@ -140,6 +153,5 @@ Scope {
                 console.warn("AURA preferences", e.message);
             }
         }
-        onSaveFailed: error => console.warn("AURA preferences", FileViewError.toString(error))
     }
 }
