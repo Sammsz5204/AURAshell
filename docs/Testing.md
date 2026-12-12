@@ -2,6 +2,34 @@
 
 Run from the checkout as the desktop user.
 
+## Startup
+
+Run `python3 -B tests/session.py --startup /tmp/aura-startup-run` with a fresh output path. Add `--baseline /path/to/trusted-XIII.VII` for the earlier layout. The nested session uses the standard test prerequisites below plus Hyprpaper. Test-only probes in the temporary copy report the first startup swap, packed bar frame, keyboard focus and reveal finish. The harness records process CPU ticks and sampled PSS, writes `measurements.json` and captures the settings pages and a timestamped desktop sequence. The isolated fault cases delay or withhold readiness only in the temporary copy.
+
+A cold run clears the private QML cache, leaving OS caches alone. Timing runs exclude screen recording. Test a real login separately on the intended monitors. See the [startup notes](Startup.md) for scope and limitations.
+
+## Launcher playback
+
+Use a fresh output directory for each run. The harness refuses a root session. It creates a private home, compositor, session bus, audio sink, MPD and test media. These modes use QtTest, ffmpeg, mpc, Python D-Bus and PyGObject, paplay, CAVA and grim in addition to the standard test prerequisites. They do not install packages. For a paired test, pass `--baseline /path/to/trusted/source` before the output directory. A baseline must expose the XIII.VI shell structure.
+
+```sh
+python3 -B tests/session.py --playback matrix /tmp/aura-matrix-1
+python3 -B tests/session.py --playback input /tmp/aura-input-1
+python3 -B tests/session.py --playback inspect /tmp/aura-ablation
+python3 -B tests/session.py --playback render /tmp/aura-clipping
+python3 -B tests/session.py --playback costs /tmp/aura-costs
+python3 -B tests/session.py --playback stress /tmp/aura-correctness
+python3 -B tests/session.py --playback visual /tmp/aura-motion
+python3 -B tests/session.py --playback focus /tmp/aura-focus
+python3 -B tests/session.py --playback enter /tmp/aura-enter
+# After performing the second input and matrix runs in fresh directories
+python3 -B tests/playback_report.py --input /tmp/aura-input-{1,2} --matrix /tmp/aura-matrix-{1,2}
+```
+
+Run timings sequentially on an otherwise quiet desktop. Repeat matrix and input at least twice per build. Matrix has lightweight IPC probes. Input adds signal, lifetime and swap counters. Inspect holds wave movement for one comparison. Render removes the clip only in a disposable copy. Costs adds 600 desktop entries and instruments matching, ranking, publication and file IPC. Stress requires the new implementation. It injects a late file response and checks playback isolation, real key events, scrolling, analyzer reuse and cleanup, theme changes, gaming and concurrent Files activity with Monitor pinned. Visual saves PNG sequences without timing assertions. Focus checks 16 normal openings. Enter withholds the initial exclusive keyboard request on four test layers and requires recovery each time. See [measurement definitions](Performance.md) before interpreting callback times.
+
+## Core regression suite
+
 ```sh
 python3 -B tests/validate.py
 python3 -B tests/inventory.py
@@ -29,3 +57,48 @@ For manual release validation, inspect the complete Quickshell warning log, chec
 Run `python3 -B tests/session.py --regress` for only the functional shell checks, including the independent clipboard reader. Run `python3 -B tests/session.py --launcher` for the shorter launcher workload. Add `--baseline /absolute/path/to/trusted-X.V` to run the same IPC sequence on an older checkout first. Both paths must be sources you trust. The runner uses a new output directory, a generated MPD library, a local cover and temporary documents.
 
 Inspect `launcher.json` and `home.png`. The three opening times include IPC and compositor map detection. Round trips include the IPC client. XI records [first result ms, completion ms, count] at the model level, with -1 meaning no result. The first lookup in each source includes its lazy setup. The test also checks restricted arithmetic, unavailable clipboard history, prefix changes, Unicode, selection after cancellation and headless MPD playback. Process enumeration is scoped to the desktop user's UID and may include processes outside the nested session. Do not publish screenshots without reviewing them.
+
+## Monitor
+
+```sh
+python3 -B tests/test_monitor.py
+python3 -B tests/session.py --monitor
+python3 -B tests/session.py --launcher
+```
+
+Run as the desktop user. The unit tests exercise missing sensors, the kernel snapshot, cancellation of demand, simulated PID reuse, bounded exports and confirmed actions on two child sleep processes. The Monitor harness adds probes only in the private test copy. It measures the dashboard, paused charts, expanded and detailed pages, process view, recording and fifteen reopen cycles. It exercises process exit, filtering, grouping, Studio import and export, layout persistence, output removal, the launcher, reduced motion and lock refusal. It locks only the temporary compositor. It never enters a password.
+
+The session shares the host kernel, so process lists can include other same-user applications. Inspect screenshots locally before sharing. The aggregate report excludes process names and command lines. See [performance methodology](Performance.md).
+
+## Composition
+
+Run from a signed-in Wayland session as the desktop user. Use fresh result directories. A comparison checkout must be a trusted XII installation.
+
+```sh
+python -B tests/validate.py
+python -B tests/session.py /tmp/aura-xiii-gallery --composition
+python -B tests/session.py /tmp/aura-xiii-idle --surfaces --baseline /path/to/trusted-XII
+```
+
+The optional Node test exercises the runtime JS planner with real schema values. The composition session uses private Hyprland outputs, state, fixtures, MPD and audio. It probes actual masks and compositor reservations, edits a draft, imports and exports JSON, exercises 30 short toggles, records PNG sequences and checks profile persistence through restart. The editor probes call the underlying actions. They do not generate physical mouse events. The compositor's own animation can alter the captured frames. Inspect the PNGs and qs.log even if all assertions pass. The idle comparison runs XII, XIII, XIII, XII (or XIII, XII, XII, XIII with `--reverse-order`) with four-second settled windows and counts the bar window's frameSwapped signals. It uses a test-only IPC hook. No hooks are installed into the live shell.
+
+## Cohesion
+
+Run `python3 -B tests/session.py /path/to/new-results --cohesion` in a Wayland desktop. The test uses a temporary home. It creates a deliberate directory collision at its own copy of composition.json, checks the error and retained draft, then restores that fixture and retries. The expected warning appears in transactions.log. Additional checks use real layer addresses, slider signals, a fullscreen Qt client where available, interruption, two headless outputs, profile switching, launch results and intermediate PNG samples. The probes only exist in the test copy.
+
+With `--surfaces --baseline /path/to/trusted-XIII`, the harness alternates four starts, measures layer map and unmap, and switches between controls and settings five times in each direction. It samples memory again after closing. Run the measurements separately from other graphical workloads.
+
+## Fluidity and gaming
+
+In the checkout, choose fresh output paths. Replace the baseline path with a trusted XIII.V checkout. Each command starts an isolated desktop. Keep other tests and recordings stopped during timing runs.
+
+```sh
+python3 -B tests/session.py --fluidity /tmp/aura-host
+python3 -B tests/session.py --gaming /tmp/aura-games
+python3 -B tests/session.py --surfaces --baseline /path/to/trusted-XIII.V /tmp/aura-forward
+python3 -B tests/session.py --surfaces --baseline /path/to/trusted-XIII.V --reverse-order /tmp/aura-reverse
+```
+
+The fluidity harness samples the compositor layer address, visible pose, focus, input and background while capturing ten navigation sequences. Compare the PNGs in order. The slow test preset makes travel easier to inspect. Run the cohesion checks above for all four edges, interrupted navigation, transactions and rollback. Retaining the originating layer namespace is expected during a replacement. Inspect the active provider to identify the destination.
+
+Gaming tests use a temporary Steam catalog, a desktop entry that creates a test marker and an inert fullscreen Qt window. No real game is required. The tests exercise the optional HUD, preferences, launcher, work reduction, reload, exclusions and restoration. The two surface runs alternate baseline and candidate versions in opposite orders. The IPC clock includes process and handler time. FrameAnimation intervals are application callbacks, with no direct measure of scanout or game FPS.

@@ -1,11 +1,6 @@
 pragma ComponentBehavior: Bound
-import qs.apps.music
 import qs.core
-import qs.shell.bar
-import qs.shell.desktop
 import qs.shell.notifications
-import qs.shell.panels
-import qs.tools
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -27,52 +22,43 @@ Scope {
         }
     }
 
-    Variants {
-        model: Quickshell.screens
-
-        Bar {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        VolumeOsd {}
-    }
-
-    Variants {
-        model: Quickshell.screens
-
-        EmojiPicker {}
-    }
-
-    Variants {
-        model: (DesktopLayouts.layout.enabled || !!DesktopLayouts.editing) && !Notices.locked ? Quickshell.screens : []
-        DesktopSurface {}
-    }
-
-    property var fileService: Files
-    property var musicService: Music
-    Loader {
-        active: Music.opened
-        source: active ? (Music.mini ? "apps/music/MusicMiniWindow.qml" : "apps/music/MusicWindow.qml") : ""
-        onStatusChanged: if (status === Loader.Error) Music.close()
-    }
-    property var timerService:TimeTools
-    property var clipboardService:ClipboardHistory
-    Loader {
-        active: !!Utilities.shot || !!Utilities.message || !!Utilities.page || Utilities.editing
-        source: active ? "tools/UtilitySurfaces.qml" : ""
-    }
-    // Atalho no hyprland.lua: hl.bind({ ..., action = "exec",
-    // command = "quickshell -p ~/.config/quickshell/ ipc call emoji toggle" })
-    IpcHandler {
-        target: "emoji"
-
-        function toggle(): void {
-            EmojiPickerState.toggle();
+    // Compile the desktop in parallel with the first frame. Session lock and privacy stay
+    // in the synchronous root even if the desktop fails to load.
+    PersistentProperties {
+        id: lifetime
+        reloadableId: "aura-process"
+        property bool started: false
+        onLoaded: {
+            desktop.prepare(started)
+            started = true
         }
     }
-
+    Variants {
+        model: Startup.running && !Notices.locked ? Quickshell.screens : []
+        StartupSurface {}
+    }
+    Loader {
+        id: desktop
+        // Let the loader thread parse imports early. Construct the finished
+        // tree together so Instantiator delegates can be measured immediately.
+        readonly property var definition: Qt.createComponent("DesktopShell.qml", Component.Asynchronous)
+        function prepare(reload) {
+            Startup.begin(reload ? "reload" : Quickshell.env("AURA_SESSION_START") === "1" ? "session" : "restart")
+            if (definition.status === Component.Loading)
+                definition.statusChanged.connect(install)
+            else install()
+        }
+        function install() {
+            if (definition.status === Component.Ready)
+                sourceComponent = definition
+            else if (definition.status === Component.Error) {
+                console.error(definition.errorString())
+                Startup.finish()
+            }
+        }
+        onLoaded: Startup.desktopLoaded = true
+        onStatusChanged: if (status === Loader.Error) Startup.finish()
+    }
     // ============================================================
     // Lockscreen — comeca DESTRAVADO (locked: false). So trava quando
     // chamado via IPC (bind do hyprland.lua) ou "qs -c quickshell ipc

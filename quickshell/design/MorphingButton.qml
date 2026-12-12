@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import qs.core
-import qs.shell.bar
 import QtQuick
 import QtQuick.Controls
 import M3Shapes
@@ -10,8 +9,6 @@ AbstractButton {
     property string glyph: ""
     property bool active: false
     property bool launcher: false
-    property bool starting: false
-    signal introFinished
     implicitWidth: text ? label.implicitWidth + 49 : 38
     implicitHeight: 32
     hoverEnabled: true
@@ -38,11 +35,10 @@ AbstractButton {
             height: 23
             active: button.launcher
             sourceComponent: Component {
-                StartupSplash {
-                    starting: button.starting
+                MaterialShape {
+                    animationDuration: Motion.effectsDefault
                     color: button.ink
-                    restingShape: button.active ? MaterialShape.Clover4Leaf : button.hovered ? MaterialShape.SoftBurst : MaterialShape.Cookie6Sided
-                    onFinished: button.introFinished()
+                    shape: button.active ? MaterialShape.Clover4Leaf : button.hovered ? MaterialShape.SoftBurst : MaterialShape.Cookie6Sided
                 }
             }
         }

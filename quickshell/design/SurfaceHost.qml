@@ -30,7 +30,7 @@ PanelWindow {
     visible: !!p && !Notices.locked
     WlrLayershell.namespace: origin
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: p?.interactive && (p.showingSurface || p.holdGrab)
+    WlrLayershell.keyboardFocus: !reoffer.running && p?.interactive && (p.showingSurface || p.holdGrab)
         ? (p.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
     mask: Region { id: hits }
     // A passive banner starts without keyboard focus. Wait for the first
@@ -49,8 +49,38 @@ PanelWindow {
         }
     }
     readonly property bool wantsGrab: !!p?.interactive && !p.pinned && p.grabReady && (p.showingSurface || p.holdGrab || Composition.offered(p))
+    // During a rapid remap the first swap can precede Wayland keyboard
+    // enter. Grabbing in that gap can strand an enabled but inactive field.
+    // Only retry an initial, exclusive launcher request, never a lost focus.
+    property bool mappedFrame: false
+    property bool triedFocus: false
+    property bool receivedInputFocus: false
+    readonly property bool awaitingEnter: origin === "qs-launcher" && p?.surfaceKey === "launcher"
+        && wantsGrab && !receivedInputFocus && !passive && mappedFrame
+    readonly property bool entered: !!surface.Window.window?.active
+    onEnteredChanged: if (awaitingEnter && entered) armed = true
+    Timer {
+        interval: 140
+        running: layer.awaitingEnter && !layer.entered && !layer.triedFocus
+        onTriggered: {
+            if (!layer.awaitingEnter || layer.entered || !layer.p?.showingSurface) return
+            layer.triedFocus = true
+            layer.armed = false
+            reoffer.start()
+        }
+    }
+    Timer {
+        id: reoffer
+        interval: 36
+        // Even if the compositor refuses focus, restore click-out dismissal.
+        onTriggered: if (layer.awaitingEnter) settleFocus.restart()
+    }
     onWantsGrabChanged: {
         if (!wantsGrab) {
+            reoffer.stop()
+            mappedFrame = false
+            receivedInputFocus = false
+            triedFocus = false
             settleFocus.stop()
             armed = false
         } else if (passive) settleFocus.restart()
@@ -58,7 +88,11 @@ PanelWindow {
     Connections {
         target: surface.Window.window
         enabled: layer.wantsGrab && !layer.passive && !layer.armed
-        function onFrameSwapped() { if (layer.wantsGrab) layer.armed = true }
+        function onFrameSwapped() {
+            if (!layer.wantsGrab || reoffer.running) return
+            layer.mappedFrame = true
+            if (!layer.awaitingEnter || layer.entered) layer.armed = true
+        }
     }
     HyprlandFocusGrab {
         windows: [layer,...(layer.p?.host?.windows || [])]

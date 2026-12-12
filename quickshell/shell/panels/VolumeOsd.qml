@@ -24,7 +24,15 @@ FluidWindow {
     Component.onCompleted:Qt.callLater(()=>initialized=true)
     function feedback(label){if(!initialized || Notices.locked || Utilities.shot || Composition.route("volume",Utilities.currentScreen())!==modelData?.name)return;caption=label;showing=true;hideTimer.restart()}
     Connections {target:Utilities;function onFeedback(caption){osd.feedback(caption)}}
-    Connections {target:Audio;function onSinkChanged(){if(Audio.sink)osd.feedback("Saída · "+(Audio.sink.description || Audio.sink.name))}}
+    // PipeWire announces its current sink when the graph first connects.
+    // Leave explicit volume and mute feedback available during the reveal.
+    Connections {
+        target: Audio
+        enabled: !Startup.running
+        function onSinkChanged() {
+            if (Audio.sink) osd.feedback("Saída · " + (Audio.sink.description || Audio.sink.name))
+        }
+    }
     Connections {target:Audio.input?.audio || null;function onMutedChanged(){osd.feedback(Audio.input.audio.muted?"Microfone silenciado":"Microfone ativo")}}
     function reveal() {
         caption=""

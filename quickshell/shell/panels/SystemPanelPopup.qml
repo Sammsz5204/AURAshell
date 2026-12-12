@@ -302,11 +302,11 @@ PanelFrame {
                     Loader {
                         id: media
                         Layout.fillWidth: true
-                        visible: !!item?.available
-                        asynchronous: true
-                        Component.onCompleted: setSource("MediaDeck.qml", {
-                            watching: Qt.binding(() => !panel.inSettings && panel.requestedVisible)
-                        })
+                        // Incubating an unavailable deck could outlive the controls
+                        // during a fast Settings handoff. Keep art decoding async.
+                        active: panel.requestedVisible && !panel.inSettings && MediaSession.available
+                        visible: active
+                        sourceComponent: MediaDeck { watching: media.active }
                     }
                     PanelNotices {
                         Layout.fillWidth:true;Layout.topMargin:3

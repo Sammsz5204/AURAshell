@@ -32,6 +32,8 @@ PanelFrame {
     content: FocusScope {
         id: page
         focus: true
+        onEnabledChanged: if (enabled && panel.showingSurface && visible)
+            query.forceActiveFocus()
         readonly property var results: engine.results
         readonly property bool narrow: width < 650
         readonly property bool small: height < 465
@@ -67,7 +69,9 @@ PanelFrame {
             query.forceActiveFocus();
         }
         onPaletteChanged: if (palette) {
-            grid.currentIndex = Math.max(0, sources.findIndex(p => p.id === engine.sourceId));
+            Qt.callLater(() => {
+                if (palette) grid.currentIndex = Math.max(0, sources.findIndex(p => p.id === engine.sourceId));
+            });
             query.forceActiveFocus();
         }
         function reset() {
@@ -201,10 +205,9 @@ PanelFrame {
                 panel.requestedVisible = false;
                 Files.open(path, true);
             }
-            onResultsChanged: Qt.callLater(function () {
-                if (engine.index >= 0)
-                    list.positionViewAtIndex(engine.index, ListView.Contain);
-            })
+            // Provider completions must not pull a user back to the selection
+            // while they scroll. Keyboard selection already calls page.select.
+            onInputChanged: if (engine.active && list) list.positionViewAtBeginning()
         }
         LauncherActions {
             id: router
@@ -258,6 +261,10 @@ PanelFrame {
                     }
                     AuraSearchField {
                         id: query
+                        // Window activation can be transient while this field is
+                        // still disabled by the entrance transition.
+                        onActiveFocusChanged: if (activeFocus && panel.showingSurface && panel.display)
+                            panel.display.receivedInputFocus = true
                         Layout.fillWidth: true
                         Layout.minimumWidth: 28
                         focus: true
@@ -370,10 +377,12 @@ PanelFrame {
             }
             Loader {
                 Layout.fillWidth: true
-                active: engine.active && panel.opts.playing && MediaSession.available && !page.small && (engine.home || engine.sourceId === "music")
-                visible: active
+                // A query can hide and restore the transport many times. Keep
+                // one instance only while this open page has a media source.
+                active: engine.active && panel.opts.playing && MediaSession.available && !page.small
+                visible: active && (engine.home || engine.sourceId === "music")
                 sourceComponent: LauncherPlayer {
-                    watching: engine.active
+                    presented: panel.showingSurface
                     spectrum: !Gaming.minimal && panel.opts.spectrum
                 }
             }
@@ -392,6 +401,7 @@ PanelFrame {
                         anchors.fill: parent
                         clip: true
                         spacing: 2
+                        reuseItems: !engine.reading
                         model: ScriptModel {
                             values: page.results
                         }
@@ -552,7 +562,7 @@ PanelFrame {
                 clip: true
                 cellWidth: width / Math.max(1, Math.floor(width / 182))
                 cellHeight: 50
-                model: page.sources
+                model: page.palette ? page.sources : []
                 delegate: ChoiceButton {
                     required property var modelData
                     width: grid.cellWidth - 5

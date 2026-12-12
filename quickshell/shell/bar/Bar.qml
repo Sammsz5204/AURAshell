@@ -39,7 +39,8 @@ Scope {
     readonly property bool launching: launcherPanel.requestedVisible
     readonly property bool reading: noticePanel.requestedVisible
     readonly property bool controlling: systemPanel.requestedVisible && !systemPanel.inSettings
-    property alias finished: startup.finished
+    readonly property bool startupReady: Startup.waiting && windows.length === layout.lanes.length
+        && windows.every(w => !w.visible || w.startupPainted)
     property bool awake: false
     property var hovered: []
     function wake() {
@@ -200,11 +201,6 @@ Scope {
             for (const p of [launcherPanel, systemPanel, noticePanel, detail, gamePanel])
                 p.requestedVisible = false;
         }
-    }
-    PersistentProperties {
-        id: startup
-        reloadableId: "startup-" + bar.output
-        property bool finished: false
     }
     WallpaperTransition {
         screen: bar.screen

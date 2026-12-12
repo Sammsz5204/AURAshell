@@ -29,5 +29,7 @@ with tempfile.TemporaryDirectory() as folder:
             continue
         counts[kind] = counts.get(kind,0)+1
     print("Syntax checked",counts,flush=True)
-    for test in ['tests/test_foundation.py','tests/test_launcher.py','quickshell/apps/files/backend/test_operations.py']:
+    for test in ['tests/test_games.py','tests/test_foundation.py','tests/test_launcher.py','tests/test_monitor.py','quickshell/apps/files/backend/test_operations.py']:
         run(sys.executable,'-B',test)
+if shutil.which("node"):
+    run("node","tests/test_composition.js")

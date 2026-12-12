@@ -8,6 +8,15 @@ import "../../core/Geometry.js" as G
 
 PanelWindow {
     id: strip
+    contentItem.opacity: Startup.barOpacity
+    property bool startupPainted: false
+    Connections {
+        target: Startup.waiting && !strip.startupPainted ? plate.Window.window : null
+        function onFrameSwapped() {
+            if (strip.lane && strip.lane === strip.packedLane)
+                strip.startupPainted = true
+        }
+    }
     required property var host
     required property int index
     readonly property var lane: host.layout.lanes[index] || null

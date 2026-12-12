@@ -12,6 +12,9 @@ insert(q/'shell.qml','target: "bench"','''
         function enableHistory():void{DesktopPrefs.set("utilities","history",true)}
         function historyCount():int{return ClipboardHistory.rows.length}
         function monitor():string{return JSON.stringify([Metrics.sample.cpu, Metrics.sample.memory, Metrics.sample.uptime, NetworkRoute.consumers])}
+        function emojiReady():bool{
+            return Composition.panels.some(p=>p?.surfaceKey==="emoji" && p.showingSurface && p.viewport.activeFocus)
+        }
         function emoji():void{EmojiPickerState.copy({e:"🥀"})}
         function editor():void{Utilities.editing=true}
         function hide():void{Utilities.closePanels();Utilities.page=""}
@@ -77,14 +80,18 @@ try:
  show('aura-notice-banners')
  ipc('panels','notifications');show('aura-notifications');hide('aura-notifications')
  check('notification banner and center')
- for i in [0,1,3,4,5,7,9,10,11,12]:
-  probe('setup',i);show('aura-settings');time.sleep(.5);hide('aura-settings')
+ for i in [0,1,3,4,5,7,9,10,11,12]+([13] if (q/'core/Composition.qml').is_file() else []):
+  probe('setup',i);show('qs-control-center');time.sleep(.5);hide('qs-control-center')
   check('settings page '+str(i))
  probe('light',1);time.sleep(.45)
  ipc('panels','controls');show('qs-control-center');capture('qs-control-center',output/'light.png');hide('qs-control-center')
  probe('enableHistory');time.sleep(1.3)
- ipc('emoji','toggle');show('qs-emoji');probe('emoji');time.sleep(.6)
- check('emoji clipboard',shot().decode()=='🥀')
+ ipc('emoji','toggle');show('qs-emoji')
+ wait(lambda:probe('emojiReady')=='true')
+ probe('emoji');time.sleep(.6)
+ payload=shot()
+ print('Private emoji payload length',len(payload),flush=True)
+ check('emoji clipboard',payload=='🥀'.encode())
  if layer('qs-emoji'):ipc('emoji','toggle')
  ipc('utilities','desktop');show('aura-capture-preview')
  status=json.loads(ipc('utilities','status'))
@@ -112,13 +119,17 @@ try:
  dest=home/'launcher-transfer';dest.mkdir()
  probe('transfer',home/'large',dest)
  wait(lambda:st()['jobs']>0 or (dest/'large').exists())
- ipc('panels','launcher');show('qs-launcher')
+ source=layer('aura-files')['address']
+ ipc('panels','launcher')
+ wait(lambda:'target benchSearch' in run('qs','-p',q,'ipc','show'))
+ check('Files to Launcher keeps the native layer',layer('aura-files')['address']==source)
  print('Jobs during launcher',st()['jobs'],flush=True)
  check('concurrent calculator',int(ipc('benchSearch','find','c: 16*16'))==1)
- hide('qs-launcher')
+ hide('aura-files')
  wait(lambda:(dest/'large').exists() and not st()['jobs'],25)
  check('launcher transfer',len(list((dest/'large').iterdir()))==5000)
- check('launcher playback and clipboard',st()['play'] and shot().startswith(b'\x89PNG'))
+ check('launcher playback',st()['play'])
+ check('launcher clipboard',shot().startswith(b'\x89PNG'))
  ipc('files','close');time.sleep(.5)
  ipc('music','mini');time.sleep(.65)
  check('music mini',st()['music']);probe('player','close');time.sleep(.45)

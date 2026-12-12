@@ -48,12 +48,12 @@ Scope {
         if (sources.length > 1)
             selected = sources[(sources.indexOf(player || "mpd") + 1) % sources.length];
     }
-    onPlayerChanged: updatePosition()
-    onPlayingChanged: updatePosition()
+    onPlayerChanged: if (watching) updatePosition()
+    onPlayingChanged: if (watching) updatePosition()
     onWatchingChanged: if (watching) updatePosition()
     onMpdChanged: if (watching) updatePosition()
     Connections {
-        target: deck.player
+        target: deck.watching ? deck.player : null
         function onPositionChanged() {
             deck.updatePosition();
         }

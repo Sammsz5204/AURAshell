@@ -75,6 +75,7 @@ Scope {
         active: edge.thickness > 0 && !Notices.locked
         sourceComponent: PanelWindow {
             id: band
+            contentItem.opacity: Startup.barOpacity
             screen: edge.host.screen
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"

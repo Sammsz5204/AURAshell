@@ -73,9 +73,6 @@ Item {
         id: launch
         MorphingButton {
             launcher: true
-            starting: !unit.host?.finished
-            onIntroFinished: if (unit.host)
-                unit.host.finished = true
             text: unit.vertical || unit.spec.compact || unit.span < 650 ? "" : "Apps"
             Accessible.name: "Aplicativos"
             active: !!unit.host?.launching

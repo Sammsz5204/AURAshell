@@ -45,7 +45,7 @@ if not loaded then colors = dofile(config .. "/hypr/colors.lua") end
 hl.on("hyprland.start", function()
 	hl.exec_cmd("mpd")
 	hl.exec_cmd("hyprpaper")
-	hl.exec_cmd("sleep 2 && qs")
+	hl.exec_cmd("env AURA_SESSION_START=1 qs -n")
 	hl.exec_cmd("/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1")
 	hl.exec_cmd("mpd-discord-rpc")
 end)
@@ -357,6 +357,13 @@ hl.window_rule({
 	},
 
 	no_focus = true,
+})
+
+-- The shell owns the reveal. Avoid a second compositor fade over the wallpaper.
+hl.layer_rule({
+    name = "aura-startup",
+    match = { namespace = "^aura-startup$" },
+    no_anim = true,
 })
 
 -- Layer rules also return a handle.

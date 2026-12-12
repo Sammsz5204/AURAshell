@@ -87,9 +87,29 @@ class Launcher(unittest.TestCase):
                 if worker.poll() is None:
                     worker.terminate()
 
+    def test_emoji_worker(self):
+        with subprocess.Popen([sys.executable,"-B",Q/'shell/launcher/worker.py'],
+                              stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as worker:
+            def search(q):
+                print(json.dumps(dict(op="emoji",token=3,query=q,limit=16,recent=["🥀"])),
+                      file=worker.stdin,flush=True)
+                reply=json.loads(worker.stdout.readline())
+                self.assertEqual(reply['token'],3)
+                self.assertNotIn('error',reply)
+                return [r['e'] for r in reply['rows']]
+            try:
+                self.assertIn("🥀",search("flor murcha"))
+                self.assertIn("🥀",search(""))
+                self.assertLessEqual(len(search("a")),65)
+                for value in ["🇧🇷","❤️","👩🏽‍💻"]:
+                    self.assertIn(value,search(value))
+            finally:
+                worker.stdin.close()
+                worker.wait(timeout=4)
+
     def test_worker(self):
         (self.docs/'fixture name').touch()
-        requests = [dict(op="process",query="",limit=8,token=1),dict(op="cancel"),
+        requests = [dict(op="files",query="stale",roots=str(self.docs),limit=8,token=1),dict(op="cancel"),
                     dict(op="files",query="fixture",roots=str(self.docs),token=2)]
         with subprocess.Popen([sys.executable,"-B",Q/'shell/launcher/worker.py'],
                               stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True) as worker:

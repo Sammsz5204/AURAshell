@@ -7,6 +7,9 @@ Scope {
     id: palette
     property var generated: ({})
     FileView {
+        // Resolve the cached palette before Theme binds its first animated seed.
+        blockLoading: true
+        Component.onCompleted: text()
         path: Quickshell.shellPath("palette.generated.json")
         printErrors: false
         onLoadFailed: error => {

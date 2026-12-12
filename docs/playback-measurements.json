@@ -1,0 +1,4707 @@
+{
+  "installed": {
+    "cold": {
+      "requested": {
+        "n": 2,
+        "median": 104.0,
+        "p95": 130,
+        "p99": 130,
+        "maximum": 130
+      },
+      "focusSignal": {
+        "n": 2,
+        "median": 311.5,
+        "p95": 375,
+        "p99": 375,
+        "maximum": 375
+      },
+      "focus": {
+        "n": 2,
+        "median": 315.0,
+        "p95": 377,
+        "p99": 377,
+        "maximum": 377
+      },
+      "results": {
+        "n": 2,
+        "median": 152.0,
+        "p95": 187,
+        "p99": 187,
+        "maximum": 187
+      },
+      "interactive": {
+        "n": 2,
+        "median": 315.0,
+        "p95": 377,
+        "p99": 377,
+        "maximum": 377
+      },
+      "displayed": {
+        "n": 2,
+        "median": 315.0,
+        "p95": 377,
+        "p99": 377,
+        "maximum": 377
+      },
+      "afterRequest": {
+        "n": 2,
+        "median": 211.0,
+        "p95": 247,
+        "p99": 247,
+        "maximum": 247
+      },
+      "mapped": {
+        "n": 2,
+        "median": 292.115,
+        "p95": 348.97,
+        "p99": 348.97,
+        "maximum": 348.97
+      },
+      "close": {
+        "n": 2,
+        "median": 367.94,
+        "p95": 389.06,
+        "p99": 389.06,
+        "maximum": 389.06
+      },
+      "focused": 2
+    },
+    "warm": {
+      "requested": {
+        "n": 18,
+        "median": 82.0,
+        "p95": 186,
+        "p99": 186,
+        "maximum": 186
+      },
+      "focusSignal": {
+        "n": 18,
+        "median": 220.0,
+        "p95": 462,
+        "p99": 462,
+        "maximum": 462
+      },
+      "focus": {
+        "n": 18,
+        "median": 227.0,
+        "p95": 480,
+        "p99": 480,
+        "maximum": 480
+      },
+      "results": {
+        "n": 18,
+        "median": 178.0,
+        "p95": 401,
+        "p99": 401,
+        "maximum": 401
+      },
+      "interactive": {
+        "n": 18,
+        "median": 227.0,
+        "p95": 480,
+        "p99": 480,
+        "maximum": 480
+      },
+      "displayed": {
+        "n": 18,
+        "median": 227.0,
+        "p95": 479,
+        "p99": 479,
+        "maximum": 479
+      },
+      "afterRequest": {
+        "n": 18,
+        "median": 141.0,
+        "p95": 293,
+        "p99": 293,
+        "maximum": 293
+      },
+      "mapped": {
+        "n": 18,
+        "median": 193.845,
+        "p95": 462.6,
+        "p99": 462.6,
+        "maximum": 462.6
+      },
+      "close": {
+        "n": 18,
+        "median": 368.15,
+        "p95": 418.97,
+        "p99": 418.97,
+        "maximum": 418.97
+      },
+      "focused": 18
+    },
+    "firstVisible": [
+      [
+        377,
+        237,
+        279,
+        242,
+        345,
+        210,
+        273,
+        212,
+        214,
+        216
+      ],
+      [
+        253,
+        179,
+        185,
+        217,
+        204,
+        212,
+        479,
+        271,
+        331,
+        349
+      ]
+    ],
+    "spectrumSequence": [
+      71.6,
+      65.29
+    ],
+    "memory": {
+      "closed": [
+        {
+          "pss": 218.35,
+          "cpu": 0.5,
+          "resident": 3
+        },
+        {
+          "pss": 202.05,
+          "cpu": 0.0,
+          "resident": 3
+        }
+      ],
+      "openIdle": [
+        {
+          "pss": 284.44,
+          "cpu": 1.5,
+          "resident": 3
+        },
+        {
+          "pss": 265.25,
+          "cpu": 2.0,
+          "resident": 3
+        }
+      ],
+      "warmMemory": [
+        {
+          "pss": 278.22,
+          "cpu": 0.67,
+          "resident": 3
+        },
+        {
+          "pss": 262.99,
+          "cpu": 0.0,
+          "resident": 3
+        }
+      ],
+      "retained": [
+        {
+          "pss": 261.13,
+          "cpu": 0.5,
+          "resident": 3
+        },
+        {
+          "pss": 274.15,
+          "cpu": 0.0,
+          "resident": 3
+        }
+      ]
+    },
+    "interactions": {
+      "stopped-typing": {
+        "interval": {
+          "n": 190,
+          "median": 10.0,
+          "p95": 22,
+          "p99": 34,
+          "maximum": 40
+        },
+        "above15": 25,
+        "response": {
+          "n": 56,
+          "median": 10.0,
+          "p95": 32,
+          "p99": 93,
+          "maximum": 93
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 4.0,
+          "p95": 10,
+          "p99": 17,
+          "maximum": 17
+        },
+        "cpu": [
+          57.75,
+          56.89
+        ],
+        "gui": [
+          31.03,
+          27.59
+        ],
+        "render": [
+          12.93,
+          12.07
+        ],
+        "counters": {
+          "created": [
+            57,
+            57
+          ],
+          "destroyed": [
+            56,
+            56
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            28,
+            28
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "stopped-selection": {
+        "interval": {
+          "n": 144,
+          "median": 10.0,
+          "p95": 18,
+          "p99": 20,
+          "maximum": 27
+        },
+        "above15": 17,
+        "response": {
+          "n": 36,
+          "median": 10.0,
+          "p95": 18,
+          "p99": 18,
+          "maximum": 18
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.5,
+          "p95": 10,
+          "p99": 12,
+          "maximum": 12
+        },
+        "cpu": [
+          55.55,
+          48.48
+        ],
+        "gui": [
+          18.18,
+          16.16
+        ],
+        "render": [
+          18.18,
+          15.15
+        ],
+        "counters": {
+          "created": [
+            5,
+            5
+          ],
+          "destroyed": [
+            6,
+            6
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            2
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "stopped-scroll": {
+        "interval": {
+          "n": 157,
+          "median": 10,
+          "p95": 14,
+          "p99": 20,
+          "maximum": 24
+        },
+        "above15": 4,
+        "response": {
+          "n": 48,
+          "median": 8.0,
+          "p95": 12,
+          "p99": 14,
+          "maximum": 14
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          31.37,
+          36.27
+        ],
+        "gui": [
+          10.78,
+          10.78
+        ],
+        "render": [
+          8.82,
+          10.78
+        ],
+        "counters": {
+          "created": [
+            10,
+            9
+          ],
+          "destroyed": [
+            9,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-typing": {
+        "interval": {
+          "n": 192,
+          "median": 10.0,
+          "p95": 27,
+          "p99": 42,
+          "maximum": 45
+        },
+        "above15": 20,
+        "response": {
+          "n": 56,
+          "median": 8.0,
+          "p95": 43,
+          "p99": 58,
+          "maximum": 58
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 4.0,
+          "p95": 13,
+          "p99": 25,
+          "maximum": 25
+        },
+        "cpu": [
+          60.33,
+          56.89
+        ],
+        "gui": [
+          37.07,
+          32.76
+        ],
+        "render": [
+          11.21,
+          10.34
+        ],
+        "counters": {
+          "created": [
+            58,
+            57
+          ],
+          "destroyed": [
+            58,
+            56
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            28,
+            28
+          ],
+          "startPlayer": [
+            2,
+            2
+          ],
+          "stopPlayer": [
+            2,
+            2
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-selection": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 13,
+          "p99": 18,
+          "maximum": 26
+        },
+        "above15": 2,
+        "response": {
+          "n": 36,
+          "median": 7.0,
+          "p95": 9,
+          "p99": 13,
+          "maximum": 13
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.0,
+          "p95": 3,
+          "p99": 4,
+          "maximum": 4
+        },
+        "cpu": [
+          43.43,
+          44.44
+        ],
+        "gui": [
+          14.14,
+          15.15
+        ],
+        "render": [
+          13.13,
+          11.11
+        ],
+        "counters": {
+          "created": [
+            8,
+            8
+          ],
+          "destroyed": [
+            9,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-scroll": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 13,
+          "p99": 19,
+          "maximum": 32
+        },
+        "above15": 4,
+        "response": {
+          "n": 48,
+          "median": 5.0,
+          "p95": 13,
+          "p99": 16,
+          "maximum": 16
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          40.19,
+          39.21
+        ],
+        "gui": [
+          14.71,
+          13.73
+        ],
+        "render": [
+          11.76,
+          11.76
+        ],
+        "counters": {
+          "created": [
+            8,
+            8
+          ],
+          "destroyed": [
+            8,
+            8
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-typing": {
+        "interval": {
+          "n": 191,
+          "median": 10,
+          "p95": 27,
+          "p99": 75,
+          "maximum": 102
+        },
+        "above15": 23,
+        "response": {
+          "n": 56,
+          "median": 10.0,
+          "p95": 48,
+          "p99": 88,
+          "maximum": 88
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 4.5,
+          "p95": 16,
+          "p99": 24,
+          "maximum": 24
+        },
+        "cpu": [
+          64.65,
+          57.75
+        ],
+        "gui": [
+          37.07,
+          31.9
+        ],
+        "render": [
+          12.07,
+          10.34
+        ],
+        "counters": {
+          "created": [
+            56,
+            57
+          ],
+          "destroyed": [
+            55,
+            56
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            28,
+            28
+          ],
+          "startPlayer": [
+            2,
+            2
+          ],
+          "stopPlayer": [
+            2,
+            2
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-selection": {
+        "interval": {
+          "n": 151,
+          "median": 10,
+          "p95": 11,
+          "p99": 15,
+          "maximum": 18
+        },
+        "above15": 1,
+        "response": {
+          "n": 36,
+          "median": 10.0,
+          "p95": 13,
+          "p99": 15,
+          "maximum": 15
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.0,
+          "p95": 7,
+          "p99": 7,
+          "maximum": 7
+        },
+        "cpu": [
+          39.27,
+          33.33
+        ],
+        "gui": [
+          13.09,
+          11.11
+        ],
+        "render": [
+          15.11,
+          10.1
+        ],
+        "counters": {
+          "created": [
+            8,
+            8
+          ],
+          "destroyed": [
+            9,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-scroll": {
+        "interval": {
+          "n": 162,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 14,
+          "maximum": 16
+        },
+        "above15": 1,
+        "response": {
+          "n": 48,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 14,
+          "maximum": 14
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          28.43,
+          31.37
+        ],
+        "gui": [
+          7.84,
+          8.82
+        ],
+        "render": [
+          9.8,
+          9.8
+        ],
+        "counters": {
+          "created": [
+            8,
+            9
+          ],
+          "destroyed": [
+            8,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-typing": {
+        "interval": {
+          "n": 199,
+          "median": 10,
+          "p95": 23,
+          "p99": 42,
+          "maximum": 44
+        },
+        "above15": 24,
+        "response": {
+          "n": 56,
+          "median": 9.0,
+          "p95": 37,
+          "p99": 42,
+          "maximum": 42
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 12,
+          "p99": 17,
+          "maximum": 17
+        },
+        "cpu": [
+          59.48,
+          57.75
+        ],
+        "gui": [
+          31.9,
+          31.03
+        ],
+        "render": [
+          12.07,
+          10.34
+        ],
+        "counters": {
+          "created": [
+            56,
+            56
+          ],
+          "destroyed": [
+            55,
+            55
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            28,
+            28
+          ],
+          "startPlayer": [
+            2,
+            2
+          ],
+          "stopPlayer": [
+            2,
+            2
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-selection": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 16,
+          "p99": 19,
+          "maximum": 21
+        },
+        "above15": 8,
+        "response": {
+          "n": 36,
+          "median": 10.0,
+          "p95": 15,
+          "p99": 19,
+          "maximum": 19
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.0,
+          "p95": 3,
+          "p99": 3,
+          "maximum": 3
+        },
+        "cpu": [
+          122.21,
+          102.01
+        ],
+        "gui": [
+          13.13,
+          11.11
+        ],
+        "render": [
+          16.16,
+          11.11
+        ],
+        "counters": {
+          "created": [
+            8,
+            8
+          ],
+          "destroyed": [
+            9,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-scroll": {
+        "interval": {
+          "n": 161,
+          "median": 10,
+          "p95": 12,
+          "p99": 15,
+          "maximum": 16
+        },
+        "above15": 1,
+        "response": {
+          "n": 48,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 15,
+          "maximum": 15
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          36.26,
+          38.23
+        ],
+        "gui": [
+          8.82,
+          9.8
+        ],
+        "render": [
+          10.78,
+          11.76
+        ],
+        "counters": {
+          "created": [
+            8,
+            9
+          ],
+          "destroyed": [
+            8,
+            9
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-typing": {
+        "interval": {
+          "n": 190,
+          "median": 10.0,
+          "p95": 28,
+          "p99": 46,
+          "maximum": 52
+        },
+        "above15": 22,
+        "response": {
+          "n": 56,
+          "median": 7.0,
+          "p95": 34,
+          "p99": 52,
+          "maximum": 52
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 9,
+          "p99": 11,
+          "maximum": 11
+        },
+        "cpu": [
+          62.06,
+          55.17
+        ],
+        "gui": [
+          36.21,
+          30.17
+        ],
+        "render": [
+          11.21,
+          10.34
+        ],
+        "counters": {
+          "created": [
+            57,
+            57
+          ],
+          "destroyed": [
+            56,
+            56
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            28,
+            28
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-selection": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 13,
+          "p99": 16,
+          "maximum": 21
+        },
+        "above15": 2,
+        "response": {
+          "n": 36,
+          "median": 7.0,
+          "p95": 11,
+          "p99": 13,
+          "maximum": 13
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.0,
+          "p95": 4,
+          "p99": 5,
+          "maximum": 5
+        },
+        "cpu": [
+          39.39,
+          39.39
+        ],
+        "gui": [
+          15.15,
+          13.13
+        ],
+        "render": [
+          12.12,
+          14.14
+        ],
+        "counters": {
+          "created": [
+            5,
+            5
+          ],
+          "destroyed": [
+            6,
+            6
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-scroll": {
+        "interval": {
+          "n": 149,
+          "median": 10,
+          "p95": 14,
+          "p99": 18,
+          "maximum": 21
+        },
+        "above15": 2,
+        "response": {
+          "n": 48,
+          "median": 6.0,
+          "p95": 12,
+          "p99": 18,
+          "maximum": 18
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 2,
+          "maximum": 2
+        },
+        "cpu": [
+          34.31,
+          32.35
+        ],
+        "gui": [
+          12.75,
+          10.78
+        ],
+        "render": [
+          12.74,
+          9.8
+        ],
+        "counters": {
+          "created": [
+            10,
+            10
+          ],
+          "destroyed": [
+            9,
+            10
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hover": {
+        "interval": {
+          "n": 136,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 14,
+          "maximum": 19
+        },
+        "above15": 1,
+        "response": {
+          "n": 36,
+          "median": 10.0,
+          "p95": 17,
+          "p99": 19,
+          "maximum": 19
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          24.44,
+          24.44
+        ],
+        "gui": [
+          4.44,
+          4.44
+        ],
+        "render": [
+          11.11,
+          11.11
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "context": {
+        "interval": {
+          "n": 162,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 15,
+          "maximum": 18
+        },
+        "above15": 1,
+        "response": {
+          "n": 20,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 14,
+          "maximum": 14
+        },
+        "inputs": 20,
+        "handler": {
+          "n": 20,
+          "median": 1.0,
+          "p95": 5,
+          "p99": 7,
+          "maximum": 7
+        },
+        "cpu": [
+          28.7,
+          27.78
+        ],
+        "gui": [
+          5.56,
+          4.63
+        ],
+        "render": [
+          11.11,
+          9.26
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "providers": {
+        "interval": {
+          "n": 523,
+          "median": 10,
+          "p95": 22,
+          "p99": 44,
+          "maximum": 121
+        },
+        "above15": 46,
+        "response": {
+          "n": 36,
+          "median": 16.5,
+          "p95": 51,
+          "p99": 55,
+          "maximum": 55
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 6.5,
+          "p95": 21,
+          "p99": 26,
+          "maximum": 26
+        },
+        "cpu": [
+          46.8,
+          44.44
+        ],
+        "gui": [
+          20.88,
+          19.19
+        ],
+        "render": [
+          11.45,
+          11.45
+        ],
+        "counters": {
+          "created": [
+            61,
+            61
+          ],
+          "destroyed": [
+            60,
+            60
+          ],
+          "search": [
+            18,
+            18
+          ],
+          "model": [
+            22,
+            22
+          ],
+          "startPlayer": [
+            4,
+            4
+          ],
+          "stopPlayer": [
+            4,
+            4
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "size": {
+        "interval": {
+          "n": 204,
+          "median": 10.0,
+          "p95": 13,
+          "p99": 21,
+          "maximum": 38
+        },
+        "above15": 6,
+        "response": {
+          "n": 8,
+          "median": 21.0,
+          "p95": 43,
+          "p99": 43,
+          "maximum": 43
+        },
+        "inputs": 8,
+        "handler": {
+          "n": 8,
+          "median": 11.0,
+          "p95": 26,
+          "p99": 26,
+          "maximum": 26
+        },
+        "cpu": [
+          32.91,
+          27.84
+        ],
+        "gui": [
+          8.23,
+          6.96
+        ],
+        "render": [
+          10.76,
+          8.23
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            4,
+            4
+          ],
+          "model": [
+            4,
+            4
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            4,
+            4
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "providers": {
+      "a: fire": [
+        [
+          9,
+          9,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ]
+      ],
+      "s: audio": [
+        [
+          1,
+          1,
+          2
+        ],
+        [
+          3,
+          3,
+          2
+        ]
+      ],
+      "m: frequency": [
+        [
+          229,
+          229,
+          1
+        ],
+        [
+          233,
+          233,
+          1
+        ]
+      ],
+      "f: Frequency": [
+        [
+          153,
+          153,
+          10
+        ],
+        [
+          138,
+          138,
+          10
+        ]
+      ],
+      "e: heart": [
+        [
+          21,
+          21,
+          16
+        ],
+        [
+          18,
+          18,
+          16
+        ]
+      ],
+      "p: qs": [
+        [
+          235,
+          235,
+          3
+        ],
+        [
+          258,
+          259,
+          2
+        ]
+      ],
+      "b:": [
+        [
+          -1,
+          2,
+          0
+        ],
+        [
+          -1,
+          2,
+          0
+        ]
+      ],
+      "h:": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "t: 1m": [
+        [
+          3,
+          3,
+          1
+        ],
+        [
+          6,
+          6,
+          1
+        ]
+      ],
+      "w:": [
+        [
+          6,
+          6,
+          5
+        ],
+        [
+          1,
+          1,
+          5
+        ]
+      ],
+      "g: installed": [
+        [
+          3,
+          3,
+          1
+        ],
+        [
+          1,
+          1,
+          1
+        ]
+      ],
+      "cmd: open": [
+        [
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "c: 2+3": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ]
+      ],
+      "frequency": [
+        [
+          159,
+          160,
+          1
+        ],
+        [
+          122,
+          122,
+          1
+        ]
+      ]
+    },
+    "playback": {
+      "stopped": {
+        "idle": [
+          1.5,
+          1.5
+        ],
+        "gui": [
+          1.0,
+          0.5
+        ],
+        "render": [
+          1.5,
+          0
+        ],
+        "navigation": [
+          58.05,
+          53.91
+        ],
+        "typing": [
+          50.57,
+          51.56
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 68.485,
+          "p95": 87.18,
+          "p99": 130.01,
+          "maximum": 130.01
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "paused": {
+        "idle": [
+          0.5,
+          0.5
+        ],
+        "gui": [
+          0,
+          0.5
+        ],
+        "render": [
+          0.5,
+          0
+        ],
+        "navigation": [
+          56.15,
+          54.05
+        ],
+        "typing": [
+          54.93,
+          52.92
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 65.975,
+          "p95": 104.9,
+          "p99": 211.49,
+          "maximum": 211.49
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mpd": {
+        "idle": [
+          24.5,
+          22.0
+        ],
+        "gui": [
+          2.0,
+          2.5
+        ],
+        "render": [
+          9.5,
+          8.0
+        ],
+        "navigation": [
+          43.72,
+          41.51
+        ],
+        "typing": [
+          54.09,
+          53.01
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 57.33,
+          "p95": 96.72,
+          "p99": 122.49,
+          "maximum": 122.49
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "spectrum": {
+        "idle": [
+          27.0,
+          25.5
+        ],
+        "gui": [
+          4.0,
+          3.0
+        ],
+        "render": [
+          8.0,
+          7.5
+        ],
+        "navigation": [
+          52.67,
+          44.58
+        ],
+        "typing": [
+          57.14,
+          57.07
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 59.655,
+          "p95": 111.03,
+          "p99": 288.46,
+          "maximum": 288.46
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "hidden": {
+        "idle": [
+          1.5,
+          1.0
+        ],
+        "gui": [
+          1.0,
+          0
+        ],
+        "render": [
+          0.5,
+          0.5
+        ],
+        "navigation": [
+          58.23,
+          52.24
+        ],
+        "typing": [
+          53.07,
+          52.83
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 61.545,
+          "p95": 98.33,
+          "p99": 116.75,
+          "maximum": 116.75
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "musicOpen": {
+        "idle": [
+          26.0,
+          27.0
+        ],
+        "gui": [
+          3.0,
+          3.5
+        ],
+        "render": [
+          10.0,
+          10.0
+        ],
+        "navigation": [
+          57.18,
+          43.4
+        ],
+        "typing": [
+          59.07,
+          65.42
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 82.12,
+          "p95": 252.78,
+          "p99": 278.53,
+          "maximum": 278.53
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "musicClosed": {
+        "idle": [
+          22.0,
+          28.45
+        ],
+        "gui": [
+          2.5,
+          3.0
+        ],
+        "render": [
+          8.0,
+          11.98
+        ],
+        "navigation": [
+          47.89,
+          45.08
+        ],
+        "typing": [
+          65.18,
+          51.72
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 67.435,
+          "p95": 145.04,
+          "p99": 253.79,
+          "maximum": 253.79
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mpris": {
+        "idle": [
+          23.5,
+          27.49
+        ],
+        "gui": [
+          2.5,
+          3.0
+        ],
+        "render": [
+          9.0,
+          10.0
+        ],
+        "navigation": [
+          44.52,
+          41.82
+        ],
+        "typing": [
+          50.64,
+          54.85
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 64.37,
+          "p95": 104.18,
+          "p99": 181.25,
+          "maximum": 181.25
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mprisHidden": {
+        "idle": [
+          1.5,
+          1.0
+        ],
+        "gui": [
+          1.0,
+          0
+        ],
+        "render": [
+          1.0,
+          0
+        ],
+        "navigation": [
+          51.43,
+          52.77
+        ],
+        "typing": [
+          54.64,
+          49.79
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 65.41,
+          "p95": 88.11,
+          "p99": 101.41,
+          "maximum": 101.41
+        },
+        "generations": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "optimized": {
+    "cold": {
+      "requested": {
+        "n": 2,
+        "median": 103.5,
+        "p95": 122,
+        "p99": 122,
+        "maximum": 122
+      },
+      "focusSignal": {
+        "n": 2,
+        "median": 241.0,
+        "p95": 263,
+        "p99": 263,
+        "maximum": 263
+      },
+      "focus": {
+        "n": 2,
+        "median": 245.5,
+        "p95": 268,
+        "p99": 268,
+        "maximum": 268
+      },
+      "results": {
+        "n": 2,
+        "median": 210.0,
+        "p95": 232,
+        "p99": 232,
+        "maximum": 232
+      },
+      "interactive": {
+        "n": 2,
+        "median": 245.5,
+        "p95": 268,
+        "p99": 268,
+        "maximum": 268
+      },
+      "displayed": {
+        "n": 2,
+        "median": 245.5,
+        "p95": 268,
+        "p99": 268,
+        "maximum": 268
+      },
+      "afterRequest": {
+        "n": 2,
+        "median": 142.0,
+        "p95": 146,
+        "p99": 146,
+        "maximum": 146
+      },
+      "mapped": {
+        "n": 2,
+        "median": 227.825,
+        "p95": 246.21,
+        "p99": 246.21,
+        "maximum": 246.21
+      },
+      "close": {
+        "n": 2,
+        "median": 364.69,
+        "p95": 378.32,
+        "p99": 378.32,
+        "maximum": 378.32
+      },
+      "focused": 2
+    },
+    "warm": {
+      "requested": {
+        "n": 18,
+        "median": 75.0,
+        "p95": 155,
+        "p99": 155,
+        "maximum": 155
+      },
+      "focusSignal": {
+        "n": 18,
+        "median": 194.0,
+        "p95": 367,
+        "p99": 367,
+        "maximum": 367
+      },
+      "focus": {
+        "n": 18,
+        "median": 198.0,
+        "p95": 371,
+        "p99": 371,
+        "maximum": 371
+      },
+      "results": {
+        "n": 18,
+        "median": 143.5,
+        "p95": 243,
+        "p99": 243,
+        "maximum": 243
+      },
+      "interactive": {
+        "n": 18,
+        "median": 198.0,
+        "p95": 371,
+        "p99": 371,
+        "maximum": 371
+      },
+      "displayed": {
+        "n": 18,
+        "median": 189.5,
+        "p95": 287,
+        "p99": 287,
+        "maximum": 287
+      },
+      "afterRequest": {
+        "n": 18,
+        "median": 114.5,
+        "p95": 142,
+        "p99": 142,
+        "maximum": 142
+      },
+      "mapped": {
+        "n": 18,
+        "median": 155.14499999999998,
+        "p95": 255.4,
+        "p99": 255.4,
+        "maximum": 255.4
+      },
+      "close": {
+        "n": 18,
+        "median": 346.265,
+        "p95": 368.17,
+        "p99": 368.17,
+        "maximum": 368.17
+      },
+      "focused": 18
+    },
+    "firstVisible": [
+      [
+        268,
+        182,
+        197,
+        183,
+        199,
+        182,
+        174,
+        184,
+        176,
+        205
+      ],
+      [
+        223,
+        191,
+        287,
+        192,
+        207,
+        188,
+        206,
+        212,
+        187,
+        166
+      ]
+    ],
+    "spectrumSequence": [
+      50.78,
+      47.63
+    ],
+    "memory": {
+      "closed": [
+        {
+          "pss": 228.71,
+          "cpu": 0.5,
+          "resident": 3
+        },
+        {
+          "pss": 209.88,
+          "cpu": 0.5,
+          "resident": 3
+        }
+      ],
+      "openIdle": [
+        {
+          "pss": 276.38,
+          "cpu": 1.5,
+          "resident": 3
+        },
+        {
+          "pss": 260.18,
+          "cpu": 1.0,
+          "resident": 3
+        }
+      ],
+      "warmMemory": [
+        {
+          "pss": 260.88,
+          "cpu": 0.0,
+          "resident": 3
+        },
+        {
+          "pss": 250.17,
+          "cpu": 0.67,
+          "resident": 3
+        }
+      ],
+      "retained": [
+        {
+          "pss": 268.03,
+          "cpu": 0.0,
+          "resident": 3
+        },
+        {
+          "pss": 251.6,
+          "cpu": 0.5,
+          "resident": 3
+        }
+      ]
+    },
+    "interactions": {
+      "stopped-typing": {
+        "interval": {
+          "n": 184,
+          "median": 10.0,
+          "p95": 20,
+          "p99": 44,
+          "maximum": 64
+        },
+        "above15": 22,
+        "response": {
+          "n": 56,
+          "median": 6.5,
+          "p95": 41,
+          "p99": 92,
+          "maximum": 92
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 14,
+          "p99": 23,
+          "maximum": 23
+        },
+        "cpu": [
+          58.62,
+          50.86
+        ],
+        "gui": [
+          24.14,
+          20.69
+        ],
+        "render": [
+          24.14,
+          17.24
+        ],
+        "counters": {
+          "created": [
+            8,
+            8
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            16,
+            16
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "stopped-selection": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 18,
+          "maximum": 26
+        },
+        "above15": 3,
+        "response": {
+          "n": 36,
+          "median": 7.0,
+          "p95": 10,
+          "p99": 10,
+          "maximum": 10
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.0,
+          "p95": 5,
+          "p99": 6,
+          "maximum": 6
+        },
+        "cpu": [
+          51.51,
+          38.38
+        ],
+        "gui": [
+          13.13,
+          11.11
+        ],
+        "render": [
+          19.19,
+          14.14
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "stopped-scroll": {
+        "interval": {
+          "n": 160,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 19,
+          "maximum": 19
+        },
+        "above15": 6,
+        "response": {
+          "n": 48,
+          "median": 7.0,
+          "p95": 8,
+          "p99": 9,
+          "maximum": 9
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 5,
+          "maximum": 5
+        },
+        "cpu": [
+          36.27,
+          32.35
+        ],
+        "gui": [
+          9.8,
+          8.82
+        ],
+        "render": [
+          10.78,
+          10.78
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-typing": {
+        "interval": {
+          "n": 187,
+          "median": 10,
+          "p95": 16,
+          "p99": 25,
+          "maximum": 25
+        },
+        "above15": 11,
+        "response": {
+          "n": 56,
+          "median": 8.0,
+          "p95": 24,
+          "p99": 49,
+          "maximum": 49
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 8,
+          "p99": 12,
+          "maximum": 12
+        },
+        "cpu": [
+          47.41,
+          46.55
+        ],
+        "gui": [
+          21.55,
+          20.69
+        ],
+        "render": [
+          10.34,
+          10.34
+        ],
+        "counters": {
+          "created": [
+            27,
+            27
+          ],
+          "destroyed": [
+            26,
+            26
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            16,
+            16
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-selection": {
+        "interval": {
+          "n": 152,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 13,
+          "maximum": 15
+        },
+        "above15": 0,
+        "response": {
+          "n": 36,
+          "median": 7.0,
+          "p95": 11,
+          "p99": 12,
+          "maximum": 12
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 2.0,
+          "p95": 4,
+          "p99": 5,
+          "maximum": 5
+        },
+        "cpu": [
+          51.51,
+          37.37
+        ],
+        "gui": [
+          15.15,
+          10.1
+        ],
+        "render": [
+          16.16,
+          11.11
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "paused-scroll": {
+        "interval": {
+          "n": 157,
+          "median": 10,
+          "p95": 11,
+          "p99": 13,
+          "maximum": 13
+        },
+        "above15": 0,
+        "response": {
+          "n": 48,
+          "median": 6.0,
+          "p95": 10,
+          "p99": 11,
+          "maximum": 11
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          32.35,
+          33.33
+        ],
+        "gui": [
+          9.8,
+          10.78
+        ],
+        "render": [
+          10.78,
+          9.8
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-typing": {
+        "interval": {
+          "n": 190,
+          "median": 10.0,
+          "p95": 16,
+          "p99": 27,
+          "maximum": 27
+        },
+        "above15": 15,
+        "response": {
+          "n": 56,
+          "median": 7.0,
+          "p95": 21,
+          "p99": 31,
+          "maximum": 31
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 8,
+          "p99": 8,
+          "maximum": 8
+        },
+        "cpu": [
+          47.41,
+          50.0
+        ],
+        "gui": [
+          20.69,
+          24.14
+        ],
+        "render": [
+          11.21,
+          13.79
+        ],
+        "counters": {
+          "created": [
+            24,
+            24
+          ],
+          "destroyed": [
+            26,
+            26
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            16,
+            16
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-selection": {
+        "interval": {
+          "n": 153,
+          "median": 10,
+          "p95": 15,
+          "p99": 20,
+          "maximum": 22
+        },
+        "above15": 6,
+        "response": {
+          "n": 36,
+          "median": 4.0,
+          "p95": 17,
+          "p99": 18,
+          "maximum": 18
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.5,
+          "p95": 8,
+          "p99": 10,
+          "maximum": 10
+        },
+        "cpu": [
+          33.33,
+          44.44
+        ],
+        "gui": [
+          10.1,
+          14.14
+        ],
+        "render": [
+          12.12,
+          15.15
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "playing-scroll": {
+        "interval": {
+          "n": 157,
+          "median": 10,
+          "p95": 11,
+          "p99": 12,
+          "maximum": 14
+        },
+        "above15": 0,
+        "response": {
+          "n": 48,
+          "median": 3.0,
+          "p95": 8,
+          "p99": 12,
+          "maximum": 12
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 2,
+          "maximum": 2
+        },
+        "cpu": [
+          38.23,
+          28.43
+        ],
+        "gui": [
+          11.76,
+          8.82
+        ],
+        "render": [
+          13.73,
+          7.84
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-typing": {
+        "interval": {
+          "n": 190,
+          "median": 10.0,
+          "p95": 16,
+          "p99": 27,
+          "maximum": 32
+        },
+        "above15": 10,
+        "response": {
+          "n": 56,
+          "median": 9.0,
+          "p95": 24,
+          "p99": 29,
+          "maximum": 29
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 2.0,
+          "p95": 7,
+          "p99": 9,
+          "maximum": 9
+        },
+        "cpu": [
+          64.65,
+          68.1
+        ],
+        "gui": [
+          21.55,
+          20.69
+        ],
+        "render": [
+          10.34,
+          11.21
+        ],
+        "counters": {
+          "created": [
+            24,
+            24
+          ],
+          "destroyed": [
+            26,
+            26
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            16,
+            16
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-selection": {
+        "interval": {
+          "n": 153,
+          "median": 10,
+          "p95": 12,
+          "p99": 13,
+          "maximum": 15
+        },
+        "above15": 0,
+        "response": {
+          "n": 36,
+          "median": 10.0,
+          "p95": 12,
+          "p99": 13,
+          "maximum": 13
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.0,
+          "p95": 3,
+          "p99": 3,
+          "maximum": 3
+        },
+        "cpu": [
+          40.4,
+          39.39
+        ],
+        "gui": [
+          12.12,
+          12.12
+        ],
+        "render": [
+          13.13,
+          11.11
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "spectrum-scroll": {
+        "interval": {
+          "n": 154,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 21,
+          "maximum": 33
+        },
+        "above15": 3,
+        "response": {
+          "n": 48,
+          "median": 4.0,
+          "p95": 10,
+          "p99": 24,
+          "maximum": 24
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          45.09,
+          32.35
+        ],
+        "gui": [
+          13.73,
+          9.8
+        ],
+        "render": [
+          12.75,
+          8.82
+        ],
+        "counters": {
+          "created": [
+            1,
+            1
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-typing": {
+        "interval": {
+          "n": 174,
+          "median": 10.0,
+          "p95": 22,
+          "p99": 38,
+          "maximum": 45
+        },
+        "above15": 20,
+        "response": {
+          "n": 56,
+          "median": 9.0,
+          "p95": 29,
+          "p99": 56,
+          "maximum": 56
+        },
+        "inputs": 56,
+        "handler": {
+          "n": 56,
+          "median": 3.0,
+          "p95": 11,
+          "p99": 17,
+          "maximum": 17
+        },
+        "cpu": [
+          68.81,
+          43.96
+        ],
+        "gui": [
+          31.81,
+          18.97
+        ],
+        "render": [
+          22.36,
+          14.66
+        ],
+        "counters": {
+          "created": [
+            7,
+            8
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            28,
+            28
+          ],
+          "model": [
+            16,
+            16
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-selection": {
+        "interval": {
+          "n": 151,
+          "median": 10,
+          "p95": 12,
+          "p99": 14,
+          "maximum": 18
+        },
+        "above15": 1,
+        "response": {
+          "n": 36,
+          "median": 7.0,
+          "p95": 10,
+          "p99": 12,
+          "maximum": 12
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.0,
+          "p95": 3,
+          "p99": 6,
+          "maximum": 6
+        },
+        "cpu": [
+          45.45,
+          39.39
+        ],
+        "gui": [
+          14.14,
+          11.11
+        ],
+        "render": [
+          17.17,
+          15.15
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hidden-scroll": {
+        "interval": {
+          "n": 160,
+          "median": 10.0,
+          "p95": 11,
+          "p99": 13,
+          "maximum": 14
+        },
+        "above15": 0,
+        "response": {
+          "n": 48,
+          "median": 5.0,
+          "p95": 7,
+          "p99": 7,
+          "maximum": 7
+        },
+        "inputs": 48,
+        "handler": {
+          "n": 48,
+          "median": 0.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          34.31,
+          32.35
+        ],
+        "gui": [
+          7.84,
+          9.8
+        ],
+        "render": [
+          12.75,
+          9.8
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "hover": {
+        "interval": {
+          "n": 135,
+          "median": 10,
+          "p95": 12,
+          "p99": 13,
+          "maximum": 18
+        },
+        "above15": 1,
+        "response": {
+          "n": 36,
+          "median": 3.0,
+          "p95": 11,
+          "p99": 11,
+          "maximum": 11
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 1.0,
+          "p95": 1,
+          "p99": 1,
+          "maximum": 1
+        },
+        "cpu": [
+          36.66,
+          31.11
+        ],
+        "gui": [
+          10.0,
+          8.89
+        ],
+        "render": [
+          12.22,
+          10.0
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            2,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "context": {
+        "interval": {
+          "n": 148,
+          "median": 10.0,
+          "p95": 20,
+          "p99": 37,
+          "maximum": 38
+        },
+        "above15": 12,
+        "response": {
+          "n": 20,
+          "median": 6.0,
+          "p95": 13,
+          "p99": 13,
+          "maximum": 13
+        },
+        "inputs": 20,
+        "handler": {
+          "n": 20,
+          "median": 2.0,
+          "p95": 4,
+          "p99": 8,
+          "maximum": 8
+        },
+        "cpu": [
+          30.55,
+          24.07
+        ],
+        "gui": [
+          11.11,
+          7.41
+        ],
+        "render": [
+          8.33,
+          7.41
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            0,
+            0
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "providers": {
+        "interval": {
+          "n": 517,
+          "median": 10,
+          "p95": 20,
+          "p99": 53,
+          "maximum": 84
+        },
+        "above15": 35,
+        "response": {
+          "n": 36,
+          "median": 12.0,
+          "p95": 51,
+          "p99": 52,
+          "maximum": 52
+        },
+        "inputs": 36,
+        "handler": {
+          "n": 36,
+          "median": 4.0,
+          "p95": 13,
+          "p99": 33,
+          "maximum": 33
+        },
+        "cpu": [
+          48.13,
+          44.1
+        ],
+        "gui": [
+          20.87,
+          17.51
+        ],
+        "render": [
+          14.48,
+          11.45
+        ],
+        "counters": {
+          "created": [
+            51,
+            51
+          ],
+          "destroyed": [
+            50,
+            50
+          ],
+          "search": [
+            18,
+            18
+          ],
+          "model": [
+            21,
+            21
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            0,
+            0
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      },
+      "size": {
+        "interval": {
+          "n": 140,
+          "median": 10.0,
+          "p95": 28,
+          "p99": 43,
+          "maximum": 45
+        },
+        "above15": 15,
+        "response": {
+          "n": 8,
+          "median": 15.0,
+          "p95": 18,
+          "p99": 18,
+          "maximum": 18
+        },
+        "inputs": 8,
+        "handler": {
+          "n": 8,
+          "median": 7.0,
+          "p95": 10,
+          "p99": 10,
+          "maximum": 10
+        },
+        "cpu": [
+          27.21,
+          24.05
+        ],
+        "gui": [
+          10.13,
+          9.49
+        ],
+        "render": [
+          6.96,
+          6.96
+        ],
+        "counters": {
+          "created": [
+            0,
+            0
+          ],
+          "destroyed": [
+            1,
+            1
+          ],
+          "search": [
+            0,
+            0
+          ],
+          "model": [
+            0,
+            0
+          ],
+          "startPlayer": [
+            0,
+            0
+          ],
+          "stopPlayer": [
+            0,
+            0
+          ],
+          "placement": [
+            4,
+            4
+          ],
+          "corners": [
+            0,
+            0
+          ],
+          "height": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "providers": {
+      "a: fire": [
+        [
+          2,
+          2,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ]
+      ],
+      "s: audio": [
+        [
+          2,
+          2,
+          2
+        ],
+        [
+          1,
+          1,
+          2
+        ]
+      ],
+      "m: frequency": [
+        [
+          47,
+          47,
+          1
+        ],
+        [
+          41,
+          41,
+          1
+        ]
+      ],
+      "f: Frequency": [
+        [
+          59,
+          59,
+          10
+        ],
+        [
+          59,
+          59,
+          10
+        ]
+      ],
+      "e: heart": [
+        [
+          63,
+          63,
+          16
+        ],
+        [
+          61,
+          61,
+          16
+        ]
+      ],
+      "p: qs": [
+        [
+          166,
+          167,
+          2
+        ],
+        [
+          178,
+          178,
+          3
+        ]
+      ],
+      "b:": [
+        [
+          -1,
+          1,
+          0
+        ],
+        [
+          -1,
+          2,
+          0
+        ]
+      ],
+      "h:": [
+        [
+          -1,
+          0,
+          0
+        ],
+        [
+          -1,
+          0,
+          0
+        ]
+      ],
+      "t: 1m": [
+        [
+          5,
+          5,
+          1
+        ],
+        [
+          4,
+          4,
+          1
+        ]
+      ],
+      "w:": [
+        [
+          1,
+          1,
+          5
+        ],
+        [
+          2,
+          2,
+          5
+        ]
+      ],
+      "g: installed": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ]
+      ],
+      "cmd: open": [
+        [
+          1,
+          1,
+          4
+        ],
+        [
+          1,
+          1,
+          4
+        ]
+      ],
+      "c: 2+3": [
+        [
+          1,
+          1,
+          1
+        ],
+        [
+          2,
+          2,
+          1
+        ]
+      ],
+      "frequency": [
+        [
+          109,
+          109,
+          1
+        ],
+        [
+          124,
+          128,
+          1
+        ]
+      ]
+    },
+    "playback": {
+      "stopped": {
+        "idle": [
+          1.5,
+          1.5
+        ],
+        "gui": [
+          0.5,
+          0.5
+        ],
+        "render": [
+          0.5,
+          0.5
+        ],
+        "navigation": [
+          51.26,
+          45.04
+        ],
+        "typing": [
+          46.25,
+          48.47
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 59.325,
+          "p95": 81.73,
+          "p99": 93.77,
+          "maximum": 93.77
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "paused": {
+        "idle": [
+          1.5,
+          2.0
+        ],
+        "gui": [
+          0.5,
+          0.5
+        ],
+        "render": [
+          0.5,
+          0.5
+        ],
+        "navigation": [
+          45.41,
+          51.55
+        ],
+        "typing": [
+          51.19,
+          46.78
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 60.01,
+          "p95": 79.68,
+          "p99": 106.58,
+          "maximum": 106.58
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mpd": {
+        "idle": [
+          14.5,
+          14.5
+        ],
+        "gui": [
+          4.5,
+          4.5
+        ],
+        "render": [
+          4.0,
+          4.5
+        ],
+        "navigation": [
+          52.38,
+          47.46
+        ],
+        "typing": [
+          52.35,
+          49.08
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 59.875,
+          "p95": 85.33,
+          "p99": 91.86,
+          "maximum": 91.86
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "spectrum": {
+        "idle": [
+          29.5,
+          32.5
+        ],
+        "gui": [
+          7.5,
+          9.0
+        ],
+        "render": [
+          6.0,
+          6.5
+        ],
+        "navigation": [
+          57.14,
+          56.45
+        ],
+        "typing": [
+          56.23,
+          56.0
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 56.504999999999995,
+          "p95": 103.37,
+          "p99": 104.84,
+          "maximum": 104.84
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "hidden": {
+        "idle": [
+          1.0,
+          1.5
+        ],
+        "gui": [
+          0.5,
+          0.5
+        ],
+        "render": [
+          0,
+          0.5
+        ],
+        "navigation": [
+          48.57,
+          42.61
+        ],
+        "typing": [
+          50.71,
+          59.91
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 65.50999999999999,
+          "p95": 120.73,
+          "p99": 242.25,
+          "maximum": 242.25
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "musicOpen": {
+        "idle": [
+          22.0,
+          19.0
+        ],
+        "gui": [
+          7.0,
+          6.5
+        ],
+        "render": [
+          5.5,
+          6.0
+        ],
+        "navigation": [
+          56.45,
+          60.03
+        ],
+        "typing": [
+          56.19,
+          54.88
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 53.144999999999996,
+          "p95": 71.44,
+          "p99": 100.22,
+          "maximum": 100.22
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "musicClosed": {
+        "idle": [
+          15.0,
+          14.5
+        ],
+        "gui": [
+          4.5,
+          5.0
+        ],
+        "render": [
+          4.0,
+          3.5
+        ],
+        "navigation": [
+          47.75,
+          49.54
+        ],
+        "typing": [
+          50.15,
+          50.46
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 56.945,
+          "p95": 212.83,
+          "p99": 277.83,
+          "maximum": 277.83
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mpris": {
+        "idle": [
+          14.5,
+          16.0
+        ],
+        "gui": [
+          4.5,
+          5.5
+        ],
+        "render": [
+          4.0,
+          4.5
+        ],
+        "navigation": [
+          49.27,
+          57.24
+        ],
+        "typing": [
+          59.93,
+          52.88
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 69.775,
+          "p95": 122.68,
+          "p99": 233.14,
+          "maximum": 233.14
+        },
+        "generations": [
+          0,
+          0
+        ]
+      },
+      "mprisHidden": {
+        "idle": [
+          1.0,
+          1.5
+        ],
+        "gui": [
+          0.5,
+          0.5
+        ],
+        "render": [
+          0.5,
+          0
+        ],
+        "navigation": [
+          53.4,
+          49.07
+        ],
+        "typing": [
+          49.38,
+          49.4
+        ],
+        "roundtrip": {
+          "n": 40,
+          "median": 64.255,
+          "p95": 82.33,
+          "p99": 94.84,
+          "maximum": 94.84
+        },
+        "generations": [
+          0,
+          0
+        ]
+      }
+    }
+  },
+  "ablation": {
+    "mpd": {
+      "cpu": 22.86,
+      "seconds": 2.1,
+      "threads": {
+        "gui": 2.86,
+        "WaylandEventThr": 2.38,
+        "qs:cs0": 2.38,
+        "QSGRenderThread": 9.52,
+        "qs:gdrv0": 2.86,
+        "qs:gl0": 4.76
+      },
+      "callbacks": 228,
+      "counts": {
+        "position": 3
+      }
+    },
+    "mpd-static-wave": {
+      "cpu": 5.24,
+      "seconds": 2.1,
+      "threads": {
+        "gui": 1.43,
+        "qs:cs0": 0.48,
+        "QSGRenderThread": 1.43,
+        "qs:gdrv0": 0.95,
+        "qs:gl0": 0.95
+      },
+      "callbacks": 39,
+      "counts": {
+        "position": 3
+      }
+    },
+    "spectrum": {
+      "cpu": 38.06,
+      "seconds": 2.102,
+      "threads": {
+        "gui": 4.76,
+        "WaylandEventThr": 2.38,
+        "qs:cs0": 2.38,
+        "QSGRenderThread": 9.04,
+        "qs:gdrv0": 2.85,
+        "qs:gl0": 4.28
+      },
+      "callbacks": 228,
+      "counts": {
+        "position": 3,
+        "samples": 49
+      }
+    },
+    "spectrum-static-wave": {
+      "cpu": 21.9,
+      "seconds": 2.101,
+      "threads": {
+        "gui": 6.19,
+        "WaylandEventThr": 1.9,
+        "qs:cs0": 0.95,
+        "QSGRenderThread": 4.28,
+        "qs:gdrv0": 1.43,
+        "qs:gl0": 1.9
+      },
+      "callbacks": 122,
+      "counts": {
+        "samples": 19,
+        "position": 3
+      }
+    },
+    "hidden": {
+      "cpu": 1.9,
+      "seconds": 2.1,
+      "threads": {
+        "gui": 0.48,
+        "WaylandEventThr": 0.48
+      },
+      "callbacks": 10,
+      "counts": {}
+    }
+  },
+  "clip": {
+    "round": {
+      "cpu": 14.23,
+      "seconds": 2.6,
+      "threads": {
+        "gui": 5.0,
+        "WaylandEventThr": 1.54,
+        "qs:cs0": 1.15,
+        "QSGRenderThread": 3.85,
+        "qs:gdrv0": 1.54,
+        "qs:gl0": 1.54
+      },
+      "callbacks": 173,
+      "counts": {
+        "position": 3
+      }
+    },
+    "direct": {
+      "cpu": 14.61,
+      "seconds": 2.6,
+      "threads": {
+        "gui": 5.0,
+        "WaylandEventThr": 1.54,
+        "qs:cs0": 0.77,
+        "QSGRenderThread": 3.84,
+        "qs:gdrv0": 1.15,
+        "qs:gl0": 1.92
+      },
+      "callbacks": 100,
+      "counts": {
+        "position": 3,
+        "placement": 4
+      }
+    },
+    "round-type": {
+      "cpu": 44.51,
+      "seconds": 1.303,
+      "threads": {
+        "gui": 19.19,
+        "WaylandEventThr": 2.3,
+        "qs:cs0": 2.3,
+        "QQuickPixmapRea": 3.84,
+        "QSGRenderThread": 12.28,
+        "qs:gdrv0": 2.3,
+        "qs:gl0": 3.84
+      },
+      "callbacks": 142,
+      "counts": {
+        "search": 28,
+        "model": 16,
+        "created": 25,
+        "destroyed": 26,
+        "listSize": 4,
+        "position": 2
+      }
+    },
+    "direct-type": {
+      "cpu": 47.69,
+      "seconds": 1.3,
+      "threads": {
+        "gui": 23.85,
+        "WaylandEventThr": 2.31,
+        "qs:cs0": 1.54,
+        "QQuickPixmapRea": 4.62,
+        "QSGRenderThread": 10.0,
+        "qs:gdrv0": 1.54,
+        "qs:gl0": 3.85
+      },
+      "callbacks": 120,
+      "counts": {
+        "search": 28,
+        "model": 16,
+        "created": 25,
+        "destroyed": 26,
+        "listSize": 4,
+        "position": 2
+      }
+    }
+  },
+  "stress": {
+    "steady": {
+      "cpu": 18.66,
+      "seconds": 2.25,
+      "threads": {
+        "gui": 5.78,
+        "WaylandEventThr": 2.22,
+        "qs:cs0": 1.33,
+        "QSGRenderThread": 5.33,
+        "qs:gdrv0": 2.67,
+        "qs:gl0": 2.67
+      },
+      "callbacks": 152,
+      "counts": {
+        "position": 3
+      }
+    },
+    "bars": {
+      "cpu": 32.44,
+      "seconds": 2.25,
+      "threads": {
+        "gui": 9.78,
+        "WaylandEventThr": 2.66,
+        "qs:cs0": 2.22,
+        "QSGRenderThread": 8.0,
+        "qs:gdrv0": 2.22,
+        "qs:gl0": 3.56
+      },
+      "callbacks": 185,
+      "counts": {
+        "samples": 21,
+        "position": 3
+      }
+    },
+    "external": {
+      "cpu": 16.44,
+      "seconds": 2.25,
+      "threads": {
+        "gui": 4.89,
+        "WaylandEventThr": 2.22,
+        "qs:cs0": 1.33,
+        "QSGRenderThread": 4.89,
+        "qs:gdrv0": 1.78,
+        "qs:gl0": 1.78
+      },
+      "callbacks": 145,
+      "counts": {
+        "position": 3
+      }
+    },
+    "keys": {
+      "cpu": 44.26,
+      "seconds": 1.22,
+      "threads": {
+        "gui": 15.57,
+        "WaylandEventThr": 3.28,
+        "qs:cs0": 3.28,
+        "QQuickPixmapRea": 2.46,
+        "QSGRenderThread": 13.11,
+        "qs:gdrv0": 2.46,
+        "qs:gl0": 4.92
+      },
+      "callbacks": 120,
+      "counts": {
+        "search": 14,
+        "model": 8,
+        "created": 9,
+        "destroyed": 11,
+        "listSize": 2,
+        "position": 1
+      }
+    },
+    "quick-clear": {
+      "cpu": 68.96,
+      "seconds": 0.58,
+      "threads": {
+        "gui": 22.41,
+        "WaylandEventThr": 1.72,
+        "qs:cs0": 3.45,
+        "QQuickPixmapRea": 10.34,
+        "QSGRenderThread": 13.79,
+        "qs:gdrv0": 3.45,
+        "qs:gl0": 5.17
+      },
+      "callbacks": 70,
+      "counts": {
+        "samples": 8,
+        "search": 4,
+        "model": 4,
+        "destroyed": 15,
+        "listSize": 4,
+        "position": 2,
+        "created": 16
+      }
+    },
+    "copy": {
+      "cpu": 64.28,
+      "seconds": 0.7,
+      "threads": {
+        "gui": 24.29,
+        "WaylandEventThr": 5.72,
+        "qs:cs0": 2.86,
+        "QQuickPixmapRea": 1.43,
+        "QSGRenderThread": 21.43,
+        "qs:gdrv0": 5.72,
+        "qs:gl0": 5.71
+      },
+      "callbacks": 74,
+      "counts": {
+        "search": 8,
+        "model": 8,
+        "created": 8
+      }
+    }
+  },
+  "focus": {
+    "release1": {
+      "opens": 10,
+      "success": 8,
+      "retries": 0
+    },
+    "release2": {
+      "opens": 10,
+      "success": 9,
+      "retries": 0
+    },
+    "focus1": {
+      "opens": 16,
+      "success": 14,
+      "retries": 0
+    },
+    "focus2": {
+      "opens": 16,
+      "success": 16,
+      "retries": 0
+    },
+    "enter": {
+      "opens": 4,
+      "success": 4,
+      "retries": 4
+    },
+    "verified1": {
+      "opens": 10,
+      "success": 10,
+      "retries": 0
+    },
+    "verified2": {
+      "opens": 10,
+      "success": 7,
+      "retries": 0
+    },
+    "ship1": {
+      "opens": 10,
+      "success": 10,
+      "retries": 0
+    },
+    "ship2": {
+      "opens": 10,
+      "success": 10,
+      "retries": 0
+    }
+  },
+  "interimSwitch": {
+    "interval": {
+      "n": 502,
+      "median": 10.0,
+      "p95": 30,
+      "p99": 63,
+      "maximum": 222
+    },
+    "above15": 76,
+    "response": {
+      "n": 36,
+      "median": 18.0,
+      "p95": 82,
+      "p99": 160,
+      "maximum": 160
+    },
+    "inputs": 36,
+    "handler": {
+      "n": 36,
+      "median": 7.5,
+      "p95": 35,
+      "p99": 47,
+      "maximum": 47
+    },
+    "cpu": [
+      52.18,
+      56.23
+    ],
+    "gui": [
+      23.91,
+      25.59
+    ],
+    "render": [
+      13.8,
+      15.15
+    ],
+    "counters": {
+      "created": [
+        51,
+        51
+      ],
+      "destroyed": [
+        50,
+        50
+      ],
+      "search": [
+        18,
+        18
+      ],
+      "model": [
+        20,
+        20
+      ],
+      "startPlayer": [
+        0,
+        0
+      ],
+      "stopPlayer": [
+        0,
+        0
+      ],
+      "placement": [
+        0,
+        0
+      ],
+      "corners": [
+        0,
+        0
+      ],
+      "height": [
+        0,
+        0
+      ]
+    }
+  },
+  "costOld": {
+    "apps": 631,
+    "settings": 491.79,
+    "local": {
+      "n": 34,
+      "median": 12.5,
+      "p95": 25,
+      "p99": 30,
+      "maximum": 30
+    },
+    "rank": {
+      "n": 34,
+      "median": 1.0,
+      "p95": 4,
+      "p99": 4,
+      "maximum": 4
+    },
+    "merge": {
+      "n": 44,
+      "median": 2.0,
+      "p95": 27,
+      "p99": 37,
+      "maximum": 37
+    },
+    "ipc": [
+      180,
+      7,
+      9,
+      6,
+      16
+    ],
+    "provider": [
+      74.79,
+      5.47,
+      7.78,
+      5.04,
+      14.8
+    ],
+    "chars": [
+      1741,
+      1740,
+      1740,
+      1740,
+      1740
+    ]
+  },
+  "costNew": {
+    "apps": 631,
+    "settings": 301.64,
+    "local": {
+      "n": 33,
+      "median": 7,
+      "p95": 18,
+      "p99": 23,
+      "maximum": 23
+    },
+    "rank": {
+      "n": 33,
+      "median": 1,
+      "p95": 4,
+      "p99": 4,
+      "maximum": 4
+    },
+    "merge": {
+      "n": 43,
+      "median": 1,
+      "p95": 31,
+      "p99": 34,
+      "maximum": 34
+    },
+    "ipc": [
+      190,
+      7,
+      5,
+      6,
+      8
+    ],
+    "provider": [
+      77.57,
+      6.44,
+      4.44,
+      5.01,
+      6.42
+    ],
+    "chars": [
+      1741,
+      1740,
+      1740,
+      1740,
+      1740
+    ]
+  }
+}

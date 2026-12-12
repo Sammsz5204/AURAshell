@@ -7,11 +7,27 @@ QtObject {
     property int settingsPage: 0
     readonly property var prefs: DesktopPrefs.values.launcher
     readonly property var defaults: Registry.defaults
-    readonly property var options: Object.assign({}, defaults, Registry.read(prefs.options, {}))
-    readonly property var bookmarks: Registry.read(prefs.bookmarks, [])
-    readonly property var usage: Registry.read(prefs.usage, [])
+    // DesktopPrefs replaces the containing map. Primitive boundaries keep
+    // changes to other groups and purely visual edits out of the search index.
+    readonly property string optionsText: prefs.options
+    readonly property string bookmarksText: prefs.bookmarks
+    readonly property string usageText: prefs.usage
+    readonly property var options: Object.assign({}, defaults, Registry.read(optionsText, {}))
+    readonly property var bookmarks: Registry.read(bookmarksText, [])
+    readonly property var usage: Registry.read(usageText, [])
     readonly property var sections: Registry.order(defaults.home, options.home)
-    readonly property var providers: Registry.order(defaults.order, options.order).map(id => Object.assign({}, Registry.find(id), options.overrides[id] || {}))
+    readonly property string providerKey: JSON.stringify([options.order, options.overrides])
+    readonly property var providers: {
+        const [order, overrides] = JSON.parse(providerKey)
+        return Registry.order(defaults.order, order).map(id => Object.assign({}, Registry.find(id), overrides[id] || {}))
+    }
+    // Bound by the installed desktop entries and invalidated with their metadata.
+    readonly property var appIndex: AppCatalog.apps.map(app => {
+        const entry = app.entry
+        const actions = (entry.actions || []).map(action => action.name)
+        return {entry, title:Registry.fold(entry.name), actions,
+                terms:Registry.fold([app.terms,entry.categories.join(" "),actions.join(" ")].join(" "))}
+    })
     function get(id) {
         return providers.find(p => p.id === id);
     }

@@ -66,13 +66,13 @@ function parse(raw, list, legacy) {
 function fold(s) {
     return String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()
 }
-function match(title,terms,needle) {
+function match(title,terms,needle,normalized=false) {
     if(!needle) return 1
-    const t=fold(title)
+    const t=normalized?title:fold(title)
     if(t===needle)return 110
     if(t.startsWith(needle))return 88
     if(t.includes(needle))return 74
-    const other=fold(terms)
+    const other=normalized?terms:fold(terms)
     if(other.includes(needle))return 54
     if(needle.includes(" ") && needle.split(/\s+/).every(x=>t.includes(x)||other.includes(x)))return 48
     if(needle.length<3 || needle.length>36)return 0

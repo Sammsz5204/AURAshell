@@ -12,16 +12,19 @@ Scope {
     required property string input
     required property string category
     readonly property var prefs: LauncherConfig.options
-    readonly property var parsed: Registry.parse(input, LauncherConfig.providers, Utilities.prefs.fileSearch)
+    readonly property bool fileSearch: Utilities.prefs.fileSearch
+    readonly property var parsed: Registry.parse(input, LauncherConfig.providers, fileSearch)
+    readonly property string searchOptions: JSON.stringify([prefs.hidden, prefs.home, prefs.grouped, prefs.recent,
+        prefs.history, prefs.bonus, prefs.precision, prefs.queue, prefs.roots, prefs.exclude])
+    onSearchOptionsChanged: if (ready && active) search()
     property string sourceId: ""
     property bool home: true
     property string needle: ""
-    readonly property var apps: AppCatalog.apps
+    readonly property var apps: LauncherConfig.appIndex
     readonly property var pins: LauncherConfig.prefs.favorites
     readonly property var bookmarks: LauncherConfig.bookmarks
     readonly property var clips: reading ? ClipboardHistory.rows : []
     readonly property var recentEmoji: EmojiPickerState.recent
-    readonly property var emojis: EmojiPickerState.catalog
     readonly property var windows: active ? Hyprland.toplevels.values : []
     readonly property var workspaces: active ? Array.from(new Set([1, 2, 3, 4, 5, ...Hyprland.workspaces.values.map(w => w.id).filter(n => n > 0)])) : []
     readonly property var stats: {
@@ -65,7 +68,10 @@ Scope {
             return p.id === sourceId;
         if (home)
             return Registry.home.some(h => h[2] === p.id && !prefs.hidden.includes(h[0]));
-        if (p.id === "files" && !Utilities.prefs.fileSearch)
+        if (p.id === "files" && !fileSearch)
+            return false;
+        // A lone word cannot be arithmetic except for the named constants.
+        if (p.id === "calc" && /^[a-z]+$/.test(needle) && needle !== "pi" && needle !== "e")
             return false;
         return p.universal && needle.length >= p.min;
     }
@@ -147,6 +153,7 @@ Scope {
         issue = "";
         thumb = "";
         thumbPath = "";
+        ++thumbToken;
         delay.stop();
         timeout.stop();
         thumbLater.stop();
@@ -158,8 +165,10 @@ Scope {
             index = -1;
             return;
         }
-        if (workerReady && worker.running)
+        if (workerReady && worker.running && workerPending.size) {
             worker.write('{"op":"cancel"}\n');
+        }
+        workerPending.clear();
         const sources = LauncherConfig.providers.filter(p => enabled(p));
         const wantClip = sources.some(p => p.id === "clipboard") && ClipboardHistory.watching;
         if (wantClip !== reading) {
@@ -175,8 +184,6 @@ Scope {
             if (p.id === "clipboard" && !reading) {
                 if (sourceId)
                     issue = "Histórico desativado em Utilitários";
-            } else if (p.id === "emoji" && sourceId && emojis.length) {
-                buckets.emoji = Providers.rank(p, Providers.local(p, engine), engine);
             } else if (p.async)
                 pending.add(p.id);
             else
@@ -238,7 +245,7 @@ Scope {
         // query narrows. Never retain private previews or a stale window target.
         const previous = selectedId;
         const reuse = new Map(results.map(r => [r.id, r]));
-        results = rows.map(r => {
+        const next = rows.map(r => {
             const old = reuse.get(r.id);
             if (old && ["apps", "commands", "settings", "bookmarks"].includes(r.provider) && old.section === r.section && old.pin === r.pin && old.title === r.title && old.subtitle === r.subtitle && old.data === r.data && old.actions[0][0] === r.actions[0][0]) {
                 old.score = r.score;
@@ -247,6 +254,10 @@ Scope {
             }
             return r;
         });
+        // Keep ScriptModel and the selected delegate untouched if an async
+        // bucket added no visible matches. Never reuse file or process handles.
+        if (next.length !== results.length || next.some((r,i) => r !== results[i]))
+            results = next
         index = rows.length ? Math.max(0, rows.findIndex(x => x.id === previous)) : -1;
         if (rows.length && firstMs < 0)
             firstMs = Date.now() - startedAt;
@@ -267,7 +278,9 @@ Scope {
     }
     Timer {
         id: delay
-        interval: Math.max(1, engine.prefs.debounce)
+        // A deliberate prefix has a single target and no speculative fan-out.
+        interval: Math.max(1, engine.sourceId && engine.prefs.debounce === LauncherConfig.defaults.debounce
+                           ? 32 : engine.prefs.debounce)
         onTriggered: {
             for (const id of Array.from(engine.pending)) {
                 const p = LauncherConfig.get(id);
@@ -284,11 +297,8 @@ Scope {
                     if (!ClipboardHistory.loading)
                         engine.accept(id, Providers.local(p, engine));
                 } else if (id === "emoji") {
-                    EmojiPickerState.started = true;
-                    if (EmojiPickerState.loadFailed)
-                        engine.accept(id, [], "Catálogo indisponível");
-                    else if (engine.emojis.length)
-                        engine.accept(id, Providers.local(p, engine));
+                    engine.send({op: id, token: engine.generation, limit: p.limit,
+                                 query: Providers.emojiQuery(engine), recent: engine.recentEmoji});
                 } else {
                     const req = {
                         op: id,
@@ -323,7 +333,7 @@ Scope {
     Connections {
         target: Music
         function onLauncherResults(data) {
-            if (data.token !== engine.musicToken || delay.running)
+            if (!engine.active || !engine.pending.has("music") || data.token !== engine.musicToken || delay.running)
                 return;
             engine.accept("music", data.rows.map(v => Providers.music(LauncherConfig.get("music"), v, data.root, engine.prefs.queue)), data.error || "");
         }
@@ -332,8 +342,6 @@ Scope {
                 engine.accept("music", [], "MPD indisponível");
         }
     }
-    onEmojisChanged: if (ready && pending.has("emoji") && emojis.length)
-        accept("emoji", Providers.local(LauncherConfig.get("emoji"), engine))
     onClipsChanged: if (ready && reading && pending.has("clipboard"))
         accept("clipboard", Providers.local(LauncherConfig.get("clipboard"), engine))
     Connections {
@@ -353,10 +361,12 @@ Scope {
         publish();
     }
     property bool workerReady: false
+    property var workerPending: new Map()
     property var outbox: []
     function send(req) {
         if (!active)
             return;
+        workerPending.set(req.op, req.token);
         const line = JSON.stringify(req) + "\n";
         if (worker.running && workerReady)
             worker.write(line);
@@ -391,10 +401,11 @@ Scope {
         stdinEnabled: true
         onExited: {
             engine.workerReady = false;
+            engine.workerPending.clear();
             if (engine.active && engine.outbox.length)
                 worker.running = true;
             else if (engine.active)
-                for (const id of ["files"])
+                for (const id of ["files", "emoji"])
                     engine.accept(id, [], "Fonte indisponível");
         }
         onStarted: {
@@ -413,6 +424,8 @@ Scope {
                 } catch (e) {
                     return;
                 }
+                if (engine.workerPending.get(r.op) === r.token)
+                    engine.workerPending.delete(r.op);
                 if (r.op === "thumb") {
                     if (r.token === engine.thumbToken)
                         engine.thumb = r.rows[0] || "";
@@ -426,6 +439,10 @@ Scope {
                     else
                         engine.issue = "Entrada não localizada";
                     return;
+                }
+                if (r.op === "emoji") {
+                    const p = LauncherConfig.get("emoji");
+                    engine.accept("emoji", Providers.emoji(p, engine, r.rows), r.error);
                 }
                 if(r.op==="files"){
                     const p=LauncherConfig.get("files");

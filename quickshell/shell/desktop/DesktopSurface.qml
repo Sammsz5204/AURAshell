@@ -22,6 +22,7 @@ PanelWindow {
     mask:Region {id:interactive;item:window.editing ? canvas : null}
     DesktopCanvas {
         id:canvas
+        opacity: Startup.widgetOpacity
         visible:window.visible
         anchors.fill:parent
         layout:DesktopLayouts.editing || DesktopLayouts.layout

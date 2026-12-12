@@ -1,8 +1,18 @@
 # AURAshell
 
-A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the bar, launcher, notifications, lock screen, settings studios, utilities, desktop widgets, Aura Music and Aura Files.
+A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the bar, launcher, notifications, lock screen, settings studios, utilities, desktop widgets, Aura Music, Aura Files, Aura Monitor and Game Hub.
 
-**AURAshell XI · 0.9.0** brings local search and actions into Super+A. Try `m: aurora`, `c: 128*32`, `s: movimento` or `t: timer 5m`. Press Ctrl+J for actions or Ctrl+Space to browse sources. Customize the launcher in AURA Settings → Busca.
+**AURAshell XIV · 0.12.0** restores the [full-screen startup indicator](docs/Startup.md). Open **Settings → Inicialização** for the live preview, shape sequence, palette and reveal. The shell follows the first desktop frames and skips development reloads by default.
+
+**AURAshell XIII.VII · 0.11.3** improves [launcher responsiveness during playback](docs/Launcher.md#playback-and-search). [Performance measurements](docs/Performance.md) cover MPD, external MPRIS, spectrum, search and scrolling.
+
+XIII.VI introduced [Game Hub and Game Mode](docs/Gaming.md). Use **cmd: open game hub**, **g: installed** or **s: gaming profiles**. Compatible panels share a native host when you navigate between them.
+
+Use the gear in Controls to open Settings in place. Back returns to Controls. Drafts survive navigation for the current shell session. For [Fluid Desktop](docs/Composition.md), go to **Settings → Composição** or type `cmd: open bar studio`. Arrange bars on any edge, set up independent frames and choose the placement of each popup. Classic Islands remains the default. A popup only joins a real surface. Run `qs -p ~/.config/quickshell ipc call composition classic` for the rescue layout.
+
+[Aura Monitor](docs/Monitor.md) shares telemetry with the bar. Press **Super+Shift+M** for the dashboard, click a bar metric for its details or open **Super+A** and type `p: cpu`. Monitor Studio edits and saves named dashboards. The existing Linux sampler supplies both the desktop and the Monitor panel.
+
+**Super+A** opens local search and actions. Try `m: aurora`, `c: 128*32`, `s: movimento` or `t: timer 5m`. Press Ctrl+J for actions or Ctrl+Space to browse sources. Customize the launcher in AURA Settings → Busca.
 
 [Launcher guide](docs/Launcher.md) · [Install and recover](docs/Installation.md) · [Architecture](docs/Architecture.md) · [Utilities](UTILITIES.md) · [Tests](docs/Testing.md) · [Measurements](docs/Performance.md) · [Changelog](CHANGELOG.md)
 
@@ -15,7 +25,7 @@ A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the b
 - **Super+A** for the native launcher and **Super+E** for Aura Files
 - **Kitty** as the terminal
 - **Neovim** configured with LazyVim
-- **btop** for system monitoring
+- **Aura Monitor** for hardware and process inspection, with btop available in the panel editor
 - Custom scripts for wallpapers, colors, network statistics, Cava and system utilities
 
 ## 🖥️ Stack
@@ -28,7 +38,7 @@ A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the b
 | Terminal | Kitty |
 | Launcher | Quickshell |
 | Editor | Neovim / LazyVim |
-| System monitor | btop |
+| System monitor | Aura Monitor · btop |
 | Notifications | AURA native Quickshell center |
 | Wallpaper | Hyprpaper |
 | Lock screen | Native Quickshell session lock |
@@ -121,7 +131,7 @@ Review the dependencies and proposed links. Follow the [installation and recover
 - `quickshell/core` owns settings, IPC and shared services.
 - `quickshell/design` holds reusable Material 3 Expressive components.
 - `quickshell/shell` contains the bar, panels, launcher, desktop, notifications, lock content and settings.
-- `quickshell/apps` contains Music and Files with their Python workers.
+- `quickshell/apps` contains Music, Files and Monitor with their Python backends.
 - `quickshell/tools` and `quickshell/utilities` provide the utility surfaces and their existing helpers.
 - `scripts`, `hypr` and the companion configurations integrate the desktop. `tests` runs separately from the installed shell.
 

@@ -72,6 +72,7 @@ def place(src):
             function find(phrase:string):int{query.text=phrase;return page.results.length}
         }''',1))
  p=next(q.rglob('PanelFrame.qml'))
+ if (q/'design/FluidWindow.qml').exists():p=q/'design/FluidWindow.qml'
  p.write_text(p.read_text().replace('id: body','''id: body
         property var deltas:[]
         FrameAnimation {

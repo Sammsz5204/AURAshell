@@ -14,12 +14,10 @@ function apps(p,ctx) {
     for (const app of ctx.apps) {
         const a=app.entry, pin=ctx.pins.includes(a.id)
         if (ctx.category && !(ctx.category==="favorite" ? pin : a.categories.includes(ctx.category)))continue
-        const desktop=a.actions||[]
-        const terms=app.terms+" "+a.categories.join(" ")+" "+desktop.map(x=>x.name).join(" ")
-        const score=Registry.match(a.name,terms,ctx.needle)
+        const score=Registry.match(app.title,app.terms,ctx.needle,true)
         if(!score)continue
         const acts=[["launch","Abrir"],["new","Nova instância"],["pin",pin?"Desafixar":"Fixar nos favoritos"]]
-        desktop.forEach((x,i)=>acts.push(["desktop"+i,x.name]))
+        app.actions.forEach((name,i)=>acts.push(["desktop"+i,name]))
         acts.push(["entry","Mostrar arquivo .desktop"])
         list.push(row(p,a.id,a.name,a.comment||a.genericName,acts,a,{entry:a,score,pin}))
     }
@@ -40,17 +38,16 @@ function time(p,ctx) {
         "Enter para iniciar",[["timer","Iniciar"]],null,{seconds,score:125}))
     return rows
 }
-function emoji(p,ctx) {
+function emojiQuery(ctx) {
+    const group=({animals:"animal",animais:"animal",natureza:"plant",comida:"food",bandeiras:"flag",flags:"flag",corações:"heart",coracoes:"heart",faces:"face",rostos:"face"})[ctx.needle]
+    return group||ctx.needle.replace(/[_:]+/g," ").trim()
+}
+function emoji(p,ctx,candidates) {
     const rows=[]
     const recent=ctx.recentEmoji
-    const group=({animals:"animal",animais:"animal",natureza:"plant",comida:"food",bandeiras:"flag",flags:"flag",corações:"heart",coracoes:"heart",faces:"face",rostos:"face"})[ctx.needle]
-    // The picker already folds all aliases. Only rank candidates, never normalize
-    // the full Unicode catalog on each keystroke.
-    const q=group||ctx.needle.replace(/[_:]+/g," ").trim()
-    const tokens=q.split(/\s+/)
+    const q=emojiQuery(ctx)
     const first=[]
-    for (const e of ctx.emojis) {
-        if(q && e.e!==q && !tokens.every(w=>e.search.includes(w) || e.n.includes(w)))continue
+    for (const e of candidates) {
         const rank=q?-1:recent.indexOf(e.e)
         const score=q ? (e.e===q?110:Registry.match(e.n,e.search,q)||42) : (rank>=0?100-rank:1)
         if(!q && rank<0 && rows.length>=p.limit)continue
@@ -96,7 +93,6 @@ function local(p,ctx) {
         const value=ctx.calculate()
         return value===null ? [] : [row(p,"result",value,ctx.needle+"   ·   Copiar resultado",[["copy","Copiar resultado"]],value,{score:135})]
     }
-    case "emoji":return emoji(p,ctx)
     case "clipboard":return ctx.clips.filter(x=>!x.image).map(x=>row(p,x.key,x.label,"Texto local",
         [["clip","Copiar"],["preview","Prévia"],["history","Abrir histórico"]],x.key))
     case "bookmarks":return ctx.bookmarks.filter(b=>Actions.validBookmark(b.kind,b.target)).map(b=>

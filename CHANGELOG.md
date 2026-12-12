@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.12.0 · 2026-12-12 · AURAshell XIV
+
+- Volta o indicador de inicialização em tela cheia com as quatro formas originais, rotação contínua e a última paleta do papel de parede.
+- O Hyprland inicia o Quickshell sem a espera fixa de dois segundos. A transição acompanha a primeira renderização das barras em cada monitor, com limite de espera em caso de falha.
+- **Ajustes → Inicialização** oferece prévia, sequência de formas, cores, ritmo, movimento reduzido e preferências separadas para login, reinício e recarga.
+- [Testes de inicialização](docs/Testing.md#startup) em sessão privada, incluindo falhas, recarga, persistência e dois monitores.
+
+## 0.11.3 · 2026-12-12 · AURAshell XIII.VII
+
+- Busca mais responsiva durante a reprodução por MPD e MPRIS. A onda do minirreprodutor mantém a velocidade com menos atualizações. O espectro evita reiniciar o CAVA ao apagar rapidamente uma consulta.
+- Reaproveitamento de linhas e dos dados de aplicativos. Resultados tardios não reposicionam a lista durante a rolagem. Capas menores na prévia e abertura sob demanda da grade de fontes.
+- Correção do foco na reabertura rápida da busca e do ciclo de vida do módulo de mídia ao alternar entre controles e ajustes.
+- A busca de emojis filtra o catálogo no processo auxiliar já usado pela busca de arquivos.
+- Testes em Hyprland isolado para reprodução, digitação, seleção, rolagem, busca lenta e descarte de respostas antigas. [Medições e limites](docs/Performance.md).
+
+## 0.11.2 · 2026-12-12 · AURAshell XIII.VI
+
+- Navegação entre painéis mantém a camada Wayland, o fundo e a região de entrada. Recorte real nos cantos, posicionamento pelas quatro bordas e retomada de transições interrompidas.
+- A navegação automática alcança painéis distantes no mesmo monitor. O modo de sobreposição continua respeitando a área de interseção.
+- O Studio usa o posicionamento de produção para prévias. Perfis e rascunhos anteriores continuam disponíveis.
+- [Game Hub e modo de jogo](docs/Gaming.md) com biblioteca local Steam e atalhos de aplicativos, busca g:, regras de janela, perfis, HUD opcional e ajustes temporários de atividade.
+- Testes de navegação, foco, jogos, recarga e restauração em sessões privadas. [Medições](docs/Performance.md).
+
+## 0.11.1 · 2026-12-12 · AURAshell XIII.V
+
+- Corrigida a gravação repetida de configurações idênticas. Uma falha mantém as alterações disponíveis para nova tentativa.
+- Composição, tipografia e editores de layout preservam rascunhos durante a navegação. O painel de controle e os ajustes compartilham a mesma superfície e o mesmo foco.
+- Transições de navegação da busca para ajustes, arquivos e monitor, de avisos para a central e dos controles de mídia para o volume. Opções em **Composição → Movimento → Navegação**.
+- Barras laterais usam listas verticais, indicadores empilhados e ancoragem pela borda visível. O painel se desprende em tela cheia.
+- Testes de persistência, falhas, quatro bordas, troca de superfícies, retomada de foco e remoção de tela em sessão isolada. [Detalhes](docs/Composition.md#cohesion-and-polish).
+
+## 0.11.0 · 2026-12-11 · AURAshell XIII
+
+- **Composição** reúne Bar Studio, molduras, painéis, curvas de movimento e perfis por monitor. Sete modelos editáveis preservam o visual clássico como padrão.
+- Barras horizontais e verticais, grupos independentes, rolagem local, alças de edição e módulos de mídia, calendário, áudio, arquivos e recursos.
+- Encaixes côncavos exigem uma superfície contínua visível. A expansão da ilha reutiliza seu próprio fundo. Sem espaço suficiente, o painel flutua com os quatro cantos arredondados.
+- Atalhos configuráveis para revelar barras e abrir o Studio. A busca aceita `cmd: toggle frame`, `cmd: switch composition` e `s: screen frame`.
+- Novos testes de topologia, regiões de entrada, troca de telas, persistência e custo de renderização. Veja o [guia de composição](docs/Composition.md) e as [medições](docs/Performance.md).
+
+## 0.10.0 · 2026-12-11 · AURAshell XII
+
+- **Super+Shift+M** abre o Aura Monitor no monitor ativo. Barra, painel de controle, widget Sistema e busca compartilham o serviço de métricas.
+- CPU, memória, GPU, discos, rede e sensores com gráficos pausáveis. O Studio oferece seis layouts, módulos ajustáveis e importação local em JSON.
+- A busca `p:` abre a inspeção de processos do usuário. Ações individuais pedem confirmação e verificam a identidade do processo. btop continua disponível no editor do painel.
+- Alertas opcionais e gravações em memória com comparação e exportação CSV ou JSON. Veja o [guia](docs/Monitor.md), o [serviço](docs/Telemetry.md) e as [medições](docs/Performance.md).
+
 ## 0.9.0 · 2026-12-11 · AURAshell XI
 
 - Super+A reúne doze fontes locais com prefixos configuráveis, ordenação por relevância ou grupos, prévias e ações pelo teclado.

@@ -16,6 +16,9 @@ Item {
     property real value: 0
     property real step: .02
     property bool waveMotion: false
+    // A compact progress track moves less than one pixel per sample. Other
+    // callers retain the scene graph animator at the display refresh rate.
+    property int waveInterval: 0
     property bool continuous: true
     property bool showBubble: false
     property string symbol: ""
@@ -133,7 +136,7 @@ Item {
         color: slider.accent
     }
     Loader {
-        active:slider.style===AuraSlider.Wave && slider.visible
+        active: slider.style === AuraSlider.Wave && (slider.visible || slider.waveInterval > 0)
         anchors.verticalCenter:parent.verticalCenter
         width:slider.width;height:20
         sourceComponent:Component {
@@ -143,13 +146,27 @@ Item {
                 readonly property real wavelength:16
                 readonly property real end:Math.max(radius,slider.played-radius)
                 visible:slider.played>=slider.railHeight
+                readonly property bool flowing: slider.waveMotion && visible && !slider.dragging && !Motion.reduced
+                readonly property int period: 1450
+                property real phase: 0
+                Timer {
+                    running: waveView.flowing && slider.waveInterval > 0
+                    interval: Math.max(1,slider.waveInterval)
+                    repeat: true
+                    // Use elapsed time rather than counting timer ticks. Delayed
+                    // frames skip ahead without queuing animation work.
+                    property double start: 0
+                    onRunningChanged: if (running) start = Date.now() - waveView.phase * waveView.period
+                    onTriggered: waveView.phase = ((Date.now()-start) % waveView.period) / waveView.period
+                }
                 Item {
                     width:waveView.end; height:parent.height;clip:true
                     Shape {
                         width:waveView.width;height:waveView.height
+                        x: slider.waveInterval && waveView.flowing ? -waveView.wavelength*2*waveView.phase : 0
                         XAnimator on x {
-                            running:slider.waveMotion && waveView.visible && !slider.dragging && !Motion.reduced
-                            from:0;to:-waveView.wavelength*2;duration:1450;loops:Animation.Infinite
+                            running: waveView.flowing && !slider.waveInterval
+                            from:0;to:-waveView.wavelength*2;duration:waveView.period;loops:Animation.Infinite
                         }
                         preferredRendererType:Shape.CurveRenderer
                         ShapePath {

@@ -7,7 +7,22 @@ import qs.apps.music
 
 Rectangle {
     id: player
-    required property bool watching
+    required property bool presented
+    readonly property bool watching: visible && presented
+    readonly property bool canSample: presented && spectrum && width > 640 && MediaSession.playing
+    // A fresh CAVA process used most of a CPU for its first second. Keep an
+    // existing capture through a quick type/erase burst, never across dismissal.
+    // Hide the graph and detach playback progress immediately.
+    Timer { id: warmCapture; interval: 680 }
+    onWatchingChanged: {
+        if (watching) warmCapture.stop();
+        else if (canSample) warmCapture.restart();
+    }
+    onCanSampleChanged: if (!canSample) warmCapture.stop()
+    DataLease {
+        key: "spectra"
+        active: player.canSample && (player.watching || warmCapture.running)
+    }
     property bool spectrum: false
     implicitHeight: 74
     radius: 22
@@ -15,10 +30,6 @@ Rectangle {
     readonly property color ink: Theme.tertiaryText
     MediaWatch {
         active: player.watching
-    }
-    DataLease {
-        key: "spectra"
-        active: player.watching && graph.visible
     }
     RowLayout {
         anchors.fill: parent
@@ -64,20 +75,23 @@ Rectangle {
             SeekStrip {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 28
-                elapsed: MediaSession.position
+                elapsed: player.watching ? MediaSession.position : 0
+                waveInterval: 40
                 duration: MediaSession.duration
                 waveMotion: player.watching && MediaSession.playing && LauncherConfig.options.motion
                 onSeek: seconds => MediaSession.seek(seconds)
             }
         }
-        SpectrumBars {
-            id: graph
-            visible: player.spectrum && player.width > 640 && MediaSession.playing
+        Loader {
+            active: player.watching && player.canSample
+            visible: active
             Layout.preferredWidth: 82
             Layout.preferredHeight: 42
-            sample: LockData.bars
-            animateLevels: visible && player.watching
-            ink: player.ink
+            sourceComponent: SpectrumBars {
+                sample: LockData.bars
+                animateLevels: visible && player.watching
+                ink: player.ink
+            }
         }
         IconButton {
             glyph: "󰒮"

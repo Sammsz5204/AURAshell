@@ -58,6 +58,11 @@ if (q/'shell/launcher/LauncherEngine.qml').exists():
   wait(lambda:result()['done']>=0,10)
   assert call("chosen")==expected,word
  call('registerBookmark')
+ if (q/'core/Composition.qml').is_file():
+  for word,expected in [('cmd: open bar studio','Bar Studio'),('cmd: switch composition','Alternar composição'),
+                        ('cmd: toggle frame','Alternar moldura'),('s: bar layout','Bar Studio'),('s: screen frame','Moldura da tela')]:
+   check(word,expected)
+  print("PASS composition commands and settings",flush=True)
  for word,expected in [('c: 2^3^2','512'),('c: 10% * 20','2'),('c: constructor(1)',''),
                        ('b: aurora','Aurora'),('h: cargo',''),('unknown: calculator',''),
                        ('s: notificacoes','Notificações'),('e: skull','skull'),('m: céu','Céu Azul')]:

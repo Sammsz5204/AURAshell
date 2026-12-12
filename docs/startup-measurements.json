@@ -1,0 +1,126 @@
+[
+  {
+    "name": "old-cold",
+    "bar": 828,
+    "cpu_to_bar_ms": 850.0,
+    "cpu_to_end_ms": 850.0,
+    "peak_mib": 171.6,
+    "retained_mib": 171.6,
+    "samples": 79
+  },
+  {
+    "name": "old-warm",
+    "bar": 835,
+    "cpu_to_bar_ms": 850.0,
+    "cpu_to_end_ms": 850.0,
+    "peak_mib": 172.5,
+    "retained_mib": 172.5,
+    "samples": 79
+  },
+  {
+    "name": "old-warm2",
+    "bar": 843,
+    "cpu_to_bar_ms": 870.0,
+    "cpu_to_end_ms": 870.0,
+    "peak_mib": 176.4,
+    "retained_mib": 176.4,
+    "samples": 83
+  },
+  {
+    "name": "old-focus",
+    "bar": 713,
+    "focus": 1054
+  },
+  {
+    "name": "off0",
+    "loaded": 797,
+    "bar": 885,
+    "cpu_to_bar_ms": 910.0,
+    "cpu_to_end_ms": 910.0,
+    "peak_mib": 162.1,
+    "retained_mib": 162.1,
+    "samples": 83
+  },
+  {
+    "name": "on1",
+    "show": 377,
+    "splash": 417,
+    "loaded": 839,
+    "ready": 939,
+    "bar": 939,
+    "finish": 1237,
+    "released": 1237,
+    "cpu_to_bar_ms": 1050.0,
+    "cpu_to_end_ms": 1130.0,
+    "peak_mib": 153.8,
+    "retained_mib": 148.1,
+    "samples": 82
+  },
+  {
+    "name": "on2",
+    "show": 359,
+    "splash": 404,
+    "loaded": 794,
+    "ready": 886,
+    "bar": 887,
+    "finish": 1182,
+    "released": 1182,
+    "cpu_to_bar_ms": 1020.0,
+    "cpu_to_end_ms": 1110.0,
+    "peak_mib": 161.6,
+    "retained_mib": 155.9,
+    "samples": 85
+  },
+  {
+    "name": "off3",
+    "loaded": 771,
+    "bar": 859,
+    "cpu_to_bar_ms": 910.0,
+    "cpu_to_end_ms": 910.0,
+    "peak_mib": 166.6,
+    "retained_mib": 166.6,
+    "samples": 84
+  },
+  {
+    "name": "off4",
+    "loaded": 758,
+    "bar": 854,
+    "cpu_to_bar_ms": 910.0,
+    "cpu_to_end_ms": 910.0,
+    "peak_mib": 166.7,
+    "retained_mib": 166.5,
+    "samples": 80
+  },
+  {
+    "name": "on5",
+    "show": 374,
+    "splash": 414,
+    "loaded": 808,
+    "ready": 883,
+    "bar": 883,
+    "finish": 1180,
+    "released": 1180,
+    "cpu_to_bar_ms": 980.0,
+    "cpu_to_end_ms": 1060.0,
+    "peak_mib": 155.6,
+    "retained_mib": 149.8,
+    "samples": 82
+  },
+  {
+    "name": "on-focus",
+    "show": 428,
+    "splash": 465,
+    "loaded": 855,
+    "ready": 937,
+    "bar": 937,
+    "focus": 1128,
+    "finish": 1258,
+    "released": 1259
+  },
+  {
+    "name": "off-focus",
+    "loaded": 758,
+    "bar": 831,
+    "focus": 1173
+  }
+]

@@ -57,6 +57,9 @@ Scope {
         onTriggered: prefs.coverReady()
     }
     FileView {
+        // Resolve the cached palette before Theme binds its first animated seed.
+        blockLoading: true
+        Component.onCompleted: text()
         id: file
         path: prefs.path
         watchChanges: true

@@ -1,5 +1,9 @@
 # AURAshell XI · Busca universal
 
+**Games** use the shared, on-demand [Game Hub catalog](Gaming.md). Prefix **g:** is enabled by default. Universal game results are opt-in.
+
+XIII adds `s: bar layout`, `s: screen frame`, `s: motion studio`, `cmd: open bar studio`, `cmd: switch composition` and `cmd: toggle frame`. The same typed actions are used by the [composition studio](Composition.md).
+
 Press **Super+A** or run `qs -p ~/.config/quickshell ipc call panels launcher`. Type normally for ranked local matches. Click a source, press Ctrl+Space or start a query with one of the prefixes below. A source disabled in Settings stays disabled even with its prefix.
 
 | Prefix | Try | Result or action |
@@ -9,7 +13,7 @@ Press **Super+A** or run `qs -p ~/.config/quickshell ipc call panels launcher`. 
 | f | `f: capa` | Files, folders, favorites, recent locations, parent, terminal, copy path, reveal and Quick Look |
 | s | `s: spectrum` | Settings sections with secondary theme, silence, widget and motion actions where applicable |
 | c | `c: (2+3)^2` | Enter copies the answer. Try `sqrt(81)`, `pi`, `25% * 80` or `3 km em m` |
-| p | `p: firefox` | Same-user process snapshot, PID, executable, RSS, CPU and window focus where matched |
+| p | `p: firefox` | Open details in Aura Monitor, preview, focus a matching window or reveal its executable |
 | e | `e: skull` | Emoji Picker names and aliases, recent selections and category terms such as `flags` |
 | h | `h: cargo` | Local text entries when clipboard history is enabled |
 | w | `w: music` | Switch to windows and workspaces or explicitly move a window |
@@ -25,6 +29,12 @@ Press **Super+A** or run `qs -p ~/.config/quickshell ipc call panels launcher`. 
 - Tab completes a suggested prefix or cycles sources. Shift+Tab reverses. Ctrl+Tab cycles without completing. Ctrl+Space opens the source grid.
 - Ctrl+K selects the query. Ctrl+U returns to universal search. Escape dismisses the current layer, then clears the query, exits the source and closes the launcher.
 - Change Super+A under Utilitários → Atalhos. This uses the existing shortcut backup and restore flow. If you maintain a separate Hyprland config, use one binding for the IPC command above.
+
+## Playback and search
+
+**AURA Settings → Busca** still controls Now Playing, spectrum and motion. MPD and external MPRIS controls appear on Home and in Music results when there is room. Moving away hides the graph and stops launcher progress updates. A short edit followed by clearing the search can reuse the running analyzer. Closing the launcher releases it immediately unless another visible widget needs it. No new setting is required.
+
+Local matches are published on input. With default timing, an explicit prefix gives a single asynchronous source a 32 ms coalescing window. Universal searches retain 110 ms for slower providers. A non-default user interval is respected in either case. Type **m:** for Music or **f:** for Files. Late results no longer scroll the view back to the selection. Arrow keys keep the current selection in view.
 
 ## Personalization and data
 
@@ -46,4 +56,4 @@ Set launcher history to **0** to erase and disable its usage ranking. It stores 
 4. Register a typed action in LauncherActions. Add reusable command targets to Actions.js and runCommand. For settings, record the stable ID, label, keywords, tab index, optional toggle and subsection in Actions.settings. Route new previews through ResultPane or ResultArt.
 5. Add private fixture assertions in tests/test_launcher.py or tests/harness/launchbench.py. Cover no hits, stale responses, disabled state and a real action.
 
-For Aura Monitor, reuse `utilities/processes.py` and existing Metrics. Keep PID and process birth time together, recheck identity at inspection time, and register an explicit details action when a real Monitor surface exists. The current action opens the launcher's read-only preview.
+The `p:` source requests a cancellable snapshot from Metrics. The primary action passes PID and kernel start time to [Aura Monitor](Monitor.md). Ctrl+J offers a read-only preview. Use `p: cpu` or `p: memory` for a sorted list, `cmd: open monitor`, `cmd: monitor processes` or `cmd: monitor sensors` for pages and `s: cpu graph` or `s: monitor layout` for specific controls. No management operation is exposed through launcher commands.

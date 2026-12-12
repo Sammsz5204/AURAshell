@@ -22,11 +22,14 @@ Item {
     }
     Loader {
         anchors.fill: parent
-        active: art.music
+        active: art.music && art.visible
         sourceComponent: Component {
             MusicCover {
                 item: art.row?.data || ({})
                 large: art.large
+                // Launcher artwork tops out at 154 logical px, even in the
+                // detail column. Keep decode size fixed while layouts animate.
+                pixels: art.large ? 320 : 96
             }
         }
     }

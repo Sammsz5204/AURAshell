@@ -1,10 +1,30 @@
 # Installation and recovery
 
-AURAshell X.V targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+AURAshell XIV targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+
+## XIV upgrade
+
+0.12.0 uses the same Quickshell config link, state identity and dependencies. The supplied Hyprland Lua config marks the login launch with `env AURA_SESSION_START=1 qs -n`. If you maintain your own autostart, use this command once at login and ordinary `qs -n` for manual starts. Keep the environment flag local to that command. The `aura-startup` layer rule leaves its fade to Quickshell.
+
+Existing preferences need no conversion. Save work, finish transfers and close panels before switching versions while unlocked. Restore both the previous Hyprland Lua file and the previous shell sources together for rollback. Preserve your config links and XDG state. 0.11.3 ignores the new group and may drop it on its next preference write.
+
+## XIII.VII upgrade
+
+0.11.3 uses the same config link, package set, schema, shortcuts and service processes as 0.11.2. The extra playback probes are optional development tools. Save work and close panels before restarting the shell. To go back, restore the exact 0.11.2 source snapshot including local edits, then restart through the same config link. Keep the state directory in place.
+
+## XIII.VI upgrade
+
+The existing Quickshell link includes the surface host, the local Steam reader and the Game Hub. No new required packages. The rounded content clip uses Quickshell.Widgets. Set the two optional game shortcuts only after updating the utilities Lua command table. No default binding changed. No data migration is required. Version 0.11.2 keeps schema 1. Close the panels, save edits and return to automatic Game Mode before restoring a source snapshot. Restore the exact 0.11.1 tree and restart through the existing link. Older versions can omit newer game preferences on their next save, so keep a separate backup of your state.
+
+## XIII.V upgrade
+
+The installer already links the complete quickshell directory. The new bar, motion settings and profile reader use existing runtime dependencies. Node is optional for the standalone geometry tests. No new package or compositor rule is required. Use the same symlink entry path so Quickshell retains its state directory. Verify the version of a checkout with `cat ~/AURAshell/VERSION`. The XIII.V sources report 0.11.1. Existing composition profiles load without conversion. Back up the working tree including untracked files and the active state directory before updating. To reverse, close panels and restore the saved XIII source while Quickshell is stopped and the session is unlocked. Restart using the same entry path. XIII reads the previous schema and ignores the new optional handoff policy. Keep a copy of edited profiles before saving in XIII.
+
+For a layout problem, first try `qs -p ~/.config/quickshell ipc call composition classic`. See [profile recovery](Composition.md#storage-migration-and-recovery) before restoring source. For source recovery use a known-good snapshot of the exact preceding installation, including any unpublished work. Keep the shell unlocked and idle during a restart. Existing desktop preferences and the new composition file are separate.
 
 ## Preflight
 
-For a fresh installation of the published X.V sources, use the following once. Existing installations should use their verified local X.V checkout directly.
+For a fresh installation from the published repository, use the following once. Existing installations should use their verified local checkout directly.
 
 ```sh
 git clone https://github.com/Sammsz5204/AURAshell.git "$HOME/AURAshell"

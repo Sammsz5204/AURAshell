@@ -2,6 +2,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "ShapeStyle.js" as Shapes
 
 Scope {
     id: prefs
@@ -11,6 +12,13 @@ Scope {
                 delay:3, cursor:false, sound:false, history:false, retention:40, exclusions:"", recentColors:[], favoriteColors:[],
                 recordPreset:0, videoHeight:720, fps:30, bitrate:3500, videoDirectory:"", systemAudio:true, microphone:false,
                 timers:"[]", stopwatch:"{}", fileSearch:false
+            },
+            startup: {
+                enabled: true, session: true, restart: true, reload: false,
+                indicatorSize: 120, sequence: ["Cookie9Sided","Cookie6Sided","Pentagon","Pill"],
+                turnMs: 900, morphMs: 580, curve: 0, backgroundRole: 0, indicatorRole: 0,
+                backgroundHex: "#14161a", indicatorHex: "#b9dcca", branding: false,
+                reveal: true, barsEnter: true, widgetsEnter: true, skipReduced: false
             },
             gaming: {config:"{}",profiles:"[]",favorites:[],recent:[],registered:[]},
             monitor: {config:"{}", layouts:"[]", selected:"Hardware"},
@@ -65,6 +73,8 @@ Scope {
     readonly property bool saved: file.loaded || !!file.persisted
     property var values: defaults
     readonly property var limits: ({
+            indicatorSize:[48,260], turnMs:[450,3000], morphMs:[220,1600], curve:[0,2],
+            backgroundRole:[0,2], indicatorRole:[0,3],
             defaultView:[0,2], iconSize:[44,156], sidebarWidth:[154,285],panelW:[360,7680],panelH:[310,4320],
             panelX:[-1,7680],panelY:[-1,4320],minW:[440,900],minH:[370,680],maxW:[900,7680],maxH:[680,4320],
             transparency:[0,45],sizeCol:[65,190],typeCol:[65,210],dateCol:[105,240],
@@ -85,6 +95,12 @@ Scope {
             animation: [0, 100]
         })
     function clean(key, value, base) {
+        if (key === "sequence" && Array.isArray(value)) {
+            const names = value.filter(v => Shapes.catalog.includes(v) && v !== "Custom").slice(0,8)
+            return new Set(names).size >= 2 ? names : base
+        }
+        if (key === "backgroundHex" || key === "indicatorHex")
+            return typeof value === "string" && /^#[a-f0-9]{6}$/i.test(value) ? value : base
         if (Array.isArray(base))
             return Array.isArray(value) ? Array.from(new Set(value.filter(v => typeof v === "string"))).slice(-256) : base;
         if (typeof value !== typeof base)
@@ -106,6 +122,18 @@ Scope {
             })
         });
         save();
+    }
+    // Read the existing small snapshot before deciding whether to map a startup layer.
+    function startupSettings() {
+        file.text()
+        return values.startup
+    }
+    function applyStartup(draft) {
+        const next = {}
+        for (const key of Object.keys(defaults.startup))
+            next[key] = clean(key, draft[key], defaults.startup[key])
+        values = Object.assign({}, values, {startup:next})
+        save()
     }
     function reset(group) {
         values = Object.assign({}, values, {
