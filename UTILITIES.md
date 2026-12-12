@@ -10,7 +10,7 @@ Abra **AURA Settings → Utilitários** ou procure a ação no launcher. As pref
 | Print | Capturar todo o desktop |
 | Alt + Print | Capturar os limites da janela focada |
 | Super + Shift + V | Abrir o histórico local |
-| Super + A | Abrir o launcher existente |
+| Super + A | Busca universal · configurável em Atalhos |
 
 Arraste para selecionar a região e cole diretamente com **Ctrl+V**. O PNG já está na área de transferência quando a prévia aparece. Fechar a prévia preserva a seleção até outro aplicativo substituí-la ou a sessão terminar. Use **Salvar** para guardar o arquivo. A pasta padrão é `~/Pictures/Screenshots`. Nomes repetidos recebem um sufixo numérico.
 
@@ -30,7 +30,7 @@ Em **Editar**, arraste sobre a imagem para recortar, desenhar, marcar, criar set
 
 Digite `sqrt(81)+50%`, `2*(3+4)` ou `2 km to m` e pressione Enter para copiar. Funções trigonométricas usam radianos e `%` divide o valor por 100.
 
-Em **Sistema**, habilite a busca de arquivos. Digite `file ` para os recentes ou `arquivo nome` para pesquisar. Enter abre o arquivo e o menu do resultado permite abrir a pasta ou copiar o caminho. A consulta percorre pastas pessoais XDG sob demanda, com limite de tempo, entradas e resultados. Diretórios ocultos, pastas privadas e extensões de credenciais comuns são excluídos.
+Use `f:` para uma consulta explícita. Para incluir arquivos na busca universal, habilite a opção em **Sistema**. Consulte o [guia de busca](docs/Launcher.md). Digite `file ` para os recentes ou `arquivo nome` para pesquisar. Enter abre o arquivo e o menu do resultado permite abrir a pasta ou copiar o caminho. A consulta percorre pastas pessoais XDG sob demanda, com limite de tempo, entradas e resultados. Diretórios ocultos, pastas privadas e extensões de credenciais comuns são excluídos.
 
 **Relógios** dispõe de cronômetro, temporizadores nomeados e um atalho de 25 minutos. Os horários finais são persistentes. Temporizadores vencidos durante uma interrupção são processados quando a shell volta. O indicador da barra abre os relógios.
 

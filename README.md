@@ -2,9 +2,9 @@
 
 A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the bar, launcher, notifications, lock screen, settings studios, utilities, desktop widgets, Aura Music and Aura Files.
 
-**Project AURA X.V · 0.8.0** keeps the existing Material 3 Expressive interface and separates the shell into services, shared controls, surfaces and applications.
+**AURAshell XI · 0.9.0** brings local search and actions into Super+A. Try `m: aurora`, `c: 128*32`, `s: movimento` or `t: timer 5m`. Press Ctrl+J for actions or Ctrl+Space to browse sources. Customize the launcher in AURA Settings → Busca.
 
-[Install and recover](docs/Installation.md) · [Architecture](docs/Architecture.md) · [Utilities](UTILITIES.md) · [Tests](docs/Testing.md) · [Measurements](docs/Performance.md) · [Changelog](CHANGELOG.md)
+[Launcher guide](docs/Launcher.md) · [Install and recover](docs/Installation.md) · [Architecture](docs/Architecture.md) · [Utilities](UTILITIES.md) · [Tests](docs/Testing.md) · [Measurements](docs/Performance.md) · [Changelog](CHANGELOG.md)
 
 ## ✨ Highlights
 

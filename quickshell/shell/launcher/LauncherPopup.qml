@@ -2,409 +2,560 @@ pragma ComponentBehavior: Bound
 import qs.core
 import qs.design
 import QtQuick
-import M3Shapes
 import QtQuick.Controls
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import M3Shapes
 
 PanelFrame {
     id: panel
-    panelWidth: 482
-    panelHeight: 506
+    readonly property var opts: LauncherConfig.options
+    readonly property bool animate: opts.motion && Motion.allowed("panels")
+    panelWidth: opts.width
+    panelHeight: Math.min(opts.height, 184 + opts.visibleRows * (Math.max([46, 57, 66][opts.density], opts.thumb + 10) + 2) + (opts.playing && MediaSession.available ? 80 : 0))
+    panelRadius: opts.radius
+    panelColor: Qt.alpha(Theme.low, opts.opacity / 100)
+    motionScale: animate ? 1 : 0
+    anchors.left: opts.position === 0
+    anchors.right: opts.position === 2
+    anchors.top: opts.position !== 3
     WlrLayershell.namespace: "qs-launcher"
-    property string launchError: ""
- function launch(app) {
-        if(app?.action){
-            panel.requestedVisible=false
-            switch(app.action){
-            case "files":Files.open();break
-            case "music":Music.open();break
-            case "copy":Utilities.copyText(app.value);break
-            case "file":Qt.openUrlExternally(Appearance.url(app.value));break
-            case "region":case "desktop":case "window":Utilities.capture(app.action,"");break
-            case "record":Utilities.settings(10,"Gravação");break
-            case "timers":Utilities.settings(10,"Relógios");break
-            case "settings":Utilities.settings(0);break
-            case "studio":Utilities.settings(9);break
-            case "clipboard":Utilities.open("clipboard");break
-            case "color":Utilities.pickColor();break
-            }
-            return
+    Connections {
+        target: Notices
+        function onLockedChanged() {
+            if (Notices.locked)
+                panel.requestedVisible = false;
         }
-    if (!app || launchProcess.running)
-        return;
-
-    launchError = "";
-    console.log("Launching:", app.id);
-    launchProcess.command = ["gtk-launch", "--", app.id];
-    launchProcess.running = true;
-}
-
-Process {
-    id: launchProcess
-
-    stderr: StdioCollector {
-        onStreamFinished: console.log("Launcher stderr:", text)
     }
-
-    onExited: code => {
-        console.log("Launcher exit code:", code);
-        if (code === 0)
-            panel.requestedVisible = false;
-        else
-            panel.launchError = "Não foi possível abrir o aplicativo.";
-    }
-}
-
-    onRequestedVisibleChanged: if (requestedVisible)
-        launchError = ""
     content: FocusScope {
         id: page
         focus: true
-        Component.onCompleted: Qt.callLater(() => query.forceActiveFocus())
+        readonly property var results: engine.results
+        readonly property bool narrow: width < 650
+        readonly property bool small: height < 465
+        readonly property int rowHeight: Math.max([46, 57, 66][panel.opts.density], panel.opts.thumb + 10)
+        readonly property var sources: LauncherConfig.providers.filter(p => p.enabled)
+        readonly property var source: LauncherConfig.get(engine.sourceId)
+        readonly property var categories: [["", "Todos"], ["favorite", "Favoritos"], ["Network", "Internet"], ["AudioVideo", "Multimídia"], ["Development", "Desenvolvimento"], ["Office", "Escritório"], ["Game", "Jogos"], ["Utility", "Utilitários"], ["System", "Sistema"], ["Graphics", "Gráficos"]]
         property string category: ""
-        property var contextApp: null
-        readonly property var favorites: DesktopPrefs.values.launcher.favorites
-        readonly property var categories: [["","Todos"],["favorite","Favoritos"],["Network","Internet"],["AudioVideo","Multimídia"],["Development","Desenvolvimento"],["Office","Escritório"],["Game","Jogos"],["Utility","Utilitários"],["System","Sistema"],["Graphics","Gráficos"]]
-        readonly property bool fileMode:Utilities.prefs.fileSearch && /^(file|arquivo) /i.test(query.text)
-        readonly property string needle:fileMode?query.text.replace(/^(file|arquivo) /i,"").trim():""
-        property var paths:[]
-        onNeedleChanged:searchLater.restart()
-        onFileModeChanged:searchLater.restart()
-        Timer {id:searchLater;interval:150;onTriggered:{
-            if(!page.fileMode){page.paths=[];return}
-            if(files.running){restart();return}
-            files.command=["python3","-B",Utilities.path("files"),page.needle];files.running=true
-        }}
-        Process {id:files;stdout:StdioCollector{onStreamFinished:{try{const r=JSON.parse(text);if(page.fileMode && page.needle===r.query)page.paths=r.files}catch(e){page.paths=[]}}}}
-        readonly property var results: {
-            if(fileMode)return paths.filter(f=>f.split("/").pop().toLowerCase().includes(needle.toLowerCase())).map(f=>LauncherTools.item("file",f.split("/").pop(),f,"text-x-generic",f))
-            const hits=LauncherTools.providers(query.text).concat(AppCatalog.search(query.text))
-            if (!category) return hits
-            return hits.filter(a=>category==="favorite" ? favorites.includes(a.entry.id) : a.entry.categories.includes(category))
+        property string message: ""
+        property var contextual: null
+        property bool menu: false
+        property int actionIndex: 0
+        property bool palette: false
+        Timer {
+            id: typing
+            interval: 90
         }
-        function menuFor(app) {
-            if (!app || (app.action && app.action!=="file")) return
-            contextApp=app
-            actions.open()
+        readonly property bool side: !!contextual || (!narrow && panel.opts.preview && !!engine.current)
+        readonly property var previewRow: contextual || engine.current
+        readonly property color accent: panel.opts.color ? Theme.primary : Theme.variant
+        readonly property string suggestion: {
+            const word = query.text.trim().toLowerCase();
+            if (!word || word.includes(":"))
+                return "";
+            return sources.find(p => p.prefix === word)?.prefix || sources.find(p => p.prefix.startsWith(word))?.prefix || "";
         }
-        Menu {
-            id: actions
-            x: Math.min(list.x+24,page.width-width); y: Math.max(0,Math.min(page.height-height,list.mapToItem(page,0,0).y+Math.max(0,list.currentItem?.y-list.contentY || 0)))
-            width:Math.min(228,page.width)
-            background: Rectangle {color:Theme.high;radius:Theme.smallCorner}
-            MenuItem { text:"Abrir";onTriggered:panel.launch(page.contextApp);palette.text:Theme.textColor;palette.windowText:Theme.textColor }
-            MenuItem {
-                visible:!page.contextApp?.action;height:visible?implicitHeight:0
-                text:page.favorites.includes(page.contextApp?.id)?"Remover dos favoritos":"Adicionar aos favoritos"
-                palette.text:Theme.textColor;palette.windowText:Theme.textColor
-                onTriggered:{const id=page.contextApp.id;DesktopPrefs.set("launcher","favorites",page.favorites.includes(id)?page.favorites.filter(x=>x!==id):[...page.favorites,id])}
-            }
-            MenuItem {text:"Abrir pasta";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:{const f=page.contextApp.value;panel.requestedVisible=false;Files.open(f,true)}}
-            MenuItem {text:"Copiar caminho";visible:page.contextApp?.action==="file";height:visible?implicitHeight:0;onTriggered:Utilities.copyText(page.contextApp.value)}
-            onClosed:query.forceActiveFocus()
+        function openSource(id, text = "") {
+            contextual = null;
+            palette = false;
+            category = "";
+            query.text = (id ? LauncherConfig.get(id).prefix + ": " : "") + text;
+            query.cursorPosition = query.text.length;
+            query.forceActiveFocus();
         }
-        function resetView() {
-            list.currentIndex = results.length ? 0 : -1;
+        onPaletteChanged: if (palette) {
+            grid.currentIndex = Math.max(0, sources.findIndex(p => p.id === engine.sourceId));
+            query.forceActiveFocus();
+        }
+        function reset() {
+            const start = panel.opts.start;
+            openSource(LauncherConfig.get(start)?.enabled ? start : "");
             list.positionViewAtBeginning();
         }
-        function moveTo(index) {
+        function cycle(direction) {
+            const ids = ["", ...sources.map(p => p.id)];
+            const i = ids.indexOf(engine.sourceId);
+            openSource(ids[(i + direction + ids.length) % ids.length], engine.parsed.q);
+        }
+        function context(row, actions = true) {
+            if (!row)
+                return;
+            contextual = row;
+            menu = actions;
+            actionIndex = 0;
+            query.forceActiveFocus();
+        }
+        function run(index = 0) {
+            const r = contextual || engine.current;
+            contextual = null;
+            menu = false;
+            if (r)
+                router.run(r, index);
+        }
+        function select(i) {
             if (!results.length)
                 return;
-            list.currentIndex = Math.max(0, Math.min(results.length - 1, index));
-            list.positionViewAtIndex(list.currentIndex, ListView.Contain);
+            engine.choose(i);
+            list.positionViewAtIndex(engine.index, ListView.Contain);
         }
-        Binding {
-            target: panel
-            property: "panelHeight"
-            value: Math.ceil(2 * Theme.gutter + heading.implicitHeight + 72 + footer.implicitHeight + 3 * Theme.desktopGap + 54 * Math.min(6, Math.max(1, page.results.length)))
+        function handle(event) {
+            const ctrl = event.modifiers & Qt.ControlModifier;
+            const shift = event.modifiers & Qt.ShiftModifier;
+            const key = event.key;
+            if (key === Qt.Key_Escape) {
+                if (contextual)
+                    contextual = null;
+                else if (palette)
+                    palette = false;
+                else if (category)
+                    category = "";
+                else if (engine.parsed.q && engine.sourceId && source)
+                    openSource(source.id);
+                else if (query.text)
+                    openSource("");
+                else
+                    panel.requestedVisible = false;
+            } else if (palette && !ctrl) {
+                if (key === Qt.Key_Left || key === Qt.Key_Backtab)
+                    grid.moveCurrentIndexLeft();
+                else if (key === Qt.Key_Right || key === Qt.Key_Tab)
+                    grid.moveCurrentIndexRight();
+                else if (key === Qt.Key_Up)
+                    grid.moveCurrentIndexUp();
+                else if (key === Qt.Key_Down)
+                    grid.moveCurrentIndexDown();
+                else if ((key === Qt.Key_Return || key === Qt.Key_Enter) && grid.currentIndex >= 0)
+                    openSource(sources[grid.currentIndex].id, engine.parsed.q);
+                else
+                    return false;
+            } else if (ctrl && key === Qt.Key_Space)
+                palette = !palette;
+            else if (ctrl && key === Qt.Key_K) {
+                query.forceActiveFocus();
+                query.selectAll();
+            } else if (ctrl && key === Qt.Key_U)
+                openSource("");
+            else if (contextual) {
+                if (!menu) {
+                    contextual = null;
+                    return true;
+                }
+                const n = contextual.actions.length;
+                if (key === Qt.Key_Up || key === Qt.Key_Backtab)
+                    actionIndex = (actionIndex + n - 1) % n;
+                else if (key === Qt.Key_Down || key === Qt.Key_Tab)
+                    actionIndex = (actionIndex + 1) % n;
+                else if (key === Qt.Key_Enter || key === Qt.Key_Return)
+                    run(actionIndex);
+                else if (key === Qt.Key_Left || key === Qt.Key_Menu)
+                    contextual = null;
+                else
+                    return false;
+            } else if (key === Qt.Key_Tab || key === Qt.Key_Backtab) {
+                if (!ctrl && suggestion && !shift)
+                    openSource(sources.find(p => p.prefix === suggestion).id);
+                else
+                    cycle(shift || key === Qt.Key_Backtab ? -1 : 1);
+            } else if (key === Qt.Key_Menu || (key === Qt.Key_F10 && shift) || (ctrl && key === Qt.Key_J))
+                context(engine.current);
+            else if (key === Qt.Key_Up || key === Qt.Key_Down)
+                select(engine.index + (key === Qt.Key_Up ? -1 : 1));
+            else if (key === Qt.Key_PageUp || key === Qt.Key_PageDown)
+                select(engine.index + (key === Qt.Key_PageUp ? -1 : 1) * Math.max(1, Math.floor(list.height / rowHeight)));
+            else if ((key === Qt.Key_Home || key === Qt.Key_End) && (ctrl || !query.text))
+                select(key === Qt.Key_Home ? 0 : results.length - 1);
+            else if (key === Qt.Key_Enter || key === Qt.Key_Return) {
+                if (event.modifiers & [Qt.ControlModifier, Qt.AltModifier, Qt.ShiftModifier][panel.opts.modifier]) {
+                    if (engine.current?.actions.length > 1)
+                        run(1);
+                } else
+                    run();
+            } else
+                return false;
+            return true;
         }
-        onResultsChanged: Qt.callLater(resetView)
+        Component.onCompleted: if (panel.requestedVisible)
+            reset()
         Connections {
             target: panel
             function onRequestedVisibleChanged() {
-                if (panel.requestedVisible) {
-                    page.category="";query.clear();
-                    page.resetView();
-                    query.forceActiveFocus();
+                if (panel.requestedVisible)
+                    page.reset();
+                else {
+                    page.contextual = null;
+                    page.palette = false;
+                    query.clear();
                 }
             }
         }
+        LauncherEngine {
+            id: engine
+            active: panel.requestedVisible && !Notices.locked
+            input: query.text
+            category: page.category
+            onReveal: path => {
+                panel.requestedVisible = false;
+                Files.open(path, true);
+            }
+            onResultsChanged: Qt.callLater(function () {
+                if (engine.index >= 0)
+                    list.positionViewAtIndex(engine.index, ListView.Contain);
+            })
+        }
+        LauncherActions {
+            id: router
+            engine: engine
+            onClose: panel.requestedVisible = false
+            onPreview: row => page.context(row, false)
+            onFailure: text => page.message = text
+        }
         ColumnLayout {
             anchors.fill: parent
-            anchors.margins: Theme.gutter
-            spacing: Theme.desktopGap
+            anchors.margins: page.small ? 12 : 16
+            spacing: page.small ? 6 : 10
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 72
-                radius: height/2
+                Layout.preferredHeight: page.small ? 52 : 66
                 color: Theme.surface
-                border.width:query.activeFocus ? 2 : 1
-                border.color:query.activeFocus ? Theme.primary : Theme.outlineVariant
+                radius: Math.min(height / 2, panel.opts.radius)
+                border.color: query.activeFocus ? page.accent : Theme.outlineVariant
+                border.width: query.activeFocus ? 2 : 1
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 12
-                    spacing: 10
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 8
                     Item {
-                        Layout.preferredWidth: 38
-                        Layout.preferredHeight: 38
+                        Layout.preferredWidth: page.small ? 36 : 44
+                        Layout.preferredHeight: Layout.preferredWidth
                         MaterialShape {
                             anchors.fill: parent
-                            color: Theme.primaryContainer
-                            shape: query.text.length ? MaterialShape.Cookie6Sided : MaterialShape.Pill
-                            animationDuration: Motion.effectsDefault
+                            shape: page.source ? MaterialShape.Cookie9Sided : MaterialShape.Clover4Leaf
+                            color: page.accent
+                            animationDuration: panel.animate ? Motion.effectsDefault : 0
                         }
                         Text {
                             anchors.centerIn: parent
-                            text: "󰍉"
-                            color: Theme.primaryText
+                            text: page.source?.icon || "󰍉"
                             font.family: Theme.mono
-                            font.pixelSize: 20
+                            font.pixelSize: 21
+                            color: Theme.primaryInk
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: page.palette = !page.palette
                         }
                     }
                     AuraSearchField {
                         id: query
                         Layout.fillWidth: true
-                        padding: 0
+                        Layout.minimumWidth: 28
                         focus: true
-                        placeholderText: "Buscar aplicativos"
-                        color:Theme.textColor;placeholderTextColor:Theme.variant
-                        font.weight: Font.Medium
-                        font.pixelSize: 22
-                        Keys.onPressed: event => {
-                            const step = Math.max(1, Math.floor(list.height / 54));
-                            switch (event.key) {
-                            case Qt.Key_Menu:
-                                page.menuFor(page.results[list.currentIndex]?.entry)
-                                break
-                            case Qt.Key_F10:
-                                if (!(event.modifiers & Qt.ShiftModifier)) return
-                                page.menuFor(page.results[list.currentIndex]?.entry)
-                                break
-                            case Qt.Key_Up:
-                                page.moveTo(list.currentIndex - 1);
-                                break;
-                            case Qt.Key_Down:
-                                page.moveTo(list.currentIndex + 1);
-                                break;
-                            case Qt.Key_PageUp:
-                                page.moveTo(list.currentIndex - step);
-                                break;
-                            case Qt.Key_PageDown:
-                                page.moveTo(list.currentIndex + step);
-                                break;
-                            case Qt.Key_Home:
-                                if (text && !(event.modifiers & Qt.ControlModifier))
-                                    return;
-                                page.moveTo(0);
-                                break;
-                            case Qt.Key_End:
-                                if (text && !(event.modifiers & Qt.ControlModifier))
-                                    return;
-                                page.moveTo(list.count - 1);
-                                break;
-                            case Qt.Key_Return:
-                            case Qt.Key_Enter:
-                                panel.launch(page.results[list.currentIndex]?.entry);
-                                break;
-                            case Qt.Key_Escape:
-                                panel.requestedVisible = false;
-                                break;
-                            default:
-                                return;
-                            }
-                            event.accepted = true;
+                        padding: 0
+                        maximumLength: 256
+                        placeholderText: page.narrow ? "Buscar na Aura" : "Pesquisar na Aura"
+                        Accessible.name: "Busca universal"
+                        color: Theme.textColor
+                        placeholderTextColor: Theme.variant
+                        font.pixelSize: page.small ? 17 : 21
+                        onTextChanged: {
+                            typing.restart();
+                            page.message = "";
+                            page.contextual = null;
+                            page.palette = false;
+                            if (!/^[\w-]+:/.test(text))
+                                page.category = "";
                         }
+                        Keys.onPressed: event => event.accepted = page.handle(event)
+                    }
+                    ChoiceButton {
+                        visible: !!page.suggestion && !page.narrow
+                        text: page.suggestion + ":  Tab"
+                        chosen: true
+                        onClicked: page.openSource(page.sources.find(p => p.prefix === page.suggestion).id)
                     }
                     IconButton {
-                        glyph:"󰞅";ink:Theme.variant;hoverTone:Theme.high
-                        hint:"Escolher emoji"
-                        onClicked:{panel.requestedVisible=false;Qt.callLater(EmojiPickerState.open)}
-                    }
-                    IconButton {
-                        visible: query.text.length > 0
-                        ink: Theme.variant
-                        hoverTone: Theme.high
+                        visible: !!query.text
                         glyph: "󰅖"
-                        hint: "Limpar busca"
+                        hint: "Limpar"
+                        onClicked: page.openSource("")
+                    }
+                    IconButton {
+                        visible: !page.narrow
+                        glyph: "󰞅"
+                        hint: "Seletor de emoji"
                         onClicked: {
-                            query.clear();
-                            query.forceActiveFocus();
+                            panel.requestedVisible = false;
+                            EmojiPickerState.open();
                         }
+                    }
+                    IconButton {
+                        glyph: "󰒓"
+                        hint: "Personalizar busca"
+                        onClicked: Utilities.settings(12)
                     }
                 }
             }
             RowLayout {
-                id: heading
                 Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Text {
-                    Layout.fillWidth: true
-                    text: query.text.length ? "Resultados" : "Aplicativos"
-                    color: Theme.textColor
-                    font.family: Theme.sans
-                    font.pixelSize: 15
-                    font.weight: Font.DemiBold
+                spacing: 6
+                visible: panel.opts.chips !== 0 || !!page.source || page.palette
+                IconButton {
+                    glyph: page.palette ? "󰅖" : "󰀻"
+                    active: page.palette
+                    hint: "Todas as fontes"
+                    onClicked: page.palette = !page.palette
                 }
                 TypeSelector {
-                    Layout.preferredWidth: Math.min(144,page.width*.34)
-                    Accessible.name:"Categoria"
-                    model:page.categories.map(c=>c[1]);currentIndex:page.categories.findIndex(c=>c[0]===page.category)
-                    onActivated:i=>{page.category=page.categories[i][0];query.forceActiveFocus()}
+                    visible: page.narrow
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 95
+                    model: ["Tudo", ...page.sources.map(p => p.name + "   " + p.prefix + ":")]
+                    currentIndex: 1 + page.sources.findIndex(p => p.id === engine.sourceId)
+                    onActivated: i => page.openSource(i ? page.sources[i - 1].id : "", engine.parsed.q)
                 }
-                Text {
-                    text: page.results.length + (page.results.length === 1 ? " disponível" : " disponíveis")
-                    color: Theme.secondary
-                    font.family: Theme.mono
-                    font.pixelSize: 12
-                }
-            }
-            Item {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
                 ListView {
-                    id: list
-                    anchors.fill: parent
-                    model: page.results
-                    spacing: 0
+                    id: tabs
+                    visible: !page.narrow
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 36
+                    orientation: ListView.Horizontal
+                    spacing: 4
                     clip: true
-                    snapMode: ListView.SnapToItem
-                    onMovementEnded: {
-                        const first = indexAt(1, contentY + 2);
-                        const selected = itemAtIndex(currentIndex);
-                        if (first >= 0 && (!selected || selected.y < contentY - 1 || selected.y + selected.height > contentY + height + 1))
-                            currentIndex = first;
-                    }
-                    boundsBehavior: Flickable.StopAtBounds
-                    highlightFollowsCurrentItem: true
-                    highlightMoveDuration: Motion.selectionMs
-                    highlightMoveVelocity: -1
-                    highlightResizeDuration: 0
-                    highlight: Rectangle {
-                        width: list.width - 6
-                        height: 54
-                        radius: Theme.desktopCorner
-                        color: Theme.primaryContainer
-                    }
-                    ScrollBar.vertical: ScrollBar {
-                        width: 4
-                        policy: ScrollBar.AsNeeded
-                    }
-                    delegate: Rectangle {
-                        id: row
+                    model: [
+                        {
+                            id: "",
+                            name: "Tudo",
+                            icon: "󰍉",
+                            prefix: ""
+                        },
+                        ...page.sources]
+                    currentIndex: Math.max(0, model.findIndex(p => p.id === engine.sourceId))
+                    highlightMoveDuration: panel.animate ? Motion.effectsFast : 0
+                    delegate: ChoiceButton {
                         required property var modelData
                         required property int index
-                        readonly property var app: modelData.entry
-                        readonly property bool selected: ListView.isCurrentItem
-                        width: list.width - 6
-                        height: 54
-                        radius: Theme.smallCorner
-                        color: hit.pressed ? Theme.high : hit.containsMouse && !selected ? Theme.surface : "transparent"
-                        Accessible.role: Accessible.ListItem
-                        Accessible.name: app?.name || ""
-                        Accessible.selected: selected
-                        RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 12
-                            spacing: 12
-                            ApplicationIcon {
-                                entry: row.app
-                                size: 32
-                                Layout.preferredWidth: size
-                                Layout.preferredHeight: size
-                            }
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.maximumHeight: parent.height
-                                spacing: 0
-                                GlyphLabel {
-                                    scope: "launcher"; role: "title"
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: row.app?.name ?? ""
-                                    color: Theme.textColor
-                                    font.family: Theme.sans
-                                    font.weight: Font.DemiBold
-                                    font.pixelSize: 16
-                                }
-                                GlyphLabel {
-                                    scope: "launcher"; role: "body"
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    text: row.app?.comment || row.app?.genericName || ""
-                                    visible: text.length > 0
-                                    color: row.selected ? Theme.primaryText : Theme.variant
-                                    font.family: Theme.sans
-                                    font.pixelSize: Theme.caption
-                                }
-                            }
-                            Rectangle {
-                                visible: row.selected
-                                Layout.preferredWidth: 30
-                                Layout.preferredHeight: 23
-                                radius: 7
-                                color: Theme.primary
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: page.favorites.includes(row.app?.id) ? "★" : "↵"
-                                    color: Theme.primaryInk
-                                    font.pixelSize: 16
-                                }
-                            }
-                        }
-                        MouseArea {
-                            id: hit
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: mouse => {
-                                if(mouse.button===Qt.RightButton){list.currentIndex=row.index;page.menuFor(row.app);return}
-                                list.currentIndex = row.index;
-                                panel.launch(row.app);
-                            }
-                        }
-                    }
-                    populate: Transition {
-                        NumberAnimation {
-                            property: "opacity"
-                            from: 0.4
-                            to: 1
-                            duration: Motion.effectsFast
+                        text: panel.opts.chips === 2 && !chosen ? "" : modelData.name
+                        glyph: modelData.icon
+                        chosen: ListView.isCurrentItem
+                        Accessible.name: modelData.name
+                        onClicked: page.openSource(modelData.id, engine.parsed.q)
+                        SurfaceHint {
+                            owner: parent
+                            showing: parent.hovered
+                            label: parent.modelData.name + "   " + parent.modelData.prefix + (parent.index ? ":" : "")
                         }
                     }
                 }
-                RowLayout {
-                    anchors.centerIn:parent;visible:list.count===0;spacing:10
-                    Text {text:page.category==="favorite"?"☆":"⌕";font.pixelSize:26;color:Theme.secondary}
-                    RoleLabel {scope:"launcher";role:"body";text:page.category==="favorite" && !query.text ? "Nenhum favorito · use o menu do aplicativo" : "Nenhum aplicativo encontrado"}
+                TypeSelector {
+                    visible: engine.sourceId === "apps"
+                    Layout.preferredWidth: page.narrow ? 105 : 148
+                    model: page.categories.map(a => a[1])
+                    currentIndex: Math.max(0, page.categories.findIndex(a => a[0] === page.category))
+                    onActivated: i => {
+                        page.category = page.categories[i][0];
+                        query.forceActiveFocus();
+                    }
+                }
+            }
+            Loader {
+                Layout.fillWidth: true
+                active: engine.active && panel.opts.playing && MediaSession.available && !page.small && (engine.home || engine.sourceId === "music")
+                visible: active
+                sourceComponent: LauncherPlayer {
+                    watching: engine.active
+                    spectrum: panel.opts.spectrum
                 }
             }
             RowLayout {
-                id: footer
                 Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Text {
-                    text: panel.launchError || "↑ ↓   Selecionar     ↵   Abrir"
-                    color: panel.launchError ? Theme.error : Theme.variant
-                    font.family: Theme.sans
-                    font.pixelSize: Theme.caption
-                }
+                Layout.fillHeight: true
+                Layout.minimumHeight: 0
+                spacing: 12
                 Item {
                     Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    Layout.minimumWidth: 0
+                    visible: !page.narrow || !page.contextual
+                    ListView {
+                        id: list
+                        anchors.fill: parent
+                        clip: true
+                        spacing: 2
+                        model: ScriptModel {
+                            values: page.results
+                        }
+                        add: Transition {
+                            enabled: panel.animate && engine.active && !typing.running
+                            NumberAnimation {
+                                property: "opacity"
+                                from: .6
+                                to: 1
+                                duration: Motion.effectsFast
+                            }
+                        }
+                        remove: Transition {
+                            enabled: panel.animate && engine.active && !typing.running && !engine.reading
+                            NumberAnimation {
+                                property: "opacity"
+                                to: 0
+                                duration: 65
+                            }
+                        }
+                        displaced: Transition {
+                            enabled: panel.animate && engine.active && !typing.running
+                            NumberAnimation {
+                                property: "y"
+                                duration: Motion.effectsFast
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        currentIndex: engine.index
+                        boundsBehavior: Flickable.StopAtBounds
+                        highlightMoveDuration: 0
+                        cacheBuffer: page.rowHeight * 2
+                        ScrollBar.vertical: ScrollBar {
+                            policy: ScrollBar.AsNeeded
+                        }
+                        delegate: ResultRow {
+                            required property int index
+                            required property var modelData
+                            width: list.width - 7
+                            result: modelData
+                            selected: index >= 0 && index === engine.index
+                            rowHeight: page.rowHeight
+                            onSelect: menu => {
+                                if (index < 0 || engine.results[index]?.id !== modelData.id)
+                                    return;
+                                page.select(index);
+                                if (menu)
+                                    page.context(modelData);
+                                else
+                                    page.run();
+                            }
+                        }
+                    }
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        width: parent.width - 20
+                        visible: !page.results.length
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: page.source?.icon || "󰍉"
+                            font.family: Theme.mono
+                            font.pixelSize: 36
+                            color: page.accent
+                        }
+                        AppLabel {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: engine.parsed.error || engine.issue || (engine.busy ? "Pesquisando…" : "Nada encontrado")
+                        }
+                        ChoiceButton {
+                            Layout.alignment: Qt.AlignHCenter
+                            chosen: true
+                            text: engine.sourceId === "bookmarks" ? "Criar marcador" : engine.sourceId === "clipboard" ? "Configurar histórico" : "Explorar fontes"
+                            onClicked: {
+                                if (engine.sourceId === "bookmarks") {
+                                    LauncherConfig.settingsPage = 4;
+                                    Utilities.settings(12);
+                                } else if (engine.sourceId === "clipboard")
+                                    Utilities.settings(10, "Histórico");
+                                else
+                                    page.palette = true;
+                            }
+                        }
+                    }
+                }
+                Loader {
+                    Layout.preferredWidth: page.narrow ? 1 : Math.min(278, page.width * .34)
+                    Layout.fillWidth: page.narrow
+                    Layout.fillHeight: true
+                    active: page.side
+                    visible: active
+                    sourceComponent: ResultPane {
+                        row: page.previewRow
+                        thumb: engine.thumb
+                        inspecting: !!page.contextual && !page.menu
+                        actions: !!page.contextual && page.menu
+                        cursor: page.actionIndex
+                        onExecute: i => page.run(i)
+                        onDismiss: {
+                            page.contextual = null;
+                            query.forceActiveFocus();
+                        }
+                        readonly property string file: row?.provider === "files" && !row.data.folder ? row.data.path : ""
+                        onFileChanged: engine.previewFile(file)
+                        Component.onCompleted: engine.previewFile(file)
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 6
+                Layout.rightMargin: 5
+                Layout.preferredHeight: 24
+                Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    font.family: Theme.sans
+                    font.pixelSize: 12
+                    color: page.message ? Theme.error : Theme.variant
+                    elide: Text.ElideRight
+                    text: page.message || (engine.busy ? "Pesquisando…" : page.results.length + (page.results.length === 1 ? " resultado" : " resultados")) + (page.narrow ? "" : "     ↑ ↓   Navegar      Tab   Fontes")
+                }
+                ChoiceButton {
+                    visible: !!engine.current
+                    text: page.contextual ? "Voltar" : "Ações   ⌃J"
+                    implicitHeight: 26
+                    onClicked: {
+                        if (page.contextual)
+                            page.contextual = null;
+                        else
+                            page.context(engine.current);
+                        query.forceActiveFocus();
+                    }
                 }
                 Text {
                     text: "Esc   Fechar"
                     color: Theme.variant
                     font.family: Theme.sans
-                    font.pixelSize: Theme.caption
+                    font.pixelSize: 12
+                }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            anchors.margins: 12
+            anchors.topMargin: page.small ? 70 : 94
+            color: Theme.surface
+            radius: 22
+            visible: page.palette
+            z: 8
+            MouseArea {
+                anchors.fill: parent
+            }
+            GridView {
+                id: grid
+                anchors.fill: parent
+                anchors.margins: 12
+                clip: true
+                cellWidth: width / Math.max(1, Math.floor(width / 182))
+                cellHeight: 50
+                model: page.sources
+                delegate: ChoiceButton {
+                    required property var modelData
+                    width: grid.cellWidth - 5
+                    height: 45
+                    glyph: modelData.icon
+                    chosen: GridView.isCurrentItem
+                    text: modelData.name + "   " + modelData.prefix + ":"
+                    restTone: Theme.high
+                    onClicked: page.openSource(modelData.id, engine.parsed.q)
                 }
             }
         }

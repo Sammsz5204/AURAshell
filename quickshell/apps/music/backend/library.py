@@ -187,3 +187,42 @@ class Library:
         if key is None and field in self.groups:
             return sorted(rows,key=lambda r:r["title"].casefold())
         return rows
+
+
+def search_snapshot(rows, collections, favorites, recent, query, limit, cancelled):
+    """Search a read-only view of the current MPD scan away from the control loop."""
+    from heapq import nlargest
+    q = normalize(query.strip())
+    only_favorites = q in ("favorites","favoritas","favoritos","favorite","★")
+    only_recent = q in ("recent","recentes","recently played")
+    words = q.split()
+
+    def matches():
+        for item in rows:
+            if cancelled.is_set():
+                return
+            uri = item["uri"]
+            fav = uri in favorites
+            played = recent.get(uri,0)
+            if only_favorites or only_recent:
+                if not (fav if only_favorites else played):
+                    continue
+                score = played + 1
+            elif not q:
+                score = played + int(fav)
+            else:
+                title = normalize(item["title"])
+                text = normalize(" ".join(item[k] for k in ("title","album","artist","genre")))
+                if not all(w in text for w in words):
+                    continue
+                score = 110 if q == title else 89 if title.startswith(q) else 75 if q in title else 51
+            yield score,dict(item, favorite=fav, recent=bool(played))
+        if q and not only_recent and not only_favorites:
+            for item in collections:
+                if cancelled.is_set():
+                    return
+                title = normalize(item["title"])
+                if title and q in title:
+                    yield (104 if title==q else 83 if title.startswith(q) else 66),item
+
+    return [dict(item,score=score) for score,item in nlargest(limit,matches(),key=lambda pair:pair[0])]

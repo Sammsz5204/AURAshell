@@ -26,11 +26,22 @@ Scope {
     property string lyricsSource: ""
     property int lyricsToken: 0
     property string page: "home"
+    property string searchTitle: ""
     property string message: ""
     property string drawer: ""
     property var covers: new Map()
     property var requested: new Set()
     property int serial: 0
+    signal launcherResults(var data)
+    property int launcherSequence: 0
+    function findTracks(query,limit,recent) {
+        const token=++launcherSequence
+        send("launcher",{query,limit,token,recent,folders:prefs.folders})
+        return token
+    }
+    function releaseSearch(token) {
+        if (token) send("endLauncher",{token})
+    }
     signal catalogChanged(string reason)
     signal result(var data)
     signal artwork(string uri, string url)
@@ -213,6 +224,9 @@ Scope {
     }
     function receive(data) {
         switch (data.event) {
+        case "launcher":
+            launcherResults(data)
+            break
         case "ready":
             ready = true;
             configure();

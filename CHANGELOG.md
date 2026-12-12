@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 · 2026-12-11 · AURAshell XI
+
+- Super+A reúne doze fontes locais com prefixos configuráveis, ordenação por relevância ou grupos, prévias e ações pelo teclado.
+- Busca na biblioteca do Aura Music pelo serviço MPD existente. Reprodução, fila, favoritas, capas e controles de mídia funcionam com a janela fechada.
+- Arquivos usa pastas selecionadas, favoritos e dados recentes do Aura Files. Processos mostra CPU e memória sob demanda. Histórico da área de transferência permanece fora da busca geral por padrão.
+- AURA Settings → Busca reúne fontes, aparência, seções iniciais, histórico e marcadores. O editor de atalhos agora inclui Super+A.
+- Testes isolados de busca, cancelamento e reprodução e um comparativo com X.V. Veja o [guia](docs/Launcher.md) e as [medições](docs/Performance.md).
+
 ## 0.8.0 · 2026-12-11 · Project AURA X.V
 
 - AURAshell passa a usar o repositório oficial e a instalação em `~/AURAshell`. O instalador verifica dependências, registra os links anteriores e oferece restauração. Os pontos de entrada Java antigos continuam disponíveis.

@@ -12,6 +12,7 @@ PanelWindow {
     property bool holdGrab: false
     property bool grabReady: true
     property color panelColor: Theme.low
+    property real panelRadius: Theme.desktopCorner
     property real motionScale: 1
     property bool alignRight: false
     property bool requestedVisible: false
@@ -57,7 +58,7 @@ PanelWindow {
     Rectangle {
         id: body
         anchors.fill: parent
-        radius: Theme.desktopCorner
+        radius: panel.panelRadius
         color: panel.panelColor
         enabled: panel.requestedVisible
         opacity: panel.requestedVisible ? 1 : 0

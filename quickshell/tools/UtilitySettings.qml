@@ -316,7 +316,7 @@ ColumnLayout {
                     }
                 }
                 Toggle {
-                    text: "Busca local de arquivos no launcher"
+                    text: "Busca universal de arquivos sem prefixo"
                     pref: "fileSearch"
                 }
             }

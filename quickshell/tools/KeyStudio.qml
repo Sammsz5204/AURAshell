@@ -12,6 +12,7 @@ ColumnLayout {
     property string problem: ""
     property string listening: ""
     readonly property var labels: ({
+            launcher: "Busca universal",
             files: "Aura Files",
             region: "Selecionar região",
             desktop: "Capturar desktop",

@@ -1,4 +1,55 @@
-# Project AURA X.V performance report
+# AURAshell XI launcher measurements
+
+December 11, 2026 · [Paired observations](launcher-measurements.json) · [Test procedure](Testing.md)
+
+The 0.8.0 checkout at `1061bcf` ran first, followed by the XI launcher on the same nested Hyprland seat at 1920 × 1080 and 100 Hz. Each version had an empty preferences store and cold Quickshell cache. The OS cache, desktop load, shared memory and GPU caches were uncontrolled. The fixture contained three generated FLAC tracks with artwork and 301 documents. These samples preceded the final formatting and equal-score ordering fix.
+
+| Measurement | X.V | XI |
+| --- | ---: | ---: |
+| Shell startup, ms | 895 | 757 |
+| Idle helpers plus shell | 3 | 3 |
+| Idle CPU over 4 seconds | 0.25% | 0.00% |
+| Idle combined PSS, MiB | 195.27 | 189.03 |
+| First launcher map, ms | 254 | 199 |
+| Next two maps, ms | 139 / 115 | 183 / 147 |
+| Open CPU over 2 seconds | 0.5% | 1.0% |
+| Open combined PSS, MiB | 254.60 | 215.24 |
+| 24 rapid input changes, CPU | 31.54% | 43.33% |
+| Median IPC round trip, ms | 47.86 | 43.93 |
+| Longest IPC round trip, ms | 76.17 | 77.04 |
+| Closed CPU over 4 seconds | 0.50% | 0.00% |
+| Closed combined PSS, MiB | 244.16 | 239.66 |
+
+CPU uses clock ticks for the tracked shell processes present at both sample boundaries. 100% is one logical core. A zero reading means no measurable ticks in that window. Short-lived children and GPU work are outside this measurement. Mapping and typing include IPC client startup. X.V had no per-provider timing probe. Its comparison therefore covers the shared opening and typing workloads only.
+
+Cold opening and memory improved in this pair. The two warm opens were slower, and rapid input consumed more CPU, about 0.47 versus 0.39 core-seconds. The universal workload searches multiple sources and draws previews. The engine reuses unchanged rows, skips entry motion during rapid input, limits per-source batches and delays slow sources. Repeating this on a large personal MPD library remains important. The earlier X.V report's 184 MiB idle sample varied even between X.V runs. The pair above measured 195 MiB for that same version. No new resident launcher process remained after close.
+
+## Model timings
+
+The XI engine starts the clock when it receives the query, including its 110 ms debounce for cold asynchronous sources. It stops when a model is published and when the current sources finish. Artwork decoding and compositor presentation are separate. One observation per row, in milliseconds.
+
+| Query | First | Complete |
+| --- | ---: | ---: |
+| a · kitty | 1 | 1 |
+| m · aurora, first catalog | 116 | 116 |
+| m · céu, same catalog | 126 | 126 |
+| f · Aurora, cold helper | 286 | 286 |
+| s · movimento | 2 | 2 |
+| c · 128*32 | 2 | 2 |
+| p · qs, including CPU sampling | 252 | 252 |
+| e · skull, first load | 180 | 181 |
+| h · disabled | — | 4 |
+| w · all workspaces | 17 | 17 |
+| t · timer 5m | 2 | 2 |
+| b · empty bookmarks | — | 1 |
+| cmd · wallpaper | 3 | 3 |
+| aurora · universal, default scope | 129 | 138 |
+
+Separate interactive checks with opt-ins enabled produced clipboard results in 89–158 ms and a bookmark in 6 ms. A warm file lookup took 124 ms. The temporary Hyprland session reported the installed Qt 6.12.1 versus Quickshell build 6.12.0 warning and an intermittent portal registration warning. No packages were changed.
+
+---
+
+## Project AURA X.V performance report
 
 December 11, 2026 · AURA X at `402e434` and the local AURAshell 0.8.0 source on the same Ryzen 5 3400G desktop. [Raw measurements](measurements.json) · [Reproduction](Testing.md)
 

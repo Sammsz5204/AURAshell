@@ -11,11 +11,18 @@ Scope {
     readonly property string directory: Quickshell.stateDir + "/clipboard"
     readonly property var prefs: DesktopPrefs.values.utilities
     readonly property bool watching: prefs.history && !Notices.locked
+    readonly property bool loading: read.running
     function command(action, args) {
         return ["python3", "-B", Utilities.path("history"), action, directory, ...args];
     }
+    property int readers: 0
+    readonly property bool requested: !Notices.locked && (Utilities.page === "clipboard" || (readers > 0 && watching))
+    onRequestedChanged: {
+        if (requested) refresh()
+        else rows = []
+    }
     function refresh() {
-        if (Utilities.page !== "clipboard" || Notices.locked)
+        if (!requested)
             return;
         if (read.running) {
             dirty = true;
@@ -61,7 +68,7 @@ Scope {
             onStreamFinished: {
                 try {
                     const r = JSON.parse(text);
-                    if (!Notices.locked && Utilities.page === "clipboard")
+                    if (history.requested)
                         history.rows = Array.isArray(r) ? r : [];
                     if (r.error)
                         history.error = r.error;
@@ -91,14 +98,5 @@ Scope {
             }
         }
         onExited: Qt.callLater(history.refresh)
-    }
-    Connections {
-        target: Utilities
-        function onPageChanged() {
-            if (Utilities.page === "clipboard")
-                history.refresh();
-            else
-                history.rows = [];
-        }
     }
 }

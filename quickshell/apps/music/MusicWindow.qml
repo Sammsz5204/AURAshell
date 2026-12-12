@@ -160,6 +160,9 @@ FloatingWindow {
                     }
                     AuraSearchField {
                         id: search
+                        function takeTitle() { if(Music.searchTitle){text=Music.searchTitle;Music.searchTitle=""} }
+                        Component.onCompleted:takeTitle()
+                        Connections {target: Music; function onSearchTitleChanged(){if(Music.searchTitle)Qt.callLater(search.takeTitle)}}
                         anchors.fill: parent
                         anchors.leftMargin: 44
                         anchors.rightMargin: 42

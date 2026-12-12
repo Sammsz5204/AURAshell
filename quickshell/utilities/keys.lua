@@ -1,5 +1,6 @@
 -- AURA utility shortcuts. Only named actions may dispatch a command.
 local commands = {
+    launcher="panels launcher",
     files="files toggle", region="utilities region", desktop="utilities desktop", window="utilities window",
     clipboard="utilities clipboard", color="utilities color", record="utilities record",
     center="panels controls", notices="panels notifications", studio="utilities studio"

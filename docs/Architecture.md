@@ -41,3 +41,11 @@ Use Quickshell's `qs.core`, `qs.design`, `qs.shell.*`, `qs.apps.*` and `qs.tools
 The original Theme and Motion types had 92 and 47 lexical references. The application controllers and editors remain substantial. Splitting them by line count would move coordination across additional interfaces. Keep them together until profiling identifies a specific cost. An unreferenced helper may still be a user entry point. Legacy scripts and explicit compatibility aliases have therefore been retained. Future work should profile the first settings/control panel map and the long tail of image decoding, and investigate the cost of unrelated desktop preference changes before introducing more caching.
 
 The original installers resolved the clone relative to their working directory. A run from scripts could therefore create the nested installation. Both previous Java entry names now resolve to one launcher. The canonical installer only clones into a fixed home destination. See [Installation](Installation.md) and [Testing](Testing.md).
+
+## Universal launcher
+
+The per-output LauncherPopup hosts a LauncherEngine only while its content is mounted. The engine consumes the shared catalog, Hyprland models, clipboard readers, emoji data, Music bridge and Files preferences. Its asynchronous workers have separate identifiers for searches and preview images. Stable rows feed Quickshell ScriptModel and a virtualized ListView. A manually navigated result is retained by provider-qualified ID while later groups arrive.
+
+LauncherConfig stores version-compatible JSON fields inside DesktopPrefs.launcher. LauncherRegistry describes sources and defaults. Providers produces ranked rows. LauncherActions validates and dispatches action keys. Commands and settings targets are data in Actions.js. The launcher has no general command interpreter.
+
+A Music request leases the MPD catalog until the launcher changes source or closes. The bridge keeps the catalog when the Music window still needs it. A separate short-lived Python worker handles only local filesystem and process requests, thumbnail generation and desktop entry resolution. It uses JSON lines on private pipes, a bounded worker pool and cooperative cancellation. Launcher closure releases clipboard readers, media leases and the helper. See [provider development](Launcher.md#adding-a-provider).

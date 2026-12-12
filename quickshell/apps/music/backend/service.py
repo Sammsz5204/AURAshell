@@ -10,7 +10,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from assets import Assets
-from library import Library, scan
+from library import Library, scan, search_snapshot
 from mpd_client import Client, CommandError, track
 
 
@@ -53,6 +53,9 @@ class Service:
         self.io = ThreadPoolExecutor(max_workers=2)
         self.artwork = ThreadPoolExecutor(max_workers=1)
         self.pending = {}
+        self.search = None
+        self.cancel_search = threading.Event()
+        self.indexed = False
         self.open = self.scanning = self.dirty = False
         self.history = False
         self.anchor = 0
@@ -69,14 +72,50 @@ class Service:
         future.add_done_callback(lambda f: self.events.put(dict(op=kind, future=f, **fields)))
         return future
 
+    def release_catalog(self):
+        if self.open or self.search:
+            return
+        for uri, task in self.pending.items():
+            if uri != self.now.get("uri"):
+                task.cancel()
+        self.lib.tracks = {}
+        self.lib.configure([])
+        self.indexed = False
+
+    def query_catalog(self):
+        req = self.search
+        if not req:
+            return
+        if not self.connected:
+            send("launcher", token=req["token"], rows=[], error="MPD indisponível")
+            return
+        if not self.indexed:
+            if not self.scanning:
+                self.index()
+            return
+        self.cancel_search.set()
+        self.cancel_search = threading.Event()
+        recent = {}
+        if self.history and req.get("recent"):
+            recent = {u:100-i for i,(u,) in enumerate(self.lib.db.execute(
+                "SELECT uri FROM plays ORDER BY recent DESC LIMIT 100"))}
+        groups = []
+        if req["query"]:
+            groups = [self.lib.group(k,v) for k in ("artist","album","genre")
+                      for v in self.lib.groups[k] if v]
+            groups.extend(self.lib.lists())
+        self.submit(self.io, "_matches", search_snapshot, self.lib.visible, groups,
+                    set(self.lib.favorites), recent, req["query"], min(80, req["limit"]),
+                    self.cancel_search, token=req["token"], cancelled=self.cancel_search)
+
     def index(self):
-        if not self.open or not self.connected:
+        if not (self.open or self.search) or not self.connected:
             return
         if self.scanning:
             self.dirty = True
             return
         self.scanning = True
-        send("indexing")
+        if self.open: send("indexing")
         self.submit(self.io, "_index", scan)
 
     def library(self):
@@ -187,6 +226,21 @@ class Service:
                 c.call("deleteid",int(req["id"]))
             elif op=="qplay":
                 c.call("playid",int(req["id"]))
+            elif op in ("playNext","replaceTrack"):
+                uri = req["uri"]
+                if uri not in self.lib.tracks:
+                    raise ValueError("Faixa indisponível")
+                if op == "playNext":
+                    status = c.call("status")
+                    c.call("addid",uri,int(status.get("song",-1))+1)
+                else:
+                    # Replace is an explicit preference. Publish the new item before
+                    # removing only the IDs that were present when the user chose it.
+                    ids = [value for key,value in c.lines("playlistinfo") if key=="id"]
+                    added = c.call("addid",uri)["id"]
+                    c.call("playid",added)
+                    for key in ids:
+                        c.call("deleteid",key)
             elif op in ("play","append","playGroup"):
                 rows = req.get("uris",[])
                 if op=="playGroup":
@@ -226,21 +280,35 @@ class Service:
             self.connected = False
             self.now = {}
             send("offline")
+        elif op=="launcher":
+            self.cancel_search.set()
+            self.search = r
+            if r["folders"] != self.lib.folders:
+                self.lib.configure(r["folders"])
+            self.query_catalog()
+        elif op=="endLauncher":
+            if self.search and self.search["token"] == r["token"]:
+                self.cancel_search.set()
+                self.search = None
+                self.release_catalog()
+        elif op=="_matches":
+            if not r["cancelled"].is_set():
+                send("launcher",token=r["token"],rows=r["future"].result(),
+                     root=str(self.assets.root) if self.assets.root else "")
         elif op=="open":
             self.open = True
             self.lib.configure(r["folders"])
             self.last_queue = None
-            self.index()
+            if self.indexed:
+                self.library()
+            elif not self.scanning:
+                self.index()
             if not self.connected:
                 send("offline")
         elif op=="close":
             self.checkpoint()
             self.open = False
-            for uri, task in self.pending.items():
-                if uri != self.now.get("uri"):
-                    task.cancel()
-            self.lib.tracks = {}
-            self.lib.configure([])
+            self.release_catalog()
         elif op=="config":
             enabled = r["history"]
             if self.history != enabled:
@@ -253,10 +321,13 @@ class Service:
                 self.library()
         elif op=="_index":
             self.scanning = False
-            if self.open:
+            if self.open or self.search:
                 self.lib.tracks = r["future"].result()
                 self.lib.configure(self.lib.folders)
-                self.library()
+                self.indexed = True
+                if self.open:
+                    self.library()
+                self.query_catalog()
             if self.dirty:
                 self.dirty = False
                 self.index()

@@ -17,6 +17,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, nargs="?", default=PROJECT/'tests/results'/str(time.time_ns()))
     parser.add_argument("--baseline", type=Path, help="Trusted local AURA X checkout for a paired run")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--regress",action="store_true",help="Run functional checks without performance workloads")
+    mode.add_argument("--launcher",action="store_true",help="Run just the launcher comparison and smoke tests")
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True,exist_ok=False)
@@ -43,8 +46,26 @@ def main():
             host(*py,'audioqa.py')
             private('ffmpeg','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=110',
                     '-metadata','title=Frequency','-metadata','artist=Studio','-metadata','album=Field Notes','library/tone.flac')
+            if args.launcher:
+                for n in range(1,4):
+                    private('ffmpeg','-loglevel','error','-i','library/tone.flac','-c','copy',
+                            '-metadata',f'title=Aurora {n}','-metadata','artist=AURA Studio',
+                            '-metadata','album=Céu Azul','-metadata','genre=Ambient',f'library/tone{n}.flac')
+                (base/'library/tone.flac').unlink()
+                shutil.copyfile(PROJECT/'hypr/wall.jpg',base/'library/cover.jpg')
             proc = sp.Popen([*py,'qrun.py',*py,'startmpd.py'],cwd=base)
             time.sleep(1.5)
+            if args.launcher:
+                if args.baseline:
+                    private(*py,'launchbench.py',args.baseline.resolve(),output/'baseline')
+                    private(*py,'prep.py')
+                private(*py,'launchbench.py',PROJECT,output)
+                print('Results',output)
+                return
+            if args.regress:
+                private(*py,'regress.py',PROJECT,output)
+                print('Results',output)
+                return
             if args.baseline:
                 private(*py,'bench.py',args.baseline.resolve(),output/'baseline')
                 private(*py,'prep.py')

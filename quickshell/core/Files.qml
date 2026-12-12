@@ -176,6 +176,10 @@ Scope {
         if (path) resolve(path, reveal);
         focusView();
     }
+    function look(path) {
+        open(path, true);
+        if (opened) pendingInspect = path;
+    }
     function show() {
         send("show");
         first.load();

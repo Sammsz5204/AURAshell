@@ -15,12 +15,13 @@ import operations
 import preview
 
 write_lock=threading.Lock()
+protocol=sys.stdout
 
 
 def send(event,**args):
     with write_lock:
         try:
-            print(json.dumps(dict(event=event,**args),ensure_ascii=True,separators=(',',':')),flush=True)
+            print(json.dumps(dict(event=event,**args),ensure_ascii=True,separators=(',',':')),file=protocol,flush=True)
         except BrokenPipeError:
             # stdin EOF below cancels work and lets staged copies unwind.
             pass
@@ -247,6 +248,12 @@ class Worker:
 def main():
     if os.geteuid()==0:raise SystemExit('Não execute Aura Files como root')
     os.umask(0o077)
+    # Gio may inherit fd 1 into desktop applications. Keep the JSON channel
+    # on a non-inheritable descriptor, like the explicit terminal launch.
+    global protocol
+    protocol=os.fdopen(os.dup(sys.stdout.fileno()),"w",encoding="utf-8")
+    with open(os.devnull,"w") as sink:
+        os.dup2(sink.fileno(),sys.stdout.fileno())
     worker=Worker(Path(sys.argv[1]))
     loop=GLib.MainLoop()
     def receive():

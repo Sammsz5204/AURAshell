@@ -13,7 +13,7 @@ Scope {
                 timers:"[]", stopwatch:"{}", fileSearch:false
             },
             launcher: {
-                favorites: []
+                options: "{}", usage: "[]", bookmarks: "[]", favorites: []
             },
             components: {
                 wallStyle:0, shape: 0,
