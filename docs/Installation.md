@@ -2,7 +2,7 @@
 
 For **XV.I 0.13.1** and Aura CLI 0.1.0 see [binary installation and recovery](Distribution.md). This page covers the separate source workflow. Use one manager at a time.
 
-AURAshell XV.I targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+AURAshell XV.I targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. The Python installer leaves packages unchanged. Aura CLI supports `install --with-deps`.
 
 ## XV upgrade
 

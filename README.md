@@ -132,7 +132,7 @@ bash bootstrap.sh .
 "$HOME/.local/bin/aura" install --dry-run
 ```
 
-Read the [CLI and recovery guide](docs/Distribution.md) before applying. Installation switches eight configuration directories including Hyprland. Review monitor and input settings and use a logged-out TTY for changes. The CLI never installs system packages. Existing source installations can keep their current links.
+Read the [CLI and recovery guide](docs/Distribution.md) before applying. Installation switches eight configuration directories including Hyprland. Review monitor and input settings and use a logged-out TTY for changes. Use `aura install --with-deps --dry-run` to preview optional Pacman installation of required packages. Existing source installations can keep their current links.
 
 ## Source tree
 

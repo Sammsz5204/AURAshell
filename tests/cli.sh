@@ -54,3 +54,20 @@ test "$(cat "$XDG_CONFIG_HOME/kitty/local")" = keep
 test "$(readlink "$XDG_CONFIG_HOME/hypr")" = ../original
 "$aura" uninstall
 echo PASS
+
+export XDG_CONFIG_HOME="$tmp/empty-config"
+# Restricted PATH: only test doubles can handle package requests.
+mkdir "$tmp/mock"
+printf '%s\n' '#!/bin/sh' 'echo "core git 1"; echo "extra kitty 1"; echo "extra cava 1"' > "$tmp/mock/pacman"
+printf '%s\n' '#!/bin/sh' 'echo "$*" >> "$HOME/calls"' > "$tmp/mock/sudo"
+chmod +x "$tmp/mock/"*
+old_path=$PATH; export PATH="$tmp/mock"
+trap 'PATH=$old_path; rm -rf -- "$tmp"' EXIT
+if "$aura" install --with-deps --dry-run 2>"$tmp/log"; then exit 1; fi
+[[ $(<"$tmp/log") == *"Unavailable in local core/extra"* && ! -e "$HOME/calls" ]]
+if "$aura" install --with-deps <<< n 2>"$tmp/log"; then exit 1; fi
+[[ ! -e "$HOME/calls" ]]
+if "$aura" install --with-deps <<< y 2>"$tmp/log"; then exit 1; fi
+[[ $(<"$HOME/calls") == "pacman -S --needed core/git extra/kitty" ]]
+[[ $(<"$tmp/log") == *"Missing requirements"* ]]
+echo "PASS package simulation"

@@ -18,8 +18,9 @@ const NAMES: [&str; 8] = [
     "hypr",
 ];
 const HELP: &str = "aura 0.1.0  ·  AURAshell for Arch Linux
-  aura install [--backup-existing] [--source LOCAL_GIT_DIRECTORY]
+  aura install [--with-deps] [--backup-existing] [--source LOCAL_GIT_DIRECTORY]
   aura update | doctor | rollback | uninstall
+  --with-deps Confirm one sudo pacman transaction for required Arch packages
   --dry-run   Inspect without writing or downloading
   --version   Show CLI version";
 
@@ -53,6 +54,10 @@ fn xdg(key: &str, default: PathBuf) -> Result<PathBuf> {
     Ok(p)
 }
 fn doctor() -> Result<()> {
+    requirements(false, false)
+}
+
+fn requirements(with_deps: bool, dry: bool) -> Result<()> {
     let path = env::var_os("PATH").unwrap_or_default();
     let mut missing = vec![];
     for (cmd, pkg) in [
@@ -97,7 +102,7 @@ fn doctor() -> Result<()> {
         .chain([PathBuf::from("/usr/lib/qt6/qml")])
         .any(|p| p.is_absolute() && p.join("M3Shapes/qmldir").is_file())
     {
-        missing.push("M3Shapes QML module")
+        missing.push("M3Shapes")
     }
     for (cmd, args, pkg) in [
         (
@@ -140,6 +145,70 @@ fn doctor() -> Result<()> {
     ] {
         if !env::split_paths(&path).any(|p| p.join(tool).is_file()) {
             say("optional", tool)
+        }
+    }
+    if with_deps && !missing.is_empty() {
+        let db = Command::new("pacman")
+            .args(["-Sl", "core", "extra"])
+            .output()
+            .map_err(|e| format!("Cannot query Arch package databases: {e}"))?;
+        if !db.status.success() {
+            return Err(format!(
+                "Cannot read core/extra: {}",
+                String::from_utf8_lossy(&db.stderr)
+            )
+            .into());
+        }
+        let listing = String::from_utf8(db.stdout)?;
+        let mut packages = vec![];
+        let mut manual = vec![];
+        for name in missing.iter().flat_map(|m| m.split_whitespace()) {
+            let found = listing.lines().find_map(|line| {
+                let mut fields = line.split_whitespace();
+                let repo = fields.next()?;
+                (matches!(repo, "core" | "extra") && fields.next()? == name)
+                    .then(|| format!("{repo}/{name}"))
+            });
+            if let Some(pkg) = found {
+                packages.push(pkg)
+            } else {
+                manual.push(name)
+            }
+        }
+        if !manual.is_empty() {
+            say(
+                "manual",
+                format!(
+                    "Unavailable in local core/extra indexes: {}",
+                    manual.join(", ")
+                ),
+            )
+        }
+        if !packages.is_empty() {
+            say(
+                "plan",
+                format!("sudo pacman -S --needed {}", packages.join(" ")),
+            );
+            if !dry {
+                eprint!("Install these packages? [y/N] ");
+                let mut answer = String::new();
+                io::stdin().read_line(&mut answer)?;
+                if !matches!(answer.trim().to_ascii_lowercase().as_str(), "y" | "yes") {
+                    return Err("Package installation cancelled".into());
+                }
+                let status = Command::new("sudo")
+                    .args(["pacman", "-S", "--needed"])
+                    .args(packages)
+                    .status()
+                    .map_err(|e| format!("Cannot start sudo: {e}"))?;
+                if !status.success() {
+                    return Err(format!("Pacman failed ({status})").into());
+                }
+                return doctor();
+            }
+        }
+        if dry && manual.is_empty() {
+            return Ok(());
         }
     }
     if !missing.is_empty() {
@@ -364,6 +433,7 @@ fn prepare(base: &Path, source: &str, old: Option<&Path>) -> Result<PathBuf> {
 }
 fn run() -> Result<()> {
     let mut args = env::args().skip(1);
+    let mut deps = false;
     let (mut dry, mut backup, mut local, mut action) = (false, false, None, None);
     while let Some(a) = args.next() {
         match a.as_str() {
@@ -375,6 +445,7 @@ fn run() -> Result<()> {
                 println!("{HELP}");
                 return Ok(());
             }
+            "--with-deps" => deps = true,
             "--dry-run" => dry = true,
             "--backup-existing" => backup = true,
             "--source" => {
@@ -389,6 +460,9 @@ fn run() -> Result<()> {
         }
     }
     let action = action.ok_or(HELP)?;
+    if deps && action != "install" {
+        return Err("--with-deps requires install".into());
+    }
     if action != "install" && (backup || local.is_some()) {
         return Err("--source and --backup-existing require install".into());
     }
@@ -418,9 +492,6 @@ fn run() -> Result<()> {
         "◆",
         format!("Aura · {action}{}", if dry { " · dry run" } else { "" }),
     );
-    if let Some(path) = &local {
-        git(path, &["rev-parse", "--verify", "HEAD"])?;
-    }
     if action == "doctor" {
         doctor()?;
         if present(&app.state)? {
@@ -453,6 +524,9 @@ fn run() -> Result<()> {
     if installed {
         app.check()?;
         if action == "install" {
+            if deps {
+                requirements(true, dry)?
+            }
             say("✓", "Already installed");
             return Ok(());
         }
@@ -528,7 +602,12 @@ fn run() -> Result<()> {
             format!("Source {source} · recovery {}", app.state.display()),
         );
         app.preflight(backup)?;
-        doctor()?;
+        requirements(deps, dry)?;
+        if let Some(path) = &local
+            && !(deps && dry)
+        {
+            git(path, &["rev-parse", "--verify", "HEAD"])?;
+        }
         if dry {
             return Ok(());
         }

@@ -2,7 +2,7 @@
 
 ## Arch Linux requirements
 
-Use a regular account with Hyprland Lua, a working Wayland session and PipeWire. Tested against Quickshell 0.3.2. The CLI never requests root or installs packages. Resolve missing requirements through your normal package manager.
+Use a regular account with Hyprland Lua, a working Wayland session and PipeWire. Tested against Quickshell 0.3.2. Run `aura install --with-deps --dry-run` to preview missing packages using local core and extra indexes. Remove `--dry-run` to confirm one `sudo pacman -S --needed` transaction. Only Pacman runs elevated. The CLI checks requirements again before linking. Optional tools are skipped. Resolve unavailable requirements such as M3Shapes separately. Rollback and uninstall leave system packages installed.
 
 - Core packages include `git quickshell hyprland hyprpaper qt6-base qt6-declarative qt6-wayland python python-gobject gdk-pixbuf2 gtk3 lua lua51 lua51-lgi iproute2 imagemagick kitty wayland gcc pipewire wireplumber xdg-utils`. Install the M3Shapes QML module separately in the Qt 6 import path. The clipboard helper builds locally with Wayland scanner and the Qt data-control XML.
 - Check your session's authorization agent. The Lua configuration starts the polkit-gnome agent and assumes HDMI-A-1 at 1920×1080, 100 Hz. Review those settings before login. Supply your own wallpaper at `~/Pictures/Wallpapers/wall.png` or edit the wallpaper configuration. Use a locally licensed Nerd Font for glyphs.
