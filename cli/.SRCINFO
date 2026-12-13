@@ -1,0 +1,17 @@
+pkgbase = aurashell-cli-bin
+	pkgdesc = Native installer and manager for AURAshell
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/Sammsz5204/AURAshell
+	arch = x86_64
+	license = LicenseRef-NotDeclared
+	depends = glibc
+	depends = git
+	depends = gcc-libs
+	optdepends = sudo: automatic dependency installation
+	options = !strip
+	options = !debug
+	source = aura-linux-x86_64
+	sha256sums = 86a1063ce56299578f2c9c31dcd4af610b38570c1848fb5802723e2134026a57
+
+pkgname = aurashell-cli-bin

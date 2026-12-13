@@ -1,0 +1,21 @@
+# Maintainer: Sammsz5204
+
+pkgname=aurashell-cli-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Native installer and manager for AURAshell"
+arch=('x86_64')
+url="https://github.com/Sammsz5204/AURAshell"
+license=('LicenseRef-NotDeclared')
+options=('!strip' '!debug')
+
+depends=('glibc' 'git' 'gcc-libs')
+optdepends=('sudo: automatic dependency installation')
+
+source=('aura-linux-x86_64')
+
+package() {
+  install -Dm755 "$srcdir/aura-linux-x86_64" \
+    "$pkgdir/usr/bin/auracli"
+}
+sha256sums=('86a1063ce56299578f2c9c31dcd4af610b38570c1848fb5802723e2134026a57')
