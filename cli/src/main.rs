@@ -1,4 +1,5 @@
 // Linux, std only. Config links stay fixed. One symlink selects a whole generation.
+// O fim do começo aqui 🥀
 use std::{
     env, fs,
     io::{self, IsTerminal},
