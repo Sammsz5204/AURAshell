@@ -14,3 +14,23 @@ __pycache__/
 /kitty/colors.generated.conf
 /quickshell/gtk-palette.generated.css
 /quickshell/palette.generated.json
+
+# CLI builds, release bundles and local test environments
+/cli/target/
+/dist/
+.venv/
+.pytest_cache/
+.env
+.env.local
+*.qslog
+*.swp
+*.tmp
+/gestures.json
+/composition.json
+/links.json
+
+# Local assets without verified distribution rights
+/hypr/Fonts/
+/hypr/wall.jpg
+/hypr/wall.png
+/hypr/estrela.jpg

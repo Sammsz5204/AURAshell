@@ -1,6 +1,14 @@
 # Installation and recovery
 
-AURAshell XIV targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+For **XV.I 0.13.1** and Aura CLI 0.1.0 see [binary installation and recovery](Distribution.md). This page covers the separate source workflow. Use one manager at a time.
+
+AURAshell XV.I targets Arch Linux with Hyprland Lua configuration, a Wayland session, Quickshell 0.3.2, Qt 6 and M3Shapes. The canonical remote is [Sammsz5204/AURAshell](https://github.com/Sammsz5204/AURAshell.git). Run as the desktop user. This version does not install or replace system packages.
+
+## XV upgrade
+
+Version 0.13.0 uses the existing Quickshell directory, services and runtime packages. The installer already links this directory. Keep your current composition and shortcuts. No migration script runs. Explore [Gesture Studio](Gestures.md) and save only when ready.
+
+If an edge is hard to reach or a Zen profile hides the bar, use the existing launcher shortcut and search for `s: gestures`. A terminal can run `qs -p ~/.config/quickshell ipc call gestures disable` to switch off all gestures while retaining profiles. This also removes the temporary Zen override. A previous XIV shell ignores the separate gestures.json file. Restore the complete previous source together with its matching VERSION if reverting. Close panels and Music and wait for file transfers or capture jobs to finish before restarting. Keep your state directory.
 
 ## XIV upgrade
 
@@ -41,7 +49,7 @@ The second command compares local and upstream HEAD without pulling. A matching 
 
 The installer resolves its own real path. Use `--dir` for an existing checkout or `--clone` for the fixed home destination when absent. It never clones into the current directory or an existing Git tree. The Java source launcher `java ~/AURAshell/scripts/AURAshellInstaller.java --check` delegates to the same Python entry point. Both legacy Java names remain compatibility symlinks. Use Python 3 for the normal installation.
 
-The preflight checks Git, Python 3, PyGObject with GioUnix and GdkPixbuf, Quickshell, Hyprland tools, iproute2, Lua, Lua 5.1 with LGI, ImageMagick, Kitty, M3Shapes, a C compiler, Wayland scanner and the data-control protocol. The native clipboard helper uses the Wayland client library. GTK 3 provides icon lookup. The compositor config also expects a working PipeWire session, Hyprpaper, the configured policy agent and the user's existing authentication environment. Check the output and your hardware-specific Hyprland monitor and input sections. Optional features depend on MPD, Cava, FFmpeg, Poppler, GVfs, grim, slurp, hyprpicker, GTK launch tools or notification tools. See [Utilities](../UTILITIES.md) for fallbacks. Use `--fonts` with `--apply` to copy missing bundled fonts only. Font copies are independent of link recovery.
+The preflight checks Git, Python 3, PyGObject with GioUnix and GdkPixbuf, Quickshell, Hyprland tools, iproute2, Lua, Lua 5.1 with LGI, ImageMagick, Kitty, M3Shapes, a C compiler, Wayland scanner and the data-control protocol. The native clipboard helper uses the Wayland client library. GTK 3 provides icon lookup. The compositor config also expects a working PipeWire session, Hyprpaper, the configured policy agent and the user's existing authentication environment. Check the output and your hardware-specific Hyprland monitor and input sections. Optional features depend on MPD, Cava, FFmpeg, Poppler, GVfs, grim, slurp, hyprpicker, GTK launch tools or notification tools. See [Utilities](../UTILITIES.md) for fallbacks. Use `--fonts` with `--apply` to copy missing fonts from your own local hypr/Fonts directory if present. Font copies are independent of link recovery.
 
 ## Switch and verify
 

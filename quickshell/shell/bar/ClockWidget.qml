@@ -8,8 +8,8 @@ Item {
     id: clockItem
     property bool compact:false
     property bool stacked:false
-    implicitWidth: face.width + 14
-    implicitHeight: 30
+    implicitWidth: face.width + (stacked ? 10 : 18)
+    implicitHeight: stacked ? 46 : 34
     SystemClock {
         id: clock
         precision: SystemClock.Minutes
@@ -17,22 +17,23 @@ Item {
     Row {
         id: face
         anchors.centerIn: parent
-        spacing: 6
+        spacing: 8
         GlyphLabel {
             scope: "bar"
             height: clockItem.height
             text: Qt.formatTime(clock.date, clockItem.stacked?"HH\nmm":"HH:mm")
             color: Theme.textColor
             font.family: Theme.sans
-            font.pixelSize: clockItem.stacked?13:21
+            font.pixelSize: clockItem.stacked ? 15 : 21
             font.weight: Font.DemiBold
-            font.letterSpacing: -0.5
+            font.letterSpacing: clockItem.stacked ? 0 : -0.3
+            horizontalAlignment: Text.AlignHCenter
         }
         Rectangle {
             visible:!clockItem.compact
             anchors.verticalCenter: parent.verticalCenter
-            width: day.width + 9
-            height: 19
+            width: day.width + 12
+            height: 22
             radius: 5
             topRightRadius: 10
             color: Theme.tertiaryContainer
@@ -43,7 +44,7 @@ Item {
                 anchors.centerIn: parent
                 text: clock.date.toLocaleDateString(Qt.locale("pt_BR"), "ddd").replace(".", "").toUpperCase()
                 font.family: Theme.sans
-                font.pixelSize: 10
+                font.pixelSize: 11
                 font.weight: Font.Bold
                 color: Theme.tertiaryText
             }

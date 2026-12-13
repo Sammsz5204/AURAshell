@@ -102,3 +102,21 @@ python3 -B tests/session.py --surfaces --baseline /path/to/trusted-XIII.V --reve
 The fluidity harness samples the compositor layer address, visible pose, focus, input and background while capturing ten navigation sequences. Compare the PNGs in order. The slow test preset makes travel easier to inspect. Run the cohesion checks above for all four edges, interrupted navigation, transactions and rollback. Retaining the originating layer namespace is expected during a replacement. Inspect the active provider to identify the destination.
 
 Gaming tests use a temporary Steam catalog, a desktop entry that creates a test marker and an inert fullscreen Qt window. No real game is required. The tests exercise the optional HUD, preferences, launcher, work reduction, reload, exclusions and restoration. The two surface runs alternate baseline and candidate versions in opposite orders. The IPC clock includes process and handler time. FrameAnimation intervals are application callbacks, with no direct measure of scanout or game FPS.
+
+## Gestures
+
+Run as the desktop user with the private session and launcher playback prerequisites. Static checks include `node tests/test_gestures.js`. The isolated pointer driver also needs a C compiler, wayland-scanner, the Wayland client development files and wlr-virtual-pointer-unstable-v1.xml. Motion capture adds wlr-screencopy-unstable-v1.xml and FFmpeg with libx264. Override the XML paths with `AURA_POINTER_XML` and `AURA_SCREENCOPY_XML` if the files are outside `/usr/share/wlr-protocols/unstable`. These are test tools only. Each output directory must be new.
+
+```sh
+python3 -B tests/session.py --gestures baseline --baseline /path/to/trusted-XIV /tmp/aura-xiv-baseline
+python3 -B tests/session.py --gestures validate /tmp/aura-xv-check
+python3 -B tests/session.py --gestures measure /tmp/aura-xv-profile
+python3 -B tests/session.py --gestures latency /tmp/aura-xv-typing
+python3 -B tests/session.py --gestures motion /tmp/aura-xv-motion
+```
+
+Run the timing samples separately from recordings and other benchmarks. The virtual pointer and screencopy clients run inside the private compositor only. Temporary QML instrumentation records progress, frame swaps and active layers, substitutes a counter for session actions and tests the visibility gate for lock, startup and gaming. No simulated confirmation should reach the host. Studio tests edit private profiles. The harness checks cancellation, hotplug, all four edges and corners, multiple concurrent surfaces, launcher focus and display cleanup.
+
+Latency runs use a warmed launcher under MPD with Music and spectrum active. Each block inserts and removes the letters of “aura” six times with a 48 ms QML timer. The probe waits for at least one swap before advancing. It alternates disabled, enabled, enabled and disabled, then pulls a separate media drawer with the launcher still open. Check both the post-pull focus report and frame samples.
+
+Inspect the six MP4s frame by frame. Classic covers short and committed pulls and reversal. Audio adds the optional output and microphone step. Handoff follows the bottom layer into the launcher. Media exercises playback, queue and spectrum. Zen includes a corner and four coexisting gestures. Studio edits and simulates a region. Capture times in the adjacent JSON files describe the screencopy stream. See [performance](GesturePerformance.md) for the separate frame and input measurements.

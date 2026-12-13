@@ -5,6 +5,7 @@ import QtQuick.Shapes
 Shape {
     id: corner
     required property color ink
+    property real overlap: 0
     property bool flipX: false
     property bool flipY: false
     transform: Scale {
@@ -19,8 +20,12 @@ Shape {
         startX: 0
         startY: 0
         PathLine {
-            x: corner.width
+            x: corner.width + corner.overlap
             y: 0
+        }
+        PathLine {
+            x: corner.width + corner.overlap
+            y: corner.height
         }
         PathLine {
             x: corner.width

@@ -5,9 +5,11 @@ const presets = ["Classic Islands","Full-width","Floating","Integrated","Vertica
 const kinds = ["islands","solid","float","integrated"]
 const modes = ["off","decorative","reserved","integrated"]
 const policies = ["always","fullscreen","auto","shortcut"]
-const types = ["launcher","resources","idle","files","music","play","spaces","clock","tasks","timer","audio","tray","notices","center","gpu","settings","separator"]
+const types = ["launcher","idle","files","music","play","spaces","clock","tasks","timer","tray","notices","center","settings","separator"]
+const retired = ["resources","gpu","audio"]
+const cornersOSD = ["topLeft","topRight","bottomLeft","bottomRight","manual"]
 const surfaces = ["center","notices","banners","launcher","media","volume","clipboard","emoji","clock","audio","transfer","resources","files","monitor","settings","games"]
-const anchors = ["center","notices","notices","launcher","music","audio","launcher","launcher","clock","audio","files","resources","files","resources","settings","launcher"]
+const anchors = ["center","notices","notices","launcher","music","center","launcher","launcher","clock","center","files","center","files","center","settings","launcher"]
 const styles = ["auto","connected","island","floating","slide","popup","fade","instant","off"]
 const roles = ["low","surface","high","primaryContainer","secondaryContainer","tertiaryContainer","variant","primary","secondary","tertiary","transparent"]
 const motions = ["Expressive","Fluid","Snappy","Soft","Minimal","Reduced","Instant"]
@@ -50,9 +52,12 @@ function moduleSpec(x) {
     if(!types.includes(m.type))throw Error("Módulo inválido")
     return Object.assign(part(m),{type:m.type,always:m.always===true,expand:m.expand!==false,compact:!!m.compact,count:num(m.count,1,9,5),size:num(m.size,0,96,0)})
 }
+// Retire only bar entries, leaving detail surfaces, gesture modules and the
+// saved source file alone. Do this before the bar measures or leases anything.
+function retiredModule(m){return retired.includes(typeof m==="string"?m:m?.type)}
 function group(x) {
     if(!Array.isArray(x.modules)||x.modules.length>24)throw Error("Grupo inválido")
-    return Object.assign(part(x),{modules:x.modules.map(moduleSpec),size:num(x.size,0,100,0)})
+    return Object.assign(part(x),{modules:x.modules.filter(m=>!retiredModule(m)).map(moduleSpec),size:num(x.size,0,100,0)})
 }
 function bar(x) {
     if(!Array.isArray(x.groups)||x.groups.length>12)throw Error("Barra inválida")
@@ -66,8 +71,13 @@ function frame(v) {
 }
 function popup(k,v) {
     const x=v||{}, d=anchors[surfaces.indexOf(k)]
-    return {style:pick(["settings","files","monitor"].includes(k)?styles.slice(0,-1):styles,x.style,"auto"),edge:num(x.edge,-1,3,-1),pos:num(x.pos,-1,100,-1),
+    const cfg={style:pick(["settings","files","monitor"].includes(k)?styles.slice(0,-1):styles,x.style,"auto"),edge:num(x.edge,-1,3,-1),pos:num(x.pos,-1,100,-1),
         gap:num(x.gap,0,240,8),output:str(x.output),anchor:pick(types,x.anchor,d),motion:motion(x.motion)}
+    if(k==="volume"){
+        const positioned=cfg.edge>=0||cfg.pos>=0||["connected","island"].includes(cfg.style)
+        cfg.volumeCorner=pick(cornersOSD,x.volumeCorner,positioned?"manual":"bottomRight")
+    }
+    return cfg
 }
 function clean(x) {
     if(x?.version!==1||!Array.isArray(x.bars)||x.bars.length>8||!x.bars.length)throw Error("Perfil inválido")
@@ -75,16 +85,22 @@ function clean(x) {
     for(const k of surfaces)popups[k]=popup(k,x.popups?.[k])
     const bars=x.bars.map(bar)
     if(bars.reduce((n,b)=>n+b.groups.reduce((a,g)=>a+g.modules.length,0),0)>96)throw Error("Limite de 96 módulos")
-    if(!bars.some(b=>b.groups.some(g=>g.modules.length)))throw Error("Mantenha ao menos um módulo")
+    if(!bars.some(b=>b.groups.some(g=>g.modules.length))){
+        // Even a legacy profile consisting entirely of meters can still open Controls.
+        const i=x.bars.findIndex(b=>b.groups.some(g=>g.modules.some(retiredModule)))
+        if(i<0)throw Error("Mantenha ao menos um módulo")
+        const j=x.bars[i].groups.findIndex(g=>g.modules.some(retiredModule))
+        bars[i].groups[j].modules=[moduleSpec("center")]
+    }
     return {version:1,name:str(x.name)||"Aura",bars,frame:[0,1,2,3].map(i=>frame(x.frame?.[i])),popups,
         look:paint(x.look||{}),motion:motion(x.motion,timing(0))}
 }
 function preset(i) {
     const b={kind:["islands","solid","float","integrated","solid","islands","solid"][i],edge:i===4?3:0,
         inset:i===0||i===2||i===5?8:0,margin:i===0||i===2||i===5?10:0,size:i===4?52:40,groups:[
-        {pos:0,modules:["launcher","resources","idle","files","music","play"]},
-        {pos:50,spacing:3,padding:5,modules:["spaces","clock","tasks"]},
-        {pos:100,spacing:6,modules:["timer","audio","tray","notices","center"]}]}
+        {pos:0,modules:["launcher","idle","files","music","play"]},
+        {pos:50,spacing:5,padding:6,modules:["spaces","clock","tasks"]},
+        {pos:100,spacing:6,modules:["timer","tray","notices","center"]}]}
     const x={version:1,bars:[b],name:presets[i]}
     if(i===3)x.frame=[0,1,2,3].map(()=>({mode:"integrated"}))
     if(i===4)b.groups[0].modules=["launcher","files","music","idle"]
@@ -146,7 +162,7 @@ function plan(profile,output,w,h,ws,full,reveal) {
     })
     return {frames,reserved,depth,lanes}
 }
-function catalog(){return {presets,kinds,modes,policies,types,surfaces,styles,roles,motions,curves,handoffs}}
+function catalog(){return {presets,kinds,modes,policies,types,cornersOSD,surfaces,styles,roles,motions,curves,handoffs}}
 function overlaps(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function box(e,t,n,length,size,W,H) {
     return e%2?{x:e===3?n:W-n-size,y:t,w:size,h:length}:{x:t,y:e===0?n:H-n-size,w:length,h:size}
@@ -156,7 +172,10 @@ function place(cfg,W,H,w,h,homeX,homeY,layout,sources,occupied) {
     const d=layout.depth
     w=Math.max(1,Math.min(w,W-d[1]-d[3]-8))
     h=Math.max(1,Math.min(h,H-d[0]-d[2]-8))
-    const valid=sources.filter(s=>s.painted && (cfg.edge<0||s.e===cfg.edge))
+    // Corner feedback is detached. Use the same available area, collision
+    // handling and final fit as every other surface, on the routed output.
+    const corner=cfg.volumeCorner && cfg.volumeCorner!=="manual" ? cfg.volumeCorner : ""
+    const valid=corner?[]:sources.filter(s=>s.painted && (cfg.edge<0||s.e===cfg.edge))
     // An isolated anchor can orient a detached popup, but can never supply a seam.
     const origin=valid.find(s=>s.modules.includes(cfg.anchor))
     const wanted=cfg.style==="island"?"island":"continuous"
@@ -164,7 +183,7 @@ function place(cfg,W,H,w,h,homeX,homeY,layout,sources,occupied) {
     const match=candidates.find(s=>s.modules.includes(cfg.anchor))
     const a=match||(wanted==="continuous" && origin?.kind!=="island"
         ? candidates.find(s=>s.inner===d[s.e]):null)
-    const e=cfg.edge>=0?cfg.edge:(a?.e??origin?.e??layout.lanes?.[0]?.e??0)
+    const e=corner?(corner.startsWith("top")?0:2):cfg.edge>=0?cfg.edge:(a?.e??origin?.e??layout.lanes?.[0]?.e??0)
     const vertical=e%2,span=vertical?H:W,L=vertical?h:w,D=vertical?w:h
     const lo=d[vertical?0:3]+4,hi=span-d[vertical?2:1]-L-4
     const home=vertical ? (origin ? Math.round((origin.centers?.[cfg.anchor]??origin.center)-L/2) : homeY) : homeX
@@ -184,7 +203,8 @@ function place(cfg,W,H,w,h,homeX,homeY,layout,sources,occupied) {
         }
     }
     // Independent fallback. Never carry over an old seam, notch, or anchor.
-    let body=cfg.edge<0&&cfg.pos<0&&(e===0||cfg.keepHome||!layout.lanes?.length && !origin)?{x:homeX,y:homeY,w,h}:box(e,clamp(ideal,lo,hi),d[e]+cfg.gap,L,D,W,H)
+    let body=corner?{x:corner.endsWith("Left")?d[3]+cfg.gap:W-d[1]-cfg.gap-w,
+        y:e===0?d[0]+cfg.gap:H-d[2]-cfg.gap-h,w,h}:cfg.edge<0&&cfg.pos<0&&(e===0||cfg.keepHome||!layout.lanes?.length && !origin)?{x:homeX,y:homeY,w,h}:box(e,clamp(ideal,lo,hi),d[e]+cfg.gap,L,D,W,H)
     function fit(b) {
         return {x:clamp(Math.round(b.x),d[3]+4,W-d[1]-w-4),y:clamp(Math.round(b.y),d[0]+4,H-d[2]-h-4),w,h}
     }

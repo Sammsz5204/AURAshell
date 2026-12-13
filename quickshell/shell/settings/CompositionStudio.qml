@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property var edges: ["Topo", "Direita", "Base", "Esquerda"]
     readonly property var monitors: [""].concat(Quickshell.screens.map(s => s.name))
     readonly property var panels: ["Controles", "Notificações", "Avisos", "Busca", "Mídia", "Volume", "Área de transferência", "Emoji", "Calendário", "Áudio", "Transferência", "Recursos", "Arquivos", "Monitor", "Ajustes", "Game Hub"]
-    readonly property var labels: ["Aplicativos", "Recursos", "Suspensão", "Arquivos", "Música", "Reprodução", "Espaços", "Relógio", "Janelas", "Timer", "Áudio", "Bandeja", "Avisos", "Controles", "GPU", "Ajustes", "Divisor"]
+    readonly property var labels: ["Aplicativos", "Suspensão", "Arquivos", "Música", "Reprodução", "Espaços", "Relógio", "Janelas", "Timer", "Bandeja", "Avisos", "Controles", "Ajustes", "Divisor"]
     function label(t) {
         return labels[cat.types.indexOf(t)] || t;
     }
@@ -38,6 +38,8 @@ ColumnLayout {
     property int level: 0
     property int edge: 0
     property int popup: 0
+    readonly property bool volumePopup: tab === 2 && cat.surfaces[popup] === "volume"
+    readonly property bool cornerPlacement: volumePopup && draft.popups.volume.volumeCorner !== "manual"
     property int scope: 0
     property string monitor: Composition.data.outputs[Composition.focused] ? Composition.focused : ""
     property string cacheKey: ""
@@ -171,6 +173,10 @@ ColumnLayout {
             delete obj[key];
         else
             obj[key] = value;
+        if (volumePopup) {
+            if (key === "style" && ["connected","island"].includes(value)) p.volumeCorner = "manual"
+            if (key === "volumeCorner" && value !== "manual" && ["connected","island"].includes(p.style)) p.style = "auto"
+        }
         draft = G.clean(copy);
     }
     function add(l, type) {
@@ -714,14 +720,14 @@ ColumnLayout {
                         key: "padding"
                         title: "Preenchimento"
                         high: 32
-                        fallback: 4
+                        fallback: editor.level === 2 ? 0 : 6
                     }
                     NumberField {
                         visible: editor.level !== 2
                         key: "spacing"
                         title: "Espaçamento"
                         high: 32
-                        fallback: 4
+                        fallback: 6
                     }
                 }
                 ColumnLayout {
@@ -838,18 +844,28 @@ ColumnLayout {
                         names: ["Automático", "Conectado", "Expandir ilha", "Flutuante", "Deslizar", "Popup", "Dissolver", "Instantâneo", "Desativado"].slice(0, choices.length)
                     }
                     Field {
+                        visible: editor.volumePopup
+                        key: "volumeCorner"
+                        title: "Canto"
+                        choices: editor.cat.cornersOSD
+                        names: ["Superior esquerdo", "Superior direito", "Inferior esquerdo", "Inferior direito", "Manual"]
+                    }
+                    Field {
+                        visible: !editor.cornerPlacement
                         key: "anchor"
                         title: "Origem"
                         choices: editor.cat.types
                         names: editor.labels
                     }
                     Field {
+                        visible: !editor.cornerPlacement
                         key: "edge"
                         title: "Borda"
                         choices: [-1, 0, 1, 2, 3]
                         names: ["Original"].concat(editor.edges)
                     }
                     NumberField {
+                        visible: !editor.cornerPlacement
                         title: "Posição %"
                         key: "pos"
                         low: -1
@@ -862,7 +878,7 @@ ColumnLayout {
                     Caption {
                         Layout.fillWidth: true
                         wrapMode: Text.WordWrap
-                        text: "−1 mantém a posição automática. Sem uma borda contínua ou espaço livre para a ilha, o painel flutua."
+                        text: editor.cornerPlacement ? "O volume flutua no canto escolhido, respeitando a barra e a moldura." : "−1 mantém a posição automática. Sem uma borda contínua ou espaço livre para a ilha, o painel flutua."
                     }
                     ChoiceButton {
                         text: "Restaurar posição"

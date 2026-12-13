@@ -1,0 +1,37 @@
+name: Aura CLI release candidate
+on:
+  workflow_dispatch:
+  push:
+    tags: ['cli-v*']
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check source and test
+        run: |
+          test "$(cat cli/origin)" = "https://github.com/$GITHUB_REPOSITORY.git"
+          grep -Fx "    repo=$GITHUB_REPOSITORY" bootstrap.sh
+          bash -n bootstrap.sh
+          cargo fmt --manifest-path cli/Cargo.toml --check
+          cargo test --manifest-path cli/Cargo.toml --locked
+      - name: Build and verify standalone binary
+        run: |
+          rustup target add x86_64-unknown-linux-musl
+          cargo build --manifest-path cli/Cargo.toml --locked --release --target x86_64-unknown-linux-musl
+          mkdir dist
+          cp cli/target/x86_64-unknown-linux-musl/release/aura dist/aura-linux-x86_64
+          cp bootstrap.sh dist/
+          (cd dist && sha256sum aura-linux-x86_64 bootstrap.sh > SHA256SUMS && sha256sum -c SHA256SUMS)
+          export HOME="$(mktemp -d)"
+          bash dist/bootstrap.sh dist
+          "$HOME/.local/bin/aura" --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aura-linux-x86_64
+          path: dist/
+          if-no-files-found: error

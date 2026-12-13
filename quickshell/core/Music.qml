@@ -22,6 +22,11 @@ Scope {
     property var favorites: []
     property var home: []
     property var queue: []
+    property int queueReaders: 0
+    onQueueReadersChanged: {
+        if (queueReaders === 1) send("queue")
+        if (!queueReaders && !opened) queue = []
+    }
     property var lyrics: []
     property string lyricsSource: ""
     property int lyricsToken: 0
@@ -92,7 +97,7 @@ Scope {
         opened = false;
         drawer = "";
         home = [];
-        queue = [];
+        if (!queueReaders) queue = [];
         lists = [];
         folders = [];
         lyrics = [];
@@ -307,11 +312,11 @@ Scope {
             result(data);
             break;
         case "queueChanged":
-            if (presented && !mini && page === "playing" && drawer === "queue")
+            if (queueReaders || presented && !mini && page === "playing" && drawer === "queue")
                 send("queue");
             break;
         case "queue":
-            if (opened)
+            if (opened || queueReaders)
                 queue = data.offset ? queue.slice(0, data.offset).concat(data.rows) : data.rows;
             break;
         case "lyrics":

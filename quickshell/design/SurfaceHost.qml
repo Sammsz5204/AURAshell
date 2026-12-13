@@ -13,7 +13,9 @@ PanelWindow {
     required property var provider
     required property string origin
     required property bool compact
-    property alias slot: clipper.contentItem
+    readonly property bool gesturing: p?.surfaceKey === "gesture"
+    readonly property var outline: gesturing ? p.outline : p?.trip?.from?.outline
+    readonly property Item slot: gesturing ? contour.item?.slot ?? null : clipper.contentItem
     property alias plate: island
     property alias hits: hits
     readonly property var p: provider
@@ -31,7 +33,8 @@ PanelWindow {
     WlrLayershell.namespace: origin
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: !reoffer.running && p?.interactive && (p.showingSurface || p.holdGrab)
-        ? (p.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive) : WlrKeyboardFocus.None
+        ? (p.pinned ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.Exclusive)
+        : (p?.surfaceKey === "gesture" && p.showingSurface && !p.host.launching ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None)
     mask: Region { id: hits }
     // A passive banner starts without keyboard focus. Wait for the first
     // compositor frame with exclusive focus before requesting its grab.
@@ -55,7 +58,7 @@ PanelWindow {
     property bool mappedFrame: false
     property bool triedFocus: false
     property bool receivedInputFocus: false
-    readonly property bool awaitingEnter: origin === "qs-launcher" && p?.surfaceKey === "launcher"
+    readonly property bool awaitingEnter: p?.surfaceKey === "launcher"
         && wantsGrab && !receivedInputFocus && !passive && mappedFrame
     readonly property bool entered: !!surface.Window.window?.active
     onEnteredChanged: if (awaitingEnter && entered) armed = true
@@ -95,7 +98,8 @@ PanelWindow {
         }
     }
     HyprlandFocusGrab {
-        windows: [layer,...(layer.p?.host?.windows || [])]
+        windows: [layer,...(layer.p?.host?.windows || []),
+            ...(layer.p?.surfaceKey === "launcher" ? layer.p.host?.gestureWindows || [] : [])]
         active: layer.armed && layer.wantsGrab
         onCleared: if (layer.wantsGrab && layer.p?.showingSurface && layer.armed)
             layer.p?.dismiss()
@@ -103,10 +107,12 @@ PanelWindow {
     RoundHit {
         host: hits
         target: surface
+        active: !layer.outline
         cap: layer.pose?.cap || 0
     }
     Item {
         id: surface
+        parent: layer.p?.gestureInput ?? layer.contentItem
         x: layer.pose?.x || 0
         y: layer.pose?.y || 0
         width: layer.pose?.width || 0
@@ -121,12 +127,30 @@ PanelWindow {
         // A rectangular Item.clip alone leaks at the four animated corners.
         ClippingRectangle {
             id: clipper
+            visible: !layer.gesturing
             anchors.fill: parent
-            color: layer.p?.location.island ? "transparent" : layer.p?.ink ?? "transparent"
+            readonly property color ink: layer.p?.location.island ? "transparent" : layer.p?.ink ?? "transparent"
+            color: layer.outline ? "transparent" : ink
             topLeftRadius: layer.p?.caps[0] ?? 0
             topRightRadius: layer.p?.caps[1] ?? 0
             bottomRightRadius: layer.p?.caps[2] ?? 0
             bottomLeftRadius: layer.p?.caps[3] ?? 0
+        }
+        Loader {
+            id: contour
+            anchors.fill: parent
+            active: !!layer.outline
+            sourceComponent: GestureFace {
+                profile: layer.outline
+                caps: layer.p?.caps ?? [0,0,0,0]
+                ink: clipper.ink
+                transfer: layer.gesturing ? null : clipper
+                hits: layer.hits
+                originX: surface.x
+                originY: surface.y
+                wing: Math.min(layer.p?.wing ?? 0,layer.p?.sideways ? width : height)
+                blend: layer.gesturing ? 0 : layer.p?.blend ?? 1
+            }
         }
         Loader {
             active: !!layer.p?.connected
@@ -136,18 +160,23 @@ PanelWindow {
                     width: layer.p?.sideways ? surface.height : surface.width
                     height: layer.p?.sideways ? surface.width : surface.height
                     anchors.centerIn: parent
+                    // Keep the rotation centre exact. Extend only the straight join
+                    // under the mask by half a physical pixel to avoid raster cracks.
+                    anchors.alignWhenCentered: !layer.gesturing
                     rotation: (layer.p?.edge || 0) * 90
                     Fillet {
-                        ink: clipper.color
+                        ink: clipper.ink
+                        overlap: layer.gesturing ? 0.5 / Screen.devicePixelRatio : 0
                         width: Math.min(layer.p?.wing || 0,parent.height)
                         height: width
-                        x: -width
+                        x: -width + ((layer.p?.edge >= 2 ? contour.item?.shape.end : contour.item?.shape.start) ?? 0)
                     }
                     Fillet {
-                        ink: clipper.color
+                        ink: clipper.ink
+                        overlap: layer.gesturing ? 0.5 / Screen.devicePixelRatio : 0
                         width: Math.min(layer.p?.wing || 0,parent.height)
                         height: width
-                        x: parent.width
+                        x: parent.width - ((layer.p?.edge >= 2 ? contour.item?.shape.start : contour.item?.shape.end) ?? 0)
                         flipX: true
                     }
                 }

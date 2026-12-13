@@ -8,7 +8,8 @@ Region {
     required property Item target
     property int cap: 0
     readonly property int r: Math.ceil(Math.min(cap, target.width / 2, target.height / 2))
-    readonly property bool live: target.visible && target.enabled && target.width > 1 && target.height > 1
+    property bool active: true
+    readonly property bool live: active && target.visible && target.enabled && target.width > 1 && target.height > 1
     x: Math.ceil(target.x) + r
     y: Math.ceil(target.y)
     width: live ? Math.max(0, Math.floor(target.width) - 2 * r) : 0

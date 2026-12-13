@@ -11,7 +11,8 @@ Item {
     required property var slot
     readonly property bool vertical: !!stripWindow?.vertical
     readonly property var look: Object.assign({}, stripWindow?.look, group)
-    readonly property int pad: look.padding ?? 4
+    readonly property int pad: look.padding ?? 6
+    readonly property int gap: look.spacing ?? 6
     readonly property int cross: Math.min(stripWindow?.config.size || 40, group.size || 100)
     readonly property int natural: info.length ? G.extent(group, info.length + 2 * pad, stripWindow?.span || 0) : 0
     readonly property real scrollOffset: vertical ? scroll.contentY : scroll.contentX
@@ -27,7 +28,7 @@ Item {
             if (!m?.extent)
                 continue;
             if (length)
-                length += look.spacing ?? 4;
+                length += gap;
             names.push(m.spec.type);
             centers[m.spec.type] = length + m.extent / 2;
             motions[m.spec.type] = m.spec.motion || look.motion;
@@ -78,7 +79,7 @@ Item {
             columns: island.vertical ? 1 : 24
             x: island.vertical ? 0 : Math.max(island.pad, (scroll.width - width) / 2)
             y: island.vertical ? Math.max(island.pad, (scroll.height - height) / 2) : 0
-            spacing: island.look.spacing ?? 4
+            spacing: island.gap
             Repeater {
                 id: parts
                 model: island.group.modules.length

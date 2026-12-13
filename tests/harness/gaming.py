@@ -15,7 +15,7 @@ for i,title in enumerate(['Orbit','Moonlight','Vento Sul','Partida local','Jogo 
     if i==0:
         art=steam/'appcache/librarycache/800'
         art.mkdir(parents=True)
-        shutil.copyfile(src/'hypr/estrela.jpg',art/'library_600x900.jpg')
+        shutil.copyfile(src/'tests/harness/fixture.jpg',art/'library_600x900.jpg')
 p=q/'shell.qml'
 p.write_text(p.read_text().replace('target: "bench"','''target: "bench"
         function gaming():string {

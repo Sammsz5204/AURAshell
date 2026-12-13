@@ -17,7 +17,7 @@ PanelFrame {
     property string leaving: ""
     property int desktopPage: 0
     property int controlsHeight: 400
-    readonly property bool studio: [1,3,9,13,14].includes(desktopPage)
+    readonly property bool studio: [1,3,9,13,14,16].includes(desktopPage)
     signal goTo(int index)
     function changePage(index) {
         const before = showingSurface && inSettings ? snapshot() : null

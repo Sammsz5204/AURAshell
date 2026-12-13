@@ -33,7 +33,7 @@ BarIconStrip {
             ApplicationIcon {
                 anchors.centerIn: parent
                 entry: task.entry
-                size: 17
+                size: tasks.cell >= 28 ? 19 : 17
                 scale: task.down ? .86 : task.hovered ? 1.1 : 1
                 Behavior on scale {
                     enabled: Motion.allowed("selections")

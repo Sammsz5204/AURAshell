@@ -86,7 +86,7 @@ class Migration(unittest.TestCase):
             git.assert_not_called()
 
     def test_palette_changes_only_once(self):
-        image = ROOT/'hypr/wall.png'
+        image = ROOT/'tests/harness/fixture.jpg'
         self.assertEqual(palette.wallpaper(f'path = {image}'),image)
         self.assertEqual(palette.generate(self.new,image),(True,True))
         outputs = {p:p.stat().st_mtime_ns for p in self.new.rglob('*.generated.*')}

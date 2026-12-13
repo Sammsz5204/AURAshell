@@ -118,7 +118,7 @@ def fixtures(src):
  d=home/'media';d.mkdir(exist_ok=True)
  for i in range(18):
   p=d/f'Frame {i:02d}.jpg'
-  if not p.exists():shutil.copyfile(src/'hypr/estrela.jpg',p)
+  if not p.exists():shutil.copyfile(src/'tests/harness/fixture.jpg',p)
 def capture(name,path):
  time.sleep(.54);w=layer(name);run('grim','-g',f'{w["x"]},{w["y"]} {w["w"]}x{w["h"]}',path)
 def logs():

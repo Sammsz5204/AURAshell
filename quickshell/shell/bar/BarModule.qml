@@ -51,7 +51,6 @@ Item {
         active: !!unit.host && unit.present
         sourceComponent: ({
                 launcher: launch,
-                resources: unit.compact && !unit.vertical ? meter : stats,
                 idle: idleButton,
                 files: fileButton,
                 music: musicButton,
@@ -60,14 +59,16 @@ Item {
                 clock: clockFace,
                 tasks: taskStrip,
                 timer: timerButton,
-                audio: volume,
                 tray: trayStrip,
                 notices: bell,
                 center: controls,
-                gpu: gpuItem,
                 settings: settingsButton,
                 separator: divider
             })[unit.spec.type] || null
+    }
+    component BarButton: IconButton {
+        implicitWidth: 34
+        implicitHeight: 32
     }
     Component {
         id: launch
@@ -80,48 +81,12 @@ Item {
         }
     }
     Component {
-        id: meter
-        IconButton {
-            glyph: "󰻠"
-            hint: "CPU " + (Metrics.sample.cpu ?? "—") + "% · RAM " + (Metrics.sample.memory ?? "—") + "%"
-            onClicked: if (unit.spec.expand)
-                unit.host.togglePanel("resources")
-            else
-                Monitor.open()
-        }
-    }
-    Component {
-        id: stats
-        Resources {
-            vertical: unit.vertical
-            TapHandler {
-                acceptedButtons: Qt.RightButton
-                enabled: !!unit.spec.expand
-                onTapped: unit.host.togglePanel("resources")
-            }
-        }
-    }
-    Component {
-        id: gpuItem
-        ResourceItem {
-            icon: "󰢮"
-            label: "GPU"
-            stacked: unit.vertical
-            destination: "gpu"
-            value: Metrics.sample.gpu
-            Component.onCompleted: Metrics.lease(this, {
-                gpu: 2000
-            })
-            Component.onDestruction: Metrics.lease(this, null)
-        }
-    }
-    Component {
         id: idleButton
-        IdleInhibitor {}
+        IdleInhibitor { implicitWidth: 34; implicitHeight: 32 }
     }
     Component {
         id: fileButton
-        IconButton {
+        BarButton {
             active: Files.opened || Files.busy
             hint: Files.busy ? "Aura Files · " + Files.progressText : "Aura Files"
             glyph: Files.busy ? "󰁜" : "󰉋"
@@ -137,7 +102,7 @@ Item {
     }
     Component {
         id: musicButton
-        IconButton {
+        BarButton {
             glyph: "󰝚"
             active: Music.opened
             hint: "Aura Music · Mini · Controles (meio)"
@@ -158,7 +123,7 @@ Item {
     }
     Component {
         id: playButton
-        IconButton {
+        BarButton {
             glyph: MediaSession.playing ? "󰏤" : "󰐊"
             hint: MediaSession.title
             onClicked: MediaSession.act("toggle")
@@ -179,7 +144,8 @@ Item {
             screen: unit.host?.screen || null
             vertical: unit.vertical
             amount: unit.spec.count ?? 5
-            cell: unit.compact ? 24 : 30
+            cell: unit.vertical ? 32 : unit.compact ? 28 : 32
+            numberSize: 13
         }
     }
     Component {
@@ -196,6 +162,7 @@ Item {
     Component {
         id: taskStrip
         Taskbar {
+            cell: unit.compact && !unit.vertical ? 28 : 30
             budget: Math.max(52, Math.floor(unit.span * .28))
             vertical: unit.vertical
         }
@@ -210,7 +177,7 @@ Item {
                 repeat: true
                 onTriggered: parent.now = Date.now()
             }
-            implicitHeight: 30
+            implicitHeight: 32
             chosen: true
             text: unit.vertical ? (Utilities.recorderActive ? "●" : String(TimeTools.runningCount)) : Utilities.recorderActive ? "● " + (Utilities.recording ? Utilities.duration(now - Utilities.recordStart) : "…") : "◷ " + TimeTools.runningCount
             Accessible.name: Utilities.recorderActive ? "Parar gravação" : "Temporizadores"
@@ -221,16 +188,9 @@ Item {
         }
     }
     Component {
-        id: volume
-        Volume {
-            vertical: unit.vertical
-            onExpand: if (unit.spec.expand)
-                unit.host.togglePanel("audio")
-        }
-    }
-    Component {
         id: trayStrip
         TrayModule {
+            cell: unit.compact && !unit.vertical ? 26 : 30
             property bool expanded: false
             budget: Math.max(50, Math.floor(unit.span * (expanded ? .34 : unit.spec.compact ? .055 : .15)))
             vertical: unit.vertical
@@ -246,13 +206,32 @@ Item {
     Component {
         id: bell
         ChoiceButton {
-            text: Notices.unread ? String(Math.min(99, Notices.unread)) : ""
+            implicitWidth: unit.vertical ? 36 : contentItem.implicitWidth + 20
+            text: !unit.vertical && Notices.unread ? String(Math.min(99, Notices.unread)) : ""
             font.family: Theme.mono
             glyph: Notices.prefs.dnd ? "󰂛" : "󰂚"
             chosen: !!unit.host?.reading || Notices.unread > 0
             Accessible.name: "Notificações · " + Notices.unread + " não lidas"
-            implicitHeight: 30
+            implicitHeight: 32
             onClicked: unit.host.togglePanel("notices")
+            Rectangle {
+                visible: unit.vertical && Notices.unread > 0
+                anchors.right: parent.right
+                anchors.top: parent.top
+                width: Math.max(16,countLabel.implicitWidth + 6)
+                height: 16
+                radius: 8
+                color: Theme.tertiary
+                Text {
+                    id: countLabel
+                    anchors.centerIn: parent
+                    text: Math.min(99, Notices.unread)
+                    color: Theme.tertiaryInk
+                    font.family: Theme.sans
+                    font.weight: Font.DemiBold
+                    font.pixelSize: 11
+                }
+            }
             SurfaceHint {
                 owner: parent
                 showing: parent.hovered
@@ -268,11 +247,23 @@ Item {
             Accessible.name: "Controles"
             active: !!unit.host?.controlling
             onClicked: unit.host.togglePanel("center")
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.NoButton
+                onWheel: e => Audio.step(Math.sign(e.angleDelta.y))
+            }
+            TapHandler {
+                acceptedButtons: Qt.MiddleButton | Qt.RightButton
+                onTapped: (point,button) => {
+                    if (button === Qt.MiddleButton) unit.host.togglePanel("audio")
+                    else Audio.openMixer()
+                }
+            }
         }
     }
     Component {
         id: settingsButton
-        IconButton {
+        BarButton {
             glyph: "󰙵"
             hint: "Aura Studio"
             onClicked: Composition.studio(0)

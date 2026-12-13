@@ -70,7 +70,7 @@ Scope {
     Timer { id: timeout; interval: 240; onTriggered: store.expire() }
     function depart(source, destinations = [], explicit = false) {
         if (!source?.showingSurface || !source.visible || source.pinned || !source.duration ||
-                !source.spatial || source.handoffMode === "separate" || source.display.compact) return
+                !source.spatial || source.handoffMode === "separate" || (source.display.compact && source.surfaceKey !== "gesture")) return
         if (offer && !offered(source)) expire()
         offeredSource = source
         offer = {destinations, explicit, from:source.snapshot()}

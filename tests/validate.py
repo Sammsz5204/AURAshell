@@ -33,3 +33,4 @@ with tempfile.TemporaryDirectory() as folder:
         run(sys.executable,'-B',test)
 if shutil.which("node"):
     run("node","tests/test_composition.js")
+    run("node","tests/test_gestures.js")

@@ -99,8 +99,8 @@ inject('shell/settings/CompositionStudio.qml','id: editor','''
             editor.select(0,0,2)
             editor.edit("swap",1)
             if(editor.group.modules[1].type!=="launcher")return false
-            editor.add(2,"gpu")
-            if(editor.part.type!=="gpu")return false
+            editor.add(2,"settings")
+            if(editor.part.type!=="settings")return false
             editor.edit("delete")
             editor.tab=1;editor.write("thickness",21)
             editor.tab=3;editor.scope=1;editor.write("duration",818)

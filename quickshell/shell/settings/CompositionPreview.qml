@@ -45,8 +45,8 @@ Rectangle {
     }
     function resolve(key) {
         const big=["files","monitor","settings","games"].includes(key)
-        const w=big?1100:key==="launcher"?780:430
-        const h=big?730:key==="media"?212:520
+        const w=key==="volume"?246:big?1100:key==="launcher"?780:430
+        const h=key==="volume"?54:big?730:key==="media"?212:520
         return G.place(draft.popups[key],1920,1080,w,h,big?410:1910-w,scene.depth[0]+6,scene,sources,[])
     }
     property bool expanded: false
@@ -203,7 +203,8 @@ Rectangle {
         id: demo
         readonly property var a: preview.resolve("center")
         readonly property var b: preview.resolve(preview.target)
-        readonly property real t: G.clamp(G.curve(preview.motion,preview.play),0,1)
+        readonly property real progress: G.clamp(G.curve(preview.motion,preview.play),0,1)
+        readonly property real t: preview.editor.volumePopup ? 1-progress : progress
         readonly property bool separate: !G.canMorph({rect:a.body},{rect:b.body},preview.motion.handoff,true)
         readonly property var rect: G.rectAt(a.body,b.body,separate ? (t<.5?0:1) : t)
         readonly property var anchor: t===0 ? a.source : t===1 || G.sameParent(a.source,b.source) ? b.source : null
@@ -226,6 +227,7 @@ Rectangle {
             color: Theme.primaryText
             font.family: Theme.sans
             font.bold: true
+            font.pixelSize: preview.target === "volume" && demo.t > .9 ? Math.max(8,Math.min(12,parent.height-2)) : 13
             text: demo.t > preview.motion.reveal/100 ? preview.editor.panels[preview.editor.cat.surfaces.indexOf(preview.target)] : "▶ Testar"
         }
         TapHandler { onTapped: preview.expanded = !preview.expanded }

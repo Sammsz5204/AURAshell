@@ -39,8 +39,8 @@ BarIconStrip {
             }
             sourceSize: Qt.size(22, 22)
             anchors.centerIn: parent
-            width: 18
-            height: 18
+            width: root.cell >= 28 ? 20 : 18
+            height: width
             source: AppCatalog.trayIcon(trayItem.modelData)
             fillMode: Image.PreserveAspectFit
             smooth: true

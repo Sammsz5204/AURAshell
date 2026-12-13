@@ -414,7 +414,7 @@ def render():
             stop()
             host.write_text(original.replace('ClippingRectangle {','Rectangle {\n            readonly property Item contentItem: this',1))
             start()
-            wait(lambda:st()['play'])
+            wait(lambda:st()["play"] and layer("aura-bar"))
         probe('prefs','true','false')
         show()
         trace(key,sec=2.6)

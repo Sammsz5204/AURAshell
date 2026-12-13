@@ -1,5 +1,11 @@
 # AURAshell
 
+**AURAshell XV.I · 0.13.1** ships with Aura CLI 0.1.0. [Install and recover](docs/Distribution.md) on Arch Linux without a Rust toolchain.
+
+The bar has more space for workspaces and apps. Adjust volume to see the transient indicator. Choose its corner in **Composição → Painéis → Volume**. In **Gestos → OSD**, arrange modules and power buttons or choose a local transparent image or GIF. Decoration starts disabled.
+
+**AURAshell XV · 0.13.0** introduced [Gesture Studio](docs/Gestures.md) in **Settings → Gestos**. Gestures start disabled. Enable **Classic Session** and save to try it. Hover halfway down the right edge, then pull the volume control left. The slider travels with your pointer and the session actions appear behind it. Drag back to contract. For a blank starting point, choose **Perfil → Empty**. [Measurements and limits](docs/GesturePerformance.md).
+
 A modular desktop environment for Hyprland on Arch Linux. Quickshell hosts the bar, launcher, notifications, lock screen, settings studios, utilities, desktop widgets, Aura Music, Aura Files, Aura Monitor and Game Hub.
 
 **AURAshell XIV · 0.12.0** restores the [full-screen startup indicator](docs/Startup.md). Open **Settings → Inicialização** for the live preview, shape sequence, palette and reveal. The shell follows the first desktop frames and skips development reloads by default.
@@ -10,7 +16,7 @@ XIII.VI introduced [Game Hub and Game Mode](docs/Gaming.md). Use **cmd: open gam
 
 Use the gear in Controls to open Settings in place. Back returns to Controls. Drafts survive navigation for the current shell session. For [Fluid Desktop](docs/Composition.md), go to **Settings → Composição** or type `cmd: open bar studio`. Arrange bars on any edge, set up independent frames and choose the placement of each popup. Classic Islands remains the default. A popup only joins a real surface. Run `qs -p ~/.config/quickshell ipc call composition classic` for the rescue layout.
 
-[Aura Monitor](docs/Monitor.md) shares telemetry with the bar. Press **Super+Shift+M** for the dashboard, click a bar metric for its details or open **Super+A** and type `p: cpu`. Monitor Studio edits and saves named dashboards. The existing Linux sampler supplies both the desktop and the Monitor panel.
+[Aura Monitor](docs/Monitor.md) provides detailed resource telemetry. Press **Super+Shift+M** for the dashboard or open **Super+A** and type `p: cpu`. Monitor Studio edits and saves named dashboards. The existing Linux sampler supplies both the desktop and the Monitor panel.
 
 **Super+A** opens local search and actions. Try `m: aurora`, `c: 128*32`, `s: movimento` or `t: timer 5m`. Press Ctrl+J for actions or Ctrl+Space to browse sources. Customize the launcher in AURA Settings → Busca.
 
@@ -118,13 +124,15 @@ Use the checkboxes on tracks to add several songs to a playlist or queue. Each p
 
 ## Installation
 
-Use a checkout containing the X.V installer. For a fresh installation after publication, clone [AURAshell](https://github.com/Sammsz5204/AURAshell) once into `~/AURAshell`. Skip cloning when that checkout already exists.
+Run as your regular desktop user. From a verified release bundle containing the bootstrap, binary and checksums, run the following commands. Until a release is published, use the [source installation guide](docs/Installation.md).
 
-```sh
-python3 -B ~/AURAshell/scripts/install.py --check
+```bash
+bash bootstrap.sh .
+"$HOME/.local/bin/aura" doctor
+"$HOME/.local/bin/aura" install --dry-run
 ```
 
-Review the dependencies and proposed links. Follow the [installation and recovery guide](docs/Installation.md) to apply them from an unlocked, idle session. The installer never installs system packages. Launch through `~/.config/quickshell` to keep the same shell identity and persistent state.
+Read the [CLI and recovery guide](docs/Distribution.md) before applying. Installation switches eight configuration directories including Hyprland. Review monitor and input settings and use a logged-out TTY for changes. The CLI never installs system packages. Existing source installations can keep their current links.
 
 ## Source tree
 
@@ -137,7 +145,7 @@ Review the dependencies and proposed links. Follow the [installation and recover
 
 ## 📜 License
 
-See the individual project directories for their respective licenses. Configurations and scripts in this repository are provided as-is.
+See [distribution notes and outstanding asset permissions](docs/Distribution.md#distribution-review). No repository-wide license has been declared.
 
 ## AURA Settings and local releases
 

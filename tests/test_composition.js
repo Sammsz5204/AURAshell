@@ -15,6 +15,36 @@ for(let i=0;i<7;i++){
  const plain=v=>JSON.parse(JSON.stringify(v))
  assert.deepEqual(plain(G.clean(plain(s))),plain(s))
 }
+// Old bar entries must not start delegates or leave phantom groups. Their
+// detail surfaces and explicit manual placement are still valid.
+const retired=['resources','gpu','audio']
+for(let i=0;i<7;i++){
+ const profile=G.preset(i)
+ assert(!profile.bars.some(b=>b.groups.some(g=>g.modules.some(m=>retired.includes(m.type)))))
+ for(const [width,height] of [[1920,1080],[850,480],[238,164]]){
+  const layout=G.plan(profile,'A',width,height,1,false,true),d=layout.depth
+  for(const corner of ['topLeft','topRight','bottomLeft','bottomRight']){
+   const cfg=G.popup('volume',{volumeCorner:corner,gap:10})
+   const fit=G.place(cfg,width,height,246,54,0,0,layout,[],[])
+   assert(!fit.source && fit.r===0)
+   const {x,y,w,h}=fit.body
+   assert(x>=d[3] && y>=d[0] && x+w<=width-d[1] && y+h<=height-d[2])
+   if(width>300){
+    assert.equal(x,corner.endsWith('Left')?d[3]+10:width-d[1]-10-w)
+    assert.equal(y,corner.startsWith('top')?d[0]+10:height-d[2]-10-h)
+   }
+  }
+ }
+}
+const legacy=G.clean({version:1,bars:[{groups:[{modules:['resources',{type:'gpu'}]},{modules:['audio','clock']}]}],
+ popups:{volume:{style:'auto',edge:-1,pos:-1,anchor:'audio'},audio:{style:'off'}}})
+assert.equal(plan(legacy).lanes[0].groups.length,1)
+assert.equal(plan(legacy).lanes[0].groups[0].modules[0].type,'clock')
+assert.equal(legacy.popups.volume.volumeCorner,'bottomRight')
+assert.equal(legacy.popups.audio.style,'off')
+assert.equal(G.popup('volume',{edge:3,pos:50}).volumeCorner,'manual')
+assert.equal(G.popup('volume',{style:'island'}).volumeCorner,'manual')
+assert.equal(G.popup('volume',{style:'off'}).style,'off')
 const c=G.preset(0)
 c.bars[0].visibility='fullscreen'
 assert.equal(plan(c,'A',1,true).lanes.length,0)

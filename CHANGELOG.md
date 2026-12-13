@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.1 · 2026-12-13 · AURAshell XV.I
+
+- A barra deixa de exibir medidores permanentes e volume. O indicador temporário aceita posição por canto em **Composição → Painéis**.
+- **Gestos → OSD** permite ordenar e dimensionar módulos e botões, ajustar espaços e inserir uma imagem ou GIF local na coluna de energia. A animação para quando a coluna fecha.
+- Aura CLI 0.1.0 adiciona diagnóstico, instalação por usuário, atualização com gerações, reversão e restauração dos diretórios anteriores. [Guia](docs/Distribution.md).
+- A automação prepara o binário Linux x86_64 e as somas SHA-256 para revisão manual.
+
+## 0.13.0 · 2026-12-12 · AURAshell XV
+
+- **Ajustes → Gestos** adiciona regiões de borda por monitor e composição, sete modelos editáveis, prévia segura, etapas, desfazer e exportação. O recurso começa desligado.
+- No Classic Session, o volume avança para dentro e os controles de sessão surgem junto à borda. A ordem pode mudar em cada etapa. Soltar um gesto nunca confirma uma ação de sessão.
+- As apresentações reutilizam os serviços do desktop, respeitam bloqueio, inicialização e tela cheia e podem transferir a camada ao launcher e a outros painéis.
+- [Guia](docs/Gestures.md) · [Testes](docs/Testing.md#gestures) · [Desempenho](docs/GesturePerformance.md)
+
 ## 0.12.0 · 2026-12-12 · AURAshell XIV
 
 - Volta o indicador de inicialização em tela cheia com as quatro formas originais, rotação contínua e a última paleta do papel de parede.

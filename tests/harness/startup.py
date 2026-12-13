@@ -305,8 +305,8 @@ def cases():
 
 def record():
     configure()
-    # Use the repository wallpaper and a matching cached color in the private session.
-    wallpaper = project/'hypr/wall.jpg'
+    # Use the synthetic test image and a matching cached color in the private session.
+    wallpaper = project/'tests/harness/fixture.jpg'
     conf = base/'test-wall.conf'
     conf.write_text(f'splash = false\nwallpaper {{\n monitor = AURA-STAGE\n path = {wallpaper}\n fit_mode = cover\n}}\n')
     paper = sp.Popen(['hyprpaper','-c',conf],stdout=(out/'paper.log').open('w'),stderr=sp.STDOUT)

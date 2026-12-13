@@ -9,13 +9,13 @@ AbstractButton {
     property string glyph: ""
     property bool active: false
     property bool launcher: false
-    implicitWidth: text ? label.implicitWidth + 49 : 38
-    implicitHeight: 32
+    implicitWidth: text ? label.implicitWidth + 55 : 36
+    implicitHeight: 34
     hoverEnabled: true
     readonly property color fill: launcher || active ? Theme.primary : Theme.high
     readonly property color ink: launcher || active ? Theme.primaryInk : Theme.textColor
     background: Rectangle {
-        radius: button.down ? 7 : 16
+        radius: button.down ? 8 : 17
         color: Theme.stateLayer(button.fill, button.ink, button.hovered, button.down)
         Behavior on radius {
             enabled: button.visible && !Motion.reduced
@@ -29,7 +29,7 @@ AbstractButton {
     }
     contentItem: Item {
         Loader {
-            x: 7
+            x: button.text ? 9 : (button.width - width) / 2
             anchors.verticalCenter: parent.verticalCenter
             width: 23
             height: 23
@@ -44,7 +44,7 @@ AbstractButton {
         }
         Text {
             visible: button.launcher
-            x: 7
+            x: button.text ? 9 : (button.width - width) / 2
             width: 23
             anchors.verticalCenter: parent.verticalCenter
             horizontalAlignment: Text.AlignHCenter
@@ -54,7 +54,7 @@ AbstractButton {
         }
         Text {
             visible: !button.launcher
-            x: 9
+            x: button.text ? 11 : (button.width - width) / 2
             anchors.verticalCenter: parent.verticalCenter
             text: button.active ? "󰅖" : button.glyph
             color: button.ink
@@ -63,13 +63,13 @@ AbstractButton {
         }
         Text {
             id: label
-            x: 35
+            x: 39
             anchors.verticalCenter: parent.verticalCenter
             text: button.text
             color: button.ink
             font.family: Theme.sans
-            font.weight: Font.Bold
-            font.pixelSize: 13
+            font.weight: Font.DemiBold
+            font.pixelSize: 14
         }
     }
     scale: down ? .96 : 1

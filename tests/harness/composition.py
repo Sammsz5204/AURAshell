@@ -5,6 +5,7 @@ place(src)
 p=q/'shell.qml'
 p.write_text('pragma ComponentBehavior: Bound\nimport "core/Geometry.js" as G\n'+p.read_text().replace('pragma ComponentBehavior: Bound','').replace('target: "bench"','''target: "bench"
         function scene(i:int):void{Composition.apply(G.preset(i))}
+        function sound():string{return JSON.stringify([Audio.percent,Audio.muted])}
         function animate(i:int):void{
             const p=G.preset(i)
             p.motion.duration=850
@@ -74,11 +75,11 @@ p.write_text(p.read_text().replace("    id: editor","""    id: editor
             editor.edit("split")
             if(editor.bar.groups.length!==4)return false
             editor.edit("merge")
-            editor.add(2,"gpu")
+            editor.add(2,"settings")
             editor.edit("move",1)
             editor.select(0,1,1)
             editor.write("pos",63)
-            if(editor.group.pos!==63||!editor.group.modules.some(m=>m.type==="gpu"))return false
+            if(editor.group.pos!==63||!editor.group.modules.some(m=>m.type==="settings"))return false
             editor.add(0,"")
             editor.add(1,"")
             if(editor.bar.groups.length!==2)return false
@@ -149,6 +150,26 @@ try:
  hide()
  run('wpctl','set-volume','@DEFAULT_AUDIO_SINK@','.42')
  capture('volume')
+ def osd():
+  levels=json.loads(run('hyprctl','-j','layers'))['AURA-STAGE']['levels']
+  hits=[l for group in levels.values() for l in group if l['namespace']=='qs-volume']
+  assert len(hits)==1,hits
+  v=hits[0]
+  assert v['x']+v['w']==1920-16 and v['y']+v['h']==1080-16,v
+  return v['address']
+ same=osd()
+ for command,value,expected in [('set-volume','.52',[52,False]),('set-volume','.36',[36,False]),
+                                ('set-mute','1',[36,True]),('set-mute','0',[36,False])]:
+  run('wpctl',command,'@DEFAULT_AUDIO_SINK@',value)
+  wait(lambda:json.loads(probe('sound'))==expected)
+  time.sleep(.36)
+  assert osd()==same
+  if expected[1]:run('grim',out/'muted.png')
+ time.sleep(.46)
+ assert osd()==same
+ wait(lambda:not layer('qs-volume'),2)
+ print('PASS sink events, mute, retrigger, single surface and timeout',flush=True)
+ run('wpctl','set-volume','@DEFAULT_AUDIO_SINK@','.42')
  run('notify-send','Aura','Teste da moldura')
  capture('notification')
  time.sleep(.7)

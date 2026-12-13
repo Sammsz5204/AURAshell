@@ -2,6 +2,7 @@
 
 // IDs are persisted by bookmarks. Targets are typed data, never command strings.
 const settings = [
+    ["gestures","Gesture Studio","gestos gestural bordas zones edge pull",16],
     ["gaming","Perfis de jogos","gaming profiles game mode jogos hud",14],
     ["barstudio","Bar Studio","bar layout barras ilhas",13,"","Bar Studio",0],
     ["frame","Moldura da tela","screen frame bordas",13,"","Moldura",1],

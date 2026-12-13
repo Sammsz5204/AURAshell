@@ -6,6 +6,8 @@ import "../../core/GameRules.js" as Rules
 import qs.core
 import qs.design
 import qs.tools
+import qs.shell.gestures
+import "../../core/GesturePlan.js" as Plan
 import qs.shell.launcher
 import qs.shell.notifications
 import qs.shell.panels
@@ -26,7 +28,8 @@ Scope {
     readonly property int ws: monitor?.activeWorkspace?.id || 0
     readonly property bool full: !!monitor?.activeWorkspace?.toplevels.values.some(t => t.wayland?.fullscreen || t.lastIpcObject?.fullscreen === 2)
     readonly property var profile: Composition.profile(output)
-    readonly property var layout: G.plan(Rules.adapt(profile,Gaming.composition), output, screen?.width || 0, screen?.height || 0, ws, full, Composition.reveal || awake)
+    readonly property bool gestureZen: Gestures.current.enabled && Gestures.profile.zen
+    readonly property var layout: G.plan(gestureZen ? Object.assign({},profile,{bars:[],frame:profile.frame.map(f=>Object.assign({},f,{mode:"off"}))}) : Rules.adapt(profile,Gaming.composition), output, screen?.width || 0, screen?.height || 0, ws, full, Composition.reveal || awake)
     // A single reserved strip can own its zone directly. Stacks and frames
     // still use one independent reservation per edge to avoid cumulative gaps.
     readonly property bool directZone: layout.lanes.length === 1 && !layout.frames.some(n => n > 0) && layout.reserved[layout.lanes[0].e] > 0
@@ -109,7 +112,7 @@ Scope {
         }
     }
     Instantiator {
-        model: 4
+        model: bar.gestureZen ? 0 : 4
         delegate: ScreenEdge {
             host: bar
         }
@@ -117,6 +120,23 @@ Scope {
     Loader {
         active: Gaming.hud && !Notices.locked && bar.output===Composition.focused
         sourceComponent: GameHud { owner: bar }
+    }
+    readonly property var edgeZones: Gestures.ready && screen && !full
+        ? Plan.regions(Gestures.profile,output,profile.name,screen.width,screen.height,Gaming.active).zones : []
+    // The launcher's focus grab otherwise hides even pointer-only media
+    // drawers. Keep these out of windows, which also tracks bar readiness.
+    readonly property var gestureWindows: {
+        const result = []
+        for (let i=0; i<edgeHandles.count; ++i) {
+            const w = edgeHandles.objectAt(i)?.display
+            if (w) result.push(w)
+        }
+        return result
+    }
+    Instantiator {
+        id: edgeHandles
+        model: bar.edgeZones
+        delegate: GestureZone { host:bar }
     }
     DetailPopup {
         id: detail
@@ -137,7 +157,7 @@ Scope {
     Component { id: carrier; SurfaceHost {} }
     function createHost(provider) {
         return carrier.createObject(bar, {provider, screen:bar.screen, origin:provider.layerName,
-            compact:provider.surfaceKey === "volume" || provider.handoffMode === "separate"})
+            compact:provider.surfaceKey === "gesture" || provider.surfaceKey === "volume" || provider.handoffMode === "separate"})
     }
     function togglePanel(name, routed = false, tab = -1) {
         const panels = {

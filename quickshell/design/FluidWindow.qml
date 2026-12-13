@@ -89,6 +89,7 @@ Scope {
         if (other) {
             other.successor = panel
             const carrier = other.display
+            if (other.surfaceKey === "gesture") carrier.compact = false
             other.display = null
             other.replaced = true
             display = carrier

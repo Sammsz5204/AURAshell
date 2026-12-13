@@ -19,6 +19,7 @@ def main():
     parser.add_argument("--baseline", type=Path, help="Trusted local AURA X checkout for a paired run")
     parser.add_argument("--reverse-order",action="store_true",help="Start with the new checkout in the four-launch surface test")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gestures",choices=["baseline","validate","measure","motion","latency"],help="Isolated gesture tests")
     mode.add_argument("--startup",action="store_true",help="Measure startup and test reveal in isolation")
     mode.add_argument("--regress",action="store_true",help="Run functional checks without performance workloads")
     mode.add_argument("--playback",choices=["matrix","inspect","input","visual","stress","render","costs","focus","enter"],help="Private launcher/media benchmarks")
@@ -40,7 +41,7 @@ def main():
         (base/'.aura-test-session').touch()
         py = [sys.executable,'-B']
         def host(*cmd):
-            sp.run(cmd,check=True,cwd=base,timeout=310 if args.monitor else 210)
+            sp.run(cmd,check=True,cwd=base,timeout=310 if args.monitor or args.gestures else 210)
         def private(*cmd):
             host(*py,'qrun.py',*cmd)
         proc = None
@@ -56,16 +57,19 @@ def main():
             private('ffmpeg','-loglevel','error','-f','lavfi','-i','sine=frequency=440:duration=110',
                     '-metadata','title=Frequency','-metadata','artist=Studio','-metadata','album=Field Notes','library/tone.flac')
             if args.playback:
-                shutil.copyfile(PROJECT/"hypr/wall.jpg",base/"library/cover.jpg")
+                shutil.copyfile(PROJECT/"tests/harness/fixture.jpg",base/"library/cover.jpg")
             if args.launcher:
                 for n in range(1,4):
                     private('ffmpeg','-loglevel','error','-i','library/tone.flac','-c','copy',
                             '-metadata',f'title=Aurora {n}','-metadata','artist=AURA Studio',
                             '-metadata','album=Céu Azul','-metadata','genre=Ambient',f'library/tone{n}.flac')
                 (base/'library/tone.flac').unlink()
-                shutil.copyfile(PROJECT/'hypr/wall.jpg',base/'library/cover.jpg')
+                shutil.copyfile(PROJECT/'tests/harness/fixture.jpg',base/'library/cover.jpg')
             proc = sp.Popen([*py,'qrun.py',*py,'startmpd.py'],cwd=base)
             time.sleep(1.5)
+            if args.gestures:
+                private(*py,"gestures.py",(args.baseline or PROJECT).resolve(),output,args.gestures)
+                return
             if args.startup:
                 private(*py,"startup.py",PROJECT,output,*([args.baseline.resolve()] if args.baseline else []))
                 return

@@ -28,6 +28,7 @@ Item {
         return pool.slice(0, amount);
     }
     property int cell: 30
+    property int numberSize: 12
     property bool vertical:false
     property int amount:5
     implicitWidth: vertical?32:cell*amount+6
@@ -91,7 +92,7 @@ Item {
                     text: button.number
                     color: button.chosen ? Theme.secondaryInk : button.windows ? Theme.secondaryText : Theme.variant
                     font.family: Theme.sans
-                    font.pixelSize: 12
+                    font.pixelSize: group.numberSize
                     font.weight: button.chosen ? 750 : 550
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter

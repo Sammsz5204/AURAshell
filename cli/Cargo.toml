@@ -1,0 +1,10 @@
+[package]
+name = "aura"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+[profile.release]
+strip = true
+opt-level = "s"

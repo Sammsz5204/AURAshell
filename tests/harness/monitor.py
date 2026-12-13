@@ -171,8 +171,11 @@ def capture_run():
     wait(lambda:state()['processes']>0)
     close()
     ipc('panels','launcher');wait(lambda:layer('qs-launcher'))
-    ipc('benchSearch','find','p: qs')
-    wait(lambda:ipc('benchSearch','first')=='qs')
+    # Match the private shell by PID. Another test session or a short-lived
+    # qs IPC client can disappear between selection and the detail request.
+    local_pid=layer('qs-launcher')['pid']
+    ipc('benchSearch','find','p: '+str(local_pid))
+    wait(lambda:ipc('benchSearch','first') in ('qs','quickshell'))
     origin=layer('qs-launcher')['address']
     ipc('benchSearch','accept')
     wait(lambda:layer(ns) or (layer('qs-launcher') or {}).get('address')==origin)

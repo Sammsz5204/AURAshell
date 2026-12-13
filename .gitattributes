@@ -1,0 +1,6 @@
+# No verified redistribution grant in this tree. See docs/Distribution.md.
+/hypr/Fonts export-ignore
+/hypr/Fonts/** export-ignore
+/hypr/wall.jpg export-ignore
+/hypr/wall.png export-ignore
+/hypr/estrela.jpg export-ignore

@@ -1,5 +1,6 @@
 pragma Singleton
 import QtQuick
+import Quickshell
 import Quickshell.Services.Pipewire
 
 QtObject {
@@ -22,6 +23,9 @@ QtObject {
     }
     function step(direction) {
         setVolume(value + 0.02 * direction);
+    }
+    function openMixer() {
+        Quickshell.execDetached([DesktopEntries.byId("com.github.wwmm.easyeffects") ? "easyeffects" : "pavucontrol"])
     }
     function toggleMute() {
         if (audio)
